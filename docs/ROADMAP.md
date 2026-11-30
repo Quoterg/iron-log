@@ -737,7 +737,7 @@ mjölk").
    before any other change and saves read the stored profile; `kcalTyped` + `profileUpdate` (a default
    2 000/2 500 target follows the profile — "Man" on the standard profile set 2 500 and nothing switched
    it); `rebuildUsage` after `importAll`; `fmtUnit`; the question scrolls above the tab bar.
-2. [ ] **M72 Words people type** — everyday words that miss ("knäckebröd", "matbröd", "laxfilé" →
+2. [x] **M72 Words people type** (PR pending) — everyday words that miss ("knäckebröd", "matbröd", "laxfilé" →
    "Inga träffar"; the database says "Hårt bröd"): a small hand-written synonym map (~100–150 common
    grocery words, found by testing ordinary words against the index), applied in the search worker
    within its budget, unit-tested case by case. Short queries: "öl" must not list "Potatis höst kokt"

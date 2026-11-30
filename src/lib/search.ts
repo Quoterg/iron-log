@@ -1,6 +1,7 @@
 // Food search: small, allocation-light and fast enough to run on every keystroke
 // over ~10k foods on a low-end phone (runs inside a Web Worker).
 import { nameBonus, twinPenalties } from './rank';
+import { SYNONYMS } from './synonyms';
 
 /** Lowercase and fold diacritics so "ost" finds "Öst" and "creme" finds "crème".
  * å/ä/ö are folded too — users on non-Swedish keyboards type "o" for "ö". */
@@ -83,6 +84,9 @@ class TokenMatch {
       if (x === t) isWord = true;
       this.score[w] = x === t ? 3 : x.startsWith(t) ? 2 : t.length >= MIN_PART && x.includes(t) ? 1 : 0;
     }
+    // Two letters: whole words only once the query is one ("öl" is not "old potatoes", M72); still
+    // typing ("ö") the word starts count. Numbers keep theirs ("3" is the start of "3%").
+    if (isWord && t.length < MIN_PART && /^[a-z]+$/.test(t)) for (let w = 0; w < words.length; w++) if (this.score[w] === 2) this.score[w] = 0;
     this.isWord = isWord;
   }
 
@@ -128,17 +132,12 @@ class TokenMatch {
   }
 }
 
-/** Returns indices of matching foods, best first. Every query token must
- * match some word of the food's names. */
-export function search(entries: SearchEntry[], query: string, limit = 50): number[] {
-  const tokens = normalize(query).split(' ').filter(Boolean);
-  if (tokens.length === 0) return [];
-  const first = tokens[0];
+/** Foods matching every token of a query, scored; `isWord` is whether its first token is a whole word. */
+function match(entries: SearchEntry[], tokens: string[], adjust: number): { hits: Map<number, Hit>; isWord: boolean } {
   const whole = tokens.join(' ');
   // Built per vocabulary on first use (the databases', the user's own foods').
   const matchers = new Map<Vocab, TokenMatch[]>();
-  const hits: { i: number; score: number; name: string }[] = [];
-
+  const hits = new Map<number, Hit>();
   outer: for (const e of entries) {
     let m = matchers.get(e.vocab);
     if (!m) matchers.set(e.vocab, (m = tokens.map((t) => new TokenMatch(e.vocab, t))));
@@ -150,16 +149,67 @@ export function search(entries: SearchEntry[], query: string, limit = 50): numbe
     }
     if (e.name === whole) score += 4;
     score -= e.name.length / 40;
-    score += e.boost ?? 0;
-    hits.push({ i: e.i, score, name: e.name });
+    score += (e.boost ?? 0) + adjust;
+    hits.set(e.i, { i: e.i, score, name: e.name });
   }
-
-  // Prefer foods whose (localised) name is the query's kind, and short, generic names: "Mjölk" and
-  // "Lättmjölk" before "Mjölkchoklad med hasselnötter" (M62, lib/rank.ts). Whether the query is a
-  // whole word is asked of all the data at once — the databases' words and the user's own — so both
-  // kinds of food are ranked by the same rule (review #105).
+  // Whether the query is a whole word is asked of all the data at once — the databases' words and the
+  // user's own — so both kinds of food are ranked by the same rule (review #105).
   let isWord = false;
   for (const m of matchers.values()) isWord ||= m[0].isWord;
+  return { hits, isWord };
+}
+
+interface Hit {
+  i: number;
+  score: number;
+  name: string;
+}
+
+/**
+ * The queries a word-for-word synonym gives (M72, lib/synonyms.ts): each query word with an entry
+ * is replaced by its targets, one query per target.
+ */
+function synonymQueries(tokens: string[]): { tokens: string[]; at: number }[] {
+  const out: { tokens: string[]; at: number }[] = [];
+  tokens.forEach((t, at) => {
+    for (const alt of SYNONYMS[t] ?? []) out.push({ tokens: [...tokens.slice(0, at), ...alt.split(' '), ...tokens.slice(at + 1)], at });
+  });
+  return out;
+}
+
+/** What a synonym's foods score above/below the query's own: a word that is in the data wins, one that isn't loses. */
+const SYNONYM_BELOW = 1;
+const SYNONYM_ABOVE = 3;
+
+/** Returns indices of matching foods, best first. Every query token must
+ * match some word of the food's names. */
+export function search(entries: SearchEntry[], query: string, limit = 50, synonyms = true): number[] {
+  const tokens = normalize(query).split(' ').filter(Boolean);
+  if (tokens.length === 0) return [];
+  const first = tokens[0];
+  const own = match(entries, tokens, 0);
+  const found = own.hits;
+  let isWord = own.isWord;
+  // Synonyms: a word people type that the data says differently. Foods found by the word itself
+  // keep their place when it is a word in the data ("kaka"); when it isn't ("keso") the synonym's
+  // foods come first, before accidental substring matches.
+  const syn = synonyms ? synonymQueries(tokens) : [];
+  if (syn.length > 0) {
+    const wordInData = (at: number): boolean => match(entries, [tokens[at]], 0).isWord;
+    for (const q of syn) {
+      const adjust = wordInData(q.at) ? -SYNONYM_BELOW : SYNONYM_ABOVE;
+      const r = match(entries, q.tokens, adjust);
+      for (const [i, h] of r.hits) {
+        const prev = found.get(i);
+        if (!prev || h.score > prev.score) found.set(i, h);
+      }
+      if (q.at === 0) isWord ||= r.isWord;
+    }
+  }
+  const hits = [...found.values()];
+
+  // Prefer foods whose (localised) name is the query's kind, and short, generic names: "Mjölk" and
+  // "Lättmjölk" before "Mjölkchoklad med hasselnötter" (M62, lib/rank.ts).
   for (const h of hits) h.score += nameBonus(h.name, first, isWord);
   hits.sort((a, b) => b.score - a.score);
 
