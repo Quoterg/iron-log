@@ -84,7 +84,7 @@ class TokenMatch {
       if (x === t) isWord = true;
       this.score[w] = x === t ? 3 : x.startsWith(t) ? 2 : t.length >= MIN_PART && x.includes(t) ? 1 : 0;
     }
-    // Two letters: whole words only once the query is one ("öl" is not "old potatoes", M72); still
+    // Under MIN_PART letters (two): whole words only once the query is one ("öl" is not "old potatoes", M72); still
     // typing ("ö") the word starts count. Numbers keep theirs ("3" is the start of "3%").
     if (isWord && t.length < MIN_PART && /^[a-z]+$/.test(t)) for (let w = 0; w < words.length; w++) if (this.score[w] === 2) this.score[w] = 0;
     this.isWord = isWord;
@@ -172,7 +172,7 @@ interface Hit {
 function synonymQueries(tokens: string[]): { tokens: string[]; at: number }[] {
   const out: { tokens: string[]; at: number }[] = [];
   tokens.forEach((t, at) => {
-    for (const alt of SYNONYMS[t] ?? []) out.push({ tokens: [...tokens.slice(0, at), ...alt.split(' '), ...tokens.slice(at + 1)], at });
+    for (const alt of Object.prototype.hasOwnProperty.call(SYNONYMS, t) ? SYNONYMS[t] : []) out.push({ tokens: [...tokens.slice(0, at), ...alt.split(' '), ...tokens.slice(at + 1)], at });
   });
   return out;
 }
@@ -195,7 +195,13 @@ export function search(entries: SearchEntry[], query: string, limit = 50, synony
   // foods come first, before accidental substring matches.
   const syn = synonyms ? synonymQueries(tokens) : [];
   if (syn.length > 0) {
-    const wordInData = (at: number): boolean => match(entries, [tokens[at]], 0).isWord;
+    // Once per query word; for a one-word query it is already known.
+    const inData = new Map<number, boolean>();
+    const wordInData = (at: number): boolean => {
+      let r = inData.get(at);
+      if (r === undefined) inData.set(at, (r = tokens.length === 1 ? own.isWord : match(entries, [tokens[at]], 0).isWord));
+      return r;
+    };
     for (const q of syn) {
       const adjust = wordInData(q.at) ? -SYNONYM_BELOW : SYNONYM_ABOVE;
       const r = match(entries, q.tokens, adjust);

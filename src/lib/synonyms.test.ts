@@ -30,6 +30,22 @@ describe('short queries (M72)', () => {
 });
 
 describe('synonyms (M72)', () => {
+  it('only the map’s own words count: "constructor" and "__proto__" are ordinary queries (review #107)', () => {
+    const ix = new FoodIndex();
+    ix.setBuiltIn([food('a', 'Konstruktor'), food('b', 'Mjölk')]);
+    for (const q of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) expect(() => ix.search(q, 'sv', 5), q).not.toThrow();
+    expect(ix.search('constructor', 'sv', 5)).toEqual([]);
+  });
+
+  it('a synonym key inside a longer query: "coca cola" finds cola, once', () => {
+    const ix = new FoodIndex();
+    ix.setBuiltIn([food('a', 'Läsk cola'), food('b', 'Läsk light'), food('c', 'Cola light')]);
+    const refs = ix.search('coca cola', 'sv', 5).map((f) => f.ref);
+    expect(refs).toContain('a');
+    expect(refs).not.toContain('b');
+    expect(new Set(refs).size).toBe(refs.length);
+  });
+
   it('keys are single normalised words', () => {
     for (const [k, targets] of Object.entries(SYNONYMS)) {
       expect(k, k).toBe(normalize(k));
