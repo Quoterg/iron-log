@@ -5,7 +5,7 @@ Keep entries short — this file is read at the start of every session.
 
 ## Next up
 
-**Phase 13 Everyday use, round 2** (owner/PM 2026-11-15, see ROADMAP): M71 bugs → M72 search words →
+**Phase 13 Everyday use, round 2** (owner/PM 2026-11-15, see ROADMAP): M71 bugs ✓ → M72 search words ✓ →
 M73 undo everywhere → M59 body log → M54 saved meals → M56 recipes → M58 shopping list → M74
 suggestions, one PR each, stacked while the previous one is open.
 
@@ -28,6 +28,19 @@ than a local build — keep ≥ 0.5 KB margin. Strings of new screens go in lazy
 (strings-*.ts). Next biggest first-bundle parts: i18n.ts (Swedish strings, 6.4 KB), state.ts,
 db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (owner, 2026-10-11).
 **Phase 9 Simpler to use (M42–M46)** done 2026-11-05 (PRs #80–#84); consider a version PR (1.8.0) once merged. Only Swedish and English since M41c.
+
+## 2026-11-30 — M72 Words people type (weekly session)
+
+- `lib/synonyms.ts`: ~85 hand-written everyday words → the database's words ("knäckebröd" → "Hårt bröd", "keso" →
+  cottage cheese, "laxfilé", "matbröd", "pannkakor", "solroskärnor", "havremjölk", "vegoburgare", "fanta" → Läsk …), each
+  target checked against the index; a unit test checks every entry finds something. Applied in `search()` (worker only,
+  no first-bundle cost): a word that is *not* in the data → the synonym's foods come first; a word that is → its own
+  foods stay first and the synonym's follow. Other words of the query still have to match.
+- Short queries: once a two-letter letter query is a whole word in the data ("öl", "te"), word starts no longer match
+  ("öl" no longer lists "Potatis höst" via English "old"); still typing ("ö") they do. Digits keep prefix matching.
+- Plurals ("tomater" → "tomat") are not handled — separate from this map. Multi-word keys are not supported.
+- Verified: `pnpm test` (370), `pnpm build` (initial JS 35.2 KB), `pnpm lighthouse` pass. `pnpm e2e` 218 passed; the 4
+  failures (sync-code QR a11y ×3, csp.spec) are the same sandbox QR-image failures noted on 2026-11-23.
 
 ## 2026-11-23 — M71 review fixes (weekly session)
 

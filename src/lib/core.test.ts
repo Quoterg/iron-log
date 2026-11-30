@@ -144,7 +144,7 @@ describe('real food data', () => {
     for (const q of ['mjölk', 'kycklingbröstfilé', 'kycklingfilé', 'fullkornsvetemjöl', 'filé', 'ost', 'nötfärs', 'chicken breast', 'blodpudding lingon', 'äppelmos', 'smörgåsgurka', 'räksmörgås', 'ölbröd', 'kycklingbröstfiléermedgrönsakerochrisotto', 'potatismoslättmjölkmedsmörochmuskotnöten']) {
       const tokens = normalize(q).split(' ');
       const expected = entries.filter((_, i) => tokens.every((t) => oldMatch(words[i], t) > 0)).map((e) => e.i);
-      expect(search(entries, q, 100000).sort((a, b) => a - b), q).toEqual(expected);
+      expect(search(entries, q, 100000, false).sort((a, b) => a - b), q).toEqual(expected);
     }
   });
 
