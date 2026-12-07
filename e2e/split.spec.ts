@@ -45,6 +45,7 @@ test('a logged recipe splits into its ingredients for this meal only (M50); the 
 
   await meal(page, 0).locator('.entry').click();
   await page.getByRole('button', { name: 'Dela upp i ingredienser' }).click();
+  await page.getByRole('group', { name: 'Dela upp i ingredienser' }).getByRole('button', { name: 'Dela upp', exact: true }).click();
   // Half of the dish: 50 g oats and 2 dl milk, the same energy.
   const rows = meal(page, 0).locator('.entry');
   await expect(rows).toHaveCount(2);
@@ -57,6 +58,38 @@ test('a logged recipe splits into its ingredients for this meal only (M50); the 
   await meal(page, 1).getByRole('button', { name: /Lägg till/ }).click();
   await page.getByPlaceholder(/Sök livsmedel/).fill('gröt');
   await expect(page.locator('.result', { hasText: 'Recept' }).first()).toContainText('Gröt');
+});
+
+test('splitting a recipe can be undone (M73)', async ({ page }) => {
+  page.on('dialog', (d) => d.accept());
+  await page.goto('./');
+  // 100 g oats + 4 dl milk, weighed 400 g cooked, 2 portions: 311 kcal per 200 g portion.
+  await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
+  await page.locator('.settings-menu .entry', { hasText: 'Mina livsmedel, recept & måltider' }).click();
+  await page.getByRole('button', { name: '+ Skapa recept' }).click();
+  await page.getByLabel('Namn', { exact: true }).fill('Gröt');
+  await page.getByLabel('Antal portioner').fill('2');
+  await addIngredient(page, 'havregryn', /^Havregryn fullkorn/, 'g', '100');
+  await addIngredient(page, 'mjölk', /^Mjölk fett 3%/, 'dl', '4');
+  const cooked = page.getByLabel(/Vikt efter tillagning/);
+  await cooked.fill('400');
+  await cooked.blur();
+  await page.getByRole('button', { name: 'Spara', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Dagbok', exact: true }).click();
+  await meal(page, 0).getByRole('button', { name: /Lägg till/ }).click();
+  await page.getByPlaceholder(/Sök livsmedel/).fill('gröt');
+  await page.locator('.result', { hasText: 'Recept' }).first().click();
+  await page.getByRole('button', { name: 'Lägg till', exact: true }).click();
+  await expect(meal(page, 0).locator('.entry')).toContainText(/Gröt.*311 kcal/);
+
+  await meal(page, 0).locator('.entry').click();
+  await page.getByRole('button', { name: 'Dela upp i ingredienser' }).click();
+  await page.getByRole('group', { name: 'Dela upp i ingredienser' }).getByRole('button', { name: 'Dela upp', exact: true }).click();
+  await expect(meal(page, 0).locator('.entry')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Ångra' }).click();
+  await expect(meal(page, 0).locator('.entry')).toHaveCount(1);
+  await expect(meal(page, 0).locator('.entry')).toContainText(/Gröt.*311 kcal/);
 });
 
 test('part of a saved meal can be logged (M50): all ticked, untick what isn\'t eaten', async ({ page }) => {
@@ -80,8 +113,6 @@ test('part of a saved meal can be logged (M50): all ticked, untick what isn\'t e
 });
 
 test('splitting a recipe that changed since it was logged says so first (M50 review)', async ({ page }) => {
-  const messages: string[] = [];
-  page.on('dialog', (d) => (messages.push(d.message()), d.accept()));
   await page.goto('./');
   await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
   await page.locator('.settings-menu .entry', { hasText: 'Mina livsmedel, recept & måltider' }).click();
@@ -104,5 +135,5 @@ test('splitting a recipe that changed since it was logged says so first (M50 rev
   await page.getByRole('button', { name: 'Dagbok', exact: true }).click();
   await meal(page, 0).locator('.entry').click();
   await page.getByRole('button', { name: 'Dela upp i ingredienser' }).click();
-  await expect.poll(() => messages.at(-1)).toMatch(/har ändrats sedan du loggade det/);
+  await expect(page.getByRole('group', { name: 'Dela upp i ingredienser' })).toContainText(/har ändrats sedan du loggade det/);
 });

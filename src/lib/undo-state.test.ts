@@ -86,4 +86,36 @@ describe('undo (M64)', () => {
     expect(stored.get('slv:oats')).toEqual(usageBefore.get('slv:oats'));
     expect(stored.has('slv:new')).toBe(false);
   });
+
+  it('removing an activity offers to bring it back (M73)', async () => {
+    const state = await import('../state');
+    const db = await import('./db');
+    (await import('./i18n')).lang.value = 'sv';
+    await state.loadDay('2026-11-10');
+    await state.addActivity('walk', 3.5, 30);
+    const id = state.dayActivities.value[0].id;
+    const gone = await state.removeActivity(id);
+    expect(gone?.id).toBe(id);
+    expect(state.dayActivities.value).toEqual([]);
+    expect(await db.activitiesFor('2026-11-10')).toEqual([]);
+    await state.restoreActivity(gone!);
+    expect(state.dayActivities.value.map((a) => a.id)).toEqual([id]);
+    expect((await db.activitiesFor('2026-11-10')).map((a) => a.id)).toEqual([id]);
+  });
+
+  it('"Samma som igår" says what it added and Ångra removes exactly that, with the use counts', async () => {
+    const state = await import('../state');
+    (await import('./i18n')).lang.value = 'sv';
+    await state.loadDay('2026-11-11');
+    await state.addEntry('lunch', state.foods.value.get('slv:oats')!, { grams: 100 });
+    await state.loadDay('2026-11-12');
+    const before = state.usage.value.get('slv:oats')!.count;
+    expect(await state.repeatYesterday('lunch')).toBe(1);
+    const msg = state.toast.value!;
+    expect(msg.text).toBe('1 livsmedel från igår tillagda, 370 kcal');
+    expect(state.usage.value.get('slv:oats')!.count).toBe(before + 1);
+    await msg.undo!();
+    expect(state.entries.value).toEqual([]);
+    expect(state.usage.value.get('slv:oats')!.count).toBe(before);
+  });
 });

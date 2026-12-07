@@ -9,7 +9,7 @@ import { open } from '../nav';
 import {
   activityTypes, addWater, backupReminder, backupState, burnedToday, checkBackupReminder, clock, date, dayActivities, dayState,
   dayTotals, dayWater, dismissUsual, entries, foods, logUsual, markBackedUp, notice, prevEntries, recipes,
-  removeActivity, removeEntries, repeatYesterday, restoreEntries, settings, showToast, snoozeBackupReminder,
+  removeActivity, removeEntries, restoreActivity, repeatYesterday, restoreEntries, settings, showToast, snoozeBackupReminder,
   supplementRefs, supplements, takeSupplement, targets,
   markDay, toggleSupplementTaken, updateSettings, usage, usual, usualState,
 } from '../state';
@@ -386,7 +386,11 @@ function ActivityCard() {
                   <span class="num muted">{fmt(a.minutes)} min</span>
                   <span class="num">{fmt(a.kcal)} kcal</span>
                 </span>
-                <button class="btn small" aria-label={`${t('remove')} ${name}`} onClick={() => void removeActivity(a.id)}>
+                <button class="btn small" aria-label={`${t('remove')} ${name}`} onClick={async () => {
+                    const gone = await removeActivity(a.id);
+                    if (gone) showToast(t('toastActivityRemoved').replace('{name}', name), () => restoreActivity(gone));
+                  }}
+                >
                   ×
                 </button>
               </li>
