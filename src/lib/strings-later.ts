@@ -232,6 +232,8 @@ export const SV_LATER = {
   ironNotesNothing: 'Inget nytt att importera från Iron Notes.',
   quickAdd: 'Snabblogga kcal',
   splitRecipe: 'Dela upp i ingredienser',
+  splitDo: 'Dela upp',
+  splitNo: 'Avbryt',
   pickParts: 'Välj delar',
   addParts: 'Lägg till {n} av {m}',
   splitConfirm: 'Byta ut {name} mot dess ingredienser i den här måltiden, så att du kan ändra dem här? Receptet ändras inte.',

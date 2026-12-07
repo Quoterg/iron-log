@@ -70,6 +70,7 @@ export default function FoodDetail(props: {
       : initialAmount(servings, entry, used),
   );
   const [unit, setUnit] = useState(init.unit);
+  const [splitAsk, setSplitAsk] = useState(false);
   const [qtyText, setQtyText] = useState(numText(init.qty));
   const [adding, setAdding] = useState(false);
   const [meal, setMeal] = useState<Meal>(entry?.meal ?? props.meal ?? 'breakfast');
@@ -268,25 +269,39 @@ export default function FoodDetail(props: {
         )}
         {/* One meal's version of a recipe (M50): its ingredients, each then changed like any entry. */}
         {entry && ref.startsWith('recipe:') && recipes.value.some((r) => r.ref === ref) && (
-          <button
-            type="button"
-            class="btn wide"
-            onClick={async () => {
-              if (busy.current) return;
-              // An entry keeps the recipe's values as logged; if the recipe changed since, say so.
-              const r = recipes.value.find((x) => x.ref === ref);
-              const changed = changedSince(entry.snap, r?.per100g ?? []);
-              if (!confirm(t(changed ? 'splitConfirmChanged' : 'splitConfirm').replace('{name}', foodName(food, lang.value)))) return;
-              busy.current = true;
-              try {
-                if (await splitEntry(entry.id)) back();
-              } finally {
-                busy.current = false;
-              }
-            }}
-          >
-            {t('splitRecipe')}
-          </button>
+          splitAsk ? (
+            // In-app question instead of the browser's confirm() (M73); Ångra follows in a toast.
+            <div class="confirm-row" role="group" aria-label={t('splitRecipe')}>
+              <span>
+                {t(changedSince(entry.snap, recipes.value.find((x) => x.ref === ref)?.per100g ?? []) ? 'splitConfirmChanged' : 'splitConfirm').replace('{name}', foodName(food, lang.value))}
+              </span>
+              <div class="row">
+                <button
+                  type="button"
+                  class="btn small danger"
+                  onClick={async () => {
+                    if (busy.current) return;
+                    busy.current = true;
+                    try {
+                      if (await splitEntry(entry.id)) back();
+                    } finally {
+                      busy.current = false;
+                      setSplitAsk(false);
+                    }
+                  }}
+                >
+                  {t('splitDo')}
+                </button>
+                <button type="button" class="btn small" onClick={() => setSplitAsk(false)}>
+                  {t('splitNo')}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" class="btn wide" onClick={() => setSplitAsk(true)}>
+              {t('splitRecipe')}
+            </button>
+          )
         )}
         {ref.startsWith('recipe:') && !props.ingredient && (
           <div class="actions">

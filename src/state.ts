@@ -229,6 +229,7 @@ export async function splitEntry(id: string): Promise<number> {
   if (!e || !r) return 0;
   const parts = splitRecipe(e.grams, r);
   if (!parts.length) return 0;
+  const original = e;
   await ensureFoods(parts.map((p) => p.foodRef));
   const added: Entry[] = parts.map((p, i) => ({ id: db.newId(), date: e.date, meal: e.meal, foodRef: p.foodRef, createdAt: e.createdAt + i, ...measure(p) }));
   const before = entries.value;
@@ -239,6 +240,11 @@ export async function splitEntry(id: string): Promise<number> {
     entries.value = before; // nothing was written: show what is stored
     throw err;
   }
+  // Ångra (M73): the ingredients go and the logged recipe comes back, same id and place.
+  showToast(t('toastSplit').replace('{name}', r.name).replace('{n}', String(added.length)), async () => {
+    await removeEntries(added.map((x) => x.id));
+    await restoreEntries({ entries: [original], foods: [] });
+  });
   return added.length;
 }
 
@@ -842,7 +848,18 @@ export async function repeatYesterday(meal: Meal): Promise<number> {
   if (repeating) return 0;
   repeating = true;
   try {
-    return await logItems(meal, itemsFromEntries(prevEntries.value.filter((e) => e.meal === meal && !supplementRefs.value.has(e.foodRef))));
+    const items = itemsFromEntries(prevEntries.value.filter((e) => e.meal === meal && !supplementRefs.value.has(e.foodRef)));
+    const usedBefore = new Map(items.map((i) => [i.foodRef, usage.value.get(i.foodRef)]));
+    const added = await logItemsList(meal, items);
+    if (added.length) {
+      // Say what landed, with a way back (M73).
+      const kcal = added.reduce((sum, e) => sum + ((db.entryVector(e, foods.value)?.[NUTRIENT_INDEX.kcal] ?? 0) * e.grams) / 100, 0);
+      showToast(t('toastSameAsYesterday').replace('{n}', String(added.length)).replace('{kcal}', fmt(kcal)), async () => {
+        await removeEntries(added.map((e) => e.id));
+        await restoreUsage(usedBefore); // the foods' use counts as they were
+      });
+    }
+    return added.length;
   } finally {
     repeating = false;
   }
@@ -972,9 +989,20 @@ export async function addActivity(type: string, met: number, minutes: number): P
   }
 }
 
-export async function removeActivity(id: string): Promise<void> {
-  dayActivities.value = dayActivities.value.filter((a) => a.id !== id);
+/** Removes an activity; returns it so "Ångra" can put it back (M73). */
+export async function removeActivity(id: string): Promise<Activity | undefined> {
+  const a = dayActivities.value.find((x) => x.id === id);
+  dayActivities.value = dayActivities.value.filter((x) => x.id !== id);
   await db.deleteActivity(id);
+  return a;
+}
+
+/** Undo removeActivity: stored first, then shown if it belongs to the day on screen. */
+export async function restoreActivity(a: Activity): Promise<void> {
+  await db.putActivity(a);
+  if (date.value === a.date && !dayActivities.value.some((x) => x.id === a.id)) {
+    dayActivities.value = [...dayActivities.value, a].sort((x, y) => x.createdAt - y.createdAt);
+  }
 }
 
 /** Add (or remove, with a negative amount) water for the selected day; never below 0. */

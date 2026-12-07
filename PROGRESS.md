@@ -6,7 +6,7 @@ Keep entries short — this file is read at the start of every session.
 ## Next up
 
 **Phase 13 Everyday use, round 2** (owner/PM 2026-11-15, see ROADMAP): M71 bugs ✓ → M72 search words ✓ →
-M73 undo everywhere → M59 body log → M54 saved meals → M56 recipes → M58 shopping list → M74
+M73 undo everywhere ✓ → M59 body log → M54 saved meals → M56 recipes → M58 shopping list → M74
 suggestions, one PR each, stacked while the previous one is open.
 
 **Phase 12 Quality of life (M62–M69)**, owner-approved 2026-11-15 (see ROADMAP): all built and merged
@@ -28,6 +28,18 @@ than a local build — keep ≥ 0.5 KB margin. Strings of new screens go in lazy
 (strings-*.ts). Next biggest first-bundle parts: i18n.ts (Swedish strings, 6.4 KB), state.ts,
 db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (owner, 2026-10-11).
 **Phase 9 Simpler to use (M42–M46)** done 2026-11-05 (PRs #80–#84); consider a version PR (1.8.0) once merged. Only Swedish and English since M41c.
+
+## 2026-12-07 — M73 Undo everywhere (weekly session)
+
+- Removing an activity (×), "Samma som igår" and "Dela upp i ingredienser" now follow M64's pattern: a toast with Ångra.
+  `removeActivity` returns the activity (`restoreActivity` puts it back); `repeatYesterday` says how many foods and kcal
+  were added and Ångra removes them and restores the foods' use counts; `splitEntry` toasts, and Ångra removes the
+  ingredients and restores the logged recipe entry (same id). The split question is an in-app confirm row, not `confirm()`.
+- Toast strings are in i18n.ts (first bundle, +~0.2 KB; initial JS 35.4 KB of 40). Dynamic `t(meal)` isn't allowed in
+  state.ts (strings-split test), so the yesterday toast doesn't name the meal.
+- Tests: undo-state.test.ts (activity, yesterday), e2e/split.spec.ts (in-app question, Ångra). pnpm test, build, e2e, lighthouse pass here,
+  except e2e failures that also occur on main in this sandbox (a11y "sync code (QR)", csp.spec, profile.spec ×2 — unrelated; CI decides).
+- Local e2e needed Chromium at /opt/pw-browsers (a throwaway config, not committed).
 
 ## 2026-11-30 — M72 Words people type (weekly session)
 

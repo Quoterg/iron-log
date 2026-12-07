@@ -742,8 +742,9 @@ mjölk").
    grocery words, found by testing ordinary words against the index), applied in the search worker
    within its budget, unit-tested case by case. Short queries: "öl" must not list "Potatis höst kokt"
    first — two letters match whole words and word starts first.
-3. [ ] **M73 Undo everywhere** — removing an activity (×); "Samma som igår" (says what was added,
-   Ångra); "Dela upp i ingredienser" (in-app question instead of `confirm()`, Ångra). M64's pattern.
+3. [x] **M73 Undo everywhere** — removing an activity (×); "Samma som igår" (says what was added,
+   Ångra); "Dela upp i ingredienser" (in-app question instead of `confirm()`, Ångra). M64's pattern. Done: removing an activity, "Samma som igår" (toast with count and kcal; Ångra
+   also restores the foods' use counts) and the split question (in-app, Ångra puts the recipe entry back).
 4. [ ] **M59 Body log** (Phase 11, with the walkthrough's specifics): rows in the table tap to edit or
    delete (Ångra) instead of re-entering a date with a blank weight; the change since the first entry
    or over the shown period; dates in the user's format, not ISO; the chart visible without scrolling.
