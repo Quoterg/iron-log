@@ -49,7 +49,6 @@ const strings: Dict = {
   trend7: '7-day trend',
   bodyDelete: 'Delete this day',
   bodyDeleted: 'Measurements for {date} deleted',
-  tapRow: 'Tap a date to edit or delete.',
   perWeek: '/wk',
   chartHint: 'Point at the chart or use the arrow keys for values.',
   showTable: 'Show as table',

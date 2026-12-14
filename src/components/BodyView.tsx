@@ -66,7 +66,10 @@ export default function BodyView() {
               weekly={m.key === 'weightKg'}
               onPick={(d) => {
                 setDay(d);
-                document.getElementById('body-form')?.scrollIntoView({ block: 'start' });
+                const form = document.getElementById('body-form');
+                form?.scrollIntoView({ block: 'start' });
+                // Move focus too, so keyboard and screen-reader users land in the form.
+                setTimeout(() => form?.querySelector<HTMLInputElement>('input[inputmode]')?.focus(), 0);
               }}
             />
           </section>
@@ -105,14 +108,17 @@ function BodyForm({ day, existing, onDay, today }: { day: string; existing?: Bod
   /** Delete the day (a tombstone save); Ångra puts the same measurements back. */
   const remove = async () => {
     if (!existing) return;
-    const before = vals;
     await saveBody({ date: day, updatedAt: Date.now() });
     setVals({ weightKg: '', bodyFatPct: '', waistCm: '' });
     setSaved(false);
     showToast(t('bodyDeleted').replace('{date}', new Date(day + 'T12:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })),
       async () => {
         await saveBody({ ...existing, updatedAt: Date.now() });
-        setVals(before);
+        setVals({
+          weightKg: existing.weightKg != null ? inputNum(existing.weightKg) : '',
+          bodyFatPct: existing.bodyFatPct != null ? inputNum(existing.bodyFatPct) : '',
+          waistCm: existing.waistCm != null ? inputNum(existing.waistCm) : '',
+        });
       },
     );
   };

@@ -35,7 +35,6 @@ export const SV_LATER = {
   trend7: 'Trend 7 dagar',
   bodyDelete: 'Ta bort dagen',
   bodyDeleted: 'Måtten för {date} togs bort',
-  tapRow: 'Tryck på ett datum för att ändra eller ta bort.',
   perWeek: '/v',
   chartHint: 'Peka i diagrammet eller använd piltangenterna för värden.',
   showTable: 'Visa som tabell',
