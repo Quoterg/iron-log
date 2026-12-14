@@ -62,3 +62,30 @@ test('body tab fits a 360 px phone', async ({ page }) => {
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: innerWidth }));
   expect(scroll).toBeLessThanOrEqual(width);
 });
+
+test('tap a table row to edit or delete a weigh-in (Ångra), and see the trend change', async ({ page }) => {
+  await page.goto('./');
+  await bodyTab(page);
+  await logWeight(page, daysAgo(14), '82');
+  await logWeight(page, daysAgo(7), '81');
+  await logWeight(page, daysAgo(0), '80');
+
+  const weight = page.locator('figure.chart', { hasText: 'Vikt' });
+  // No pointer: the caption shows the 7-day trend, its change and the weekly rate.
+  await expect(weight.locator('.chart-tip')).toContainText(/Trend 7 dagar .* kg \(−\d+(,\d)? kg · −\d+(,\d)? kg\/v\)/);
+
+  // Fix a mistyped past weigh-in by tapping its row.
+  await weight.getByText('Visa som tabell').click();
+  await weight.locator('table.data tbody tr').nth(1).getByRole('button').click();
+  await expect(page.getByLabel('Vikt (kg)', { exact: true })).toHaveValue('81');
+  await page.getByLabel('Vikt (kg)', { exact: true }).fill('80,5');
+  await page.getByRole('button', { name: 'Spara', exact: true }).click();
+  await expect(weight.locator('table.data tbody tr').nth(1).locator('td').nth(1)).toHaveText('80,5');
+
+  // Delete the newest, undo it.
+  await weight.locator('table.data tbody tr').first().getByRole('button').click();
+  await page.getByRole('button', { name: 'Ta bort dagen' }).click();
+  await expect(weight.locator('table.data tbody tr')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Ångra' }).click();
+  await expect(weight.locator('table.data tbody tr')).toHaveCount(3);
+});

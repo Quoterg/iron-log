@@ -618,7 +618,7 @@ held items (M18d, M19c, M22, M37) and "Later" items stay untouched until the own
   - Tests: unit (inline quantity → grams conversion, selective restock aggregation), e2e (edit a
     line's quantity → total cost updates; untick 1 item when restocking from last 7 days; add a
     database food from search), axe + 200 %.
-- [ ] **M59 Body log (`Kropp`): tap-to-edit history, delete button & rate-of-change summary
+- [x] **M59 Body log (`Kropp`): tap-to-edit history, delete button & rate-of-change summary
   (`BodyView.tsx`, `LineChart.tsx`, `src/lib/body.ts`)** — fixing a mistyped past weigh-in currently
   requires manually typing its date in `BodyForm` and clearing all three fields to delete it, and the
   chart caption shows a static hint instead of the period's trend change.
@@ -745,7 +745,7 @@ mjölk").
 3. [x] **M73 Undo everywhere** — removing an activity (×); "Samma som igår" (says what was added,
    Ångra); "Dela upp i ingredienser" (in-app question instead of `confirm()`, Ångra). M64's pattern. Done: removing an activity, "Samma som igår" (toast with count and kcal; Ångra
    also restores the foods' use counts) and the split question (in-app, Ångra puts the recipe entry back).
-4. [ ] **M59 Body log** (Phase 11, with the walkthrough's specifics): rows in the table tap to edit or
+4. [x] **M59 Body log** (Phase 11, with the walkthrough's specifics): rows in the table tap to edit or
    delete (Ångra) instead of re-entering a date with a blank weight; the change since the first entry
    or over the shown period; dates in the user's format, not ISO; the chart visible without scrolling.
 5. [ ] **M54 Saved meals** (Phase 11): edit a saved meal's amounts (and the rest of M54).

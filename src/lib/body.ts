@@ -66,3 +66,14 @@ export function niceScale(min: number, max: number): { lo: number; hi: number; t
   for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Math.round(v * 100) / 100);
   return { lo, hi, ticks };
 }
+
+/**
+ * Change of the trend over the shown window (M59): latest 7-day trend, its change since the first
+ * point, and the change per week (only when the points span at least 7 days). Null with < 2 points.
+ */
+export function windowChange(points: Point[], trend: Point[]): { trend: number; delta: number; perWeek: number | null } | null {
+  if (points.length < 2 || trend.length !== points.length) return null;
+  const delta = trend[trend.length - 1].value - trend[0].value;
+  const days = (time(points[points.length - 1].date) - time(points[0].date)) / DAY;
+  return { trend: trend[trend.length - 1].value, delta, perWeek: days >= 7 ? (delta / days) * 7 : null };
+}
