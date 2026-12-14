@@ -1,10 +1,13 @@
 import { useState } from 'preact/hooks';
-import { niceScale, type Point } from '../lib/body';
-import { fmtAmount, locale, t } from '../lib/i18n';
+import { niceScale, windowChange, type Point } from '../lib/body';
+import { fmt, fmtAmount, locale, t } from '../lib/i18n';
 
 const W = 320;
 const H = 150;
 const PAD = { top: 10, right: 12, bottom: 22, left: 34 };
+
+/** Signed one-decimal change with a real minus sign. */
+const signed = (n: number) => (Math.round(n * 10) === 0 ? '±0' : (n > 0 ? '+' : '−') + fmt(Math.abs(n), 1));
 
 const DAY = 86_400_000;
 const time = (d: string) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
@@ -42,7 +45,7 @@ function decimate(points: Point[]): number[] {
  * One measure over time: measurement dots + a 7-day trend line. Hand-written SVG (no chart
  * library); crosshair + tooltip on pointer and keyboard; every value also in a table.
  */
-export function LineChart({ title, unit, points, trend }: { title: string; unit: string; points: Point[]; trend: Point[] }) {
+export function LineChart({ title, unit, points, trend, onPick, weekly }: { title: string; unit: string; points: Point[]; trend: Point[]; onPick?: (date: string) => void; weekly?: boolean }) {
   const [active, setActive] = useState<number | null>(null);
   const [tableOpen, setTableOpen] = useState(false);
   if (points.length === 0) return null;
@@ -76,6 +79,7 @@ export function LineChart({ title, unit, points, trend }: { title: string; unit:
   const dots = decimate(points);
 
   const a = active == null ? null : points[active];
+  const change = windowChange(points, trend);
   const last = points[points.length - 1];
   const summary = `${title}: ${points.length} ${t('measurements')}, ${t('latest')} ${fmtAmount(last.value)} ${unit} (${shortDate(last.date)}), ${t('trend7')} ${fmtAmount(trend[trend.length - 1].value)} ${unit}.`;
 
@@ -134,7 +138,14 @@ export function LineChart({ title, unit, points, trend }: { title: string; unit:
             · {t('trend7')} {fmtAmount(trend[active!].value)} {unit} · {shortDate(a.date)}
           </>
         ) : (
-          <span class="muted">{t('chartHint')}</span>
+          change ? (
+            <>
+              {t('trend7')} <b>{fmtAmount(change.trend)} {unit}</b> ({signed(change.delta)} {unit}
+              {weekly && change.perWeek != null ? ` · ${signed(change.perWeek)} ${unit}${t('perWeek')}` : ''})
+            </>
+          ) : (
+            <span class="muted">{t('chartHint')}</span>
+          )
         )}
       </p>
       <button type="button" class="link small" aria-expanded={tableOpen} onClick={() => setTableOpen(!tableOpen)}>
@@ -157,7 +168,15 @@ export function LineChart({ title, unit, points, trend }: { title: string; unit:
           <tbody>
             {[...points].reverse().map((p, i) => (
               <tr key={p.date}>
-                <td>{p.date}</td>
+                <td>
+                  {onPick ? (
+                    <button type="button" class="link" onClick={() => onPick(p.date)}>
+                      {shortDate(p.date, true)}
+                    </button>
+                  ) : (
+                    shortDate(p.date, true)
+                  )}
+                </td>
                 <td class="num">{fmtAmount(p.value)}</td>
                 <td class="num">{fmtAmount(trend[points.length - 1 - i].value)}</td>
               </tr>

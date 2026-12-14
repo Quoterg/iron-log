@@ -25,6 +25,16 @@ describe('body log in state and storage', () => {
     expect(state.settings.value.profile.weightKg).toBe(81);
   });
 
+  it('undoing a delete (a newer save of the same entry) brings the weight back to the profile', async () => {
+    const state = await import('../state');
+    await state.saveBody({ date: daysAgo(2), weightKg: 77, updatedAt: 10 });
+    expect(state.settings.value.profile.weightKg).toBe(77);
+    await state.saveBody({ date: daysAgo(2), updatedAt: 11 });
+    expect(state.settings.value.profile.weightKg).not.toBe(77);
+    await state.saveBody({ date: daysAgo(2), weightKg: 77, updatedAt: 12 });
+    expect(state.settings.value.profile.weightKg).toBe(77);
+  });
+
   it('refuses future dates', async () => {
     const state = await import('../state');
     await expect(state.saveBody({ date: daysAgo(-1), weightKg: 70, updatedAt: 5 })).rejects.toThrow(/future/);

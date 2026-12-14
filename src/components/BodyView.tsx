@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { lastDays, movingAverage, series, type BodyEntry, type BodyMetric } from '../lib/body';
 import { isoDate } from '../lib/db';
-import { inputNum, parseNum, t } from '../lib/i18n';
-import { bodyLog, loadBody, saveBody } from '../state';
+import { inputNum, locale, parseNum, t } from '../lib/i18n';
+import { bodyLog, loadBody, saveBody, showToast } from '../state';
 import { LineChart } from './LineChart';
 
 const METRICS: { key: BodyMetric; label: 'bodyWeight' | 'bodyFat' | 'bodyWaist'; unit: string; min: number; max: number }[] = [
@@ -40,7 +40,7 @@ export default function BodyView() {
   const existing = log.find((e) => e.date === day);
   return (
     <>
-      <section class="card form">
+      <section class="card form" id="body-form">
         <h2>{t('logBody')}</h2>
         <BodyForm key={day} day={day} existing={existing} onDay={setDay} today={today} />
       </section>
@@ -58,7 +58,20 @@ export default function BodyView() {
         const tr = trend.slice(trend.length - pts.length);
         return pts.length ? (
           <section class="card" key={m.key}>
-            <LineChart title={t(m.label)} unit={m.unit} points={pts} trend={tr} />
+            <LineChart
+              title={t(m.label)}
+              unit={m.unit}
+              points={pts}
+              trend={tr}
+              weekly={m.key === 'weightKg'}
+              onPick={(d) => {
+                setDay(d);
+                const form = document.getElementById('body-form');
+                form?.scrollIntoView({ block: 'start' });
+                // Move focus too, so keyboard and screen-reader users land in the form.
+                setTimeout(() => form?.querySelector<HTMLInputElement>('input[inputmode]')?.focus(), 0);
+              }}
+            />
           </section>
         ) : null;
       })}
@@ -92,6 +105,24 @@ function BodyForm({ day, existing, onDay, today }: { day: string; existing?: Bod
     setSaved(true);
   };
 
+  /** Delete the day (a tombstone save); Ångra puts the same measurements back. */
+  const remove = async () => {
+    if (!existing) return;
+    await saveBody({ date: day, updatedAt: Date.now() });
+    setVals({ weightKg: '', bodyFatPct: '', waistCm: '' });
+    setSaved(false);
+    showToast(t('bodyDeleted').replace('{date}', new Date(day + 'T12:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })),
+      async () => {
+        await saveBody({ ...existing, updatedAt: Date.now() });
+        setVals({
+          weightKg: existing.weightKg != null ? inputNum(existing.weightKg) : '',
+          bodyFatPct: existing.bodyFatPct != null ? inputNum(existing.bodyFatPct) : '',
+          waistCm: existing.waistCm != null ? inputNum(existing.waistCm) : '',
+        });
+      },
+    );
+  };
+
   return (
     <form onSubmit={submit} noValidate>
       <label>
@@ -119,6 +150,11 @@ function BodyForm({ day, existing, onDay, today }: { day: string; existing?: Bod
         <button type="submit" class="btn primary">
           {t('save')}
         </button>
+        {existing && (
+          <button type="button" class="btn danger" onClick={remove}>
+            {t('bodyDelete')}
+          </button>
+        )}
       </div>
       {saved && (
         <p class="small muted" role="status">

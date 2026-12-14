@@ -6,7 +6,7 @@ Keep entries short — this file is read at the start of every session.
 ## Next up
 
 **Phase 13 Everyday use, round 2** (owner/PM 2026-11-15, see ROADMAP): M71 bugs ✓ → M72 search words ✓ →
-M73 undo everywhere ✓ → M59 body log → M54 saved meals → M56 recipes → M58 shopping list → M74
+M73 undo everywhere ✓ → M59 body log ✓ → M54 saved meals → M56 recipes → M58 shopping list → M74
 suggestions, one PR each, stacked while the previous one is open.
 
 **Phase 12 Quality of life (M62–M69)**, owner-approved 2026-11-15 (see ROADMAP): all built and merged
@@ -28,6 +28,17 @@ than a local build — keep ≥ 0.5 KB margin. Strings of new screens go in lazy
 (strings-*.ts). Next biggest first-bundle parts: i18n.ts (Swedish strings, 6.4 KB), state.ts,
 db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (owner, 2026-10-11).
 **Phase 9 Simpler to use (M42–M46)** done 2026-11-05 (PRs #80–#84); consider a version PR (1.8.0) once merged. Only Swedish and English since M41c.
+
+## 2026-12-14 — M59 Body log (weekly session)
+
+- Rows in "Visa tabell" are tap targets: the date loads into the form (scrolled into view) to edit; "Ta bort dagen"
+  deletes via the existing tombstone save (profile weight falls back to the next newest) with a toast + Ångra.
+- With no pointer on the chart, the caption shows the 7-day trend, its change over the shown range and (weight, span ≥ 7 days)
+  the change per week: `windowChange` in body.ts. Table dates are in the user's format, not ISO.
+- Not done: "chart visible without scrolling" (form still above the charts) — left for a later pass.
+- Tests: body.test.ts (windowChange), body-state.test.ts (undo restores profile weight), e2e/body.spec.ts (edit, delete, Ångra, trend).
+  pnpm test, build (initial JS 35.4 KB) pass. e2e: the sandbox's Playwright browser differs from the pinned one, so I ran it
+  with a temporary config pointing at /opt/pw-browsers/chromium (not committed). `pnpm lighthouse` passes. 8 e2e tests (QR sync a11y ×3, csp, csp-device ×2, profile ×2) fail in this sandbox, identically on unmodified main (browser/sandbox differences) — check CI.
 
 ## 2026-12-07 — M73 Undo everywhere (weekly session)
 
