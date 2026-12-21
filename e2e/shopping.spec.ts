@@ -34,7 +34,7 @@ test('shopping list: saved meals, planned days and own items; sections, ticking,
   // Plan tomorrow: copy breakfast ahead (the app then shows tomorrow).
   await meal(page, 0).getByRole('button', { name: /^Fler val för/ }).click();
   await meal(page, 0).getByRole('button', { name: 'Kopiera måltid' }).click();
-  await page.getByRole('button', { name: 'Kopiera', exact: true }).click();
+  await page.getByRole('button', { name: /^Kopiera \d/ }).click();
   await expect(page.getByRole('button', { name: 'Imorgon' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Inköpslista' }).click();

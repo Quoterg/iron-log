@@ -6,7 +6,7 @@ Keep entries short — this file is read at the start of every session.
 ## Next up
 
 **Phase 13 Everyday use, round 2** (owner/PM 2026-11-15, see ROADMAP): M71 bugs ✓ → M72 search words ✓ →
-M73 undo everywhere ✓ → M59 body log ✓ → M54 saved meals → M56 recipes → M58 shopping list → M74
+M73 undo everywhere ✓ → M59 body log ✓ → M54 saved meals ✓ → M56 recipes → M58 shopping list → M74
 suggestions, one PR each, stacked while the previous one is open.
 
 **Phase 12 Quality of life (M62–M69)**, owner-approved 2026-11-15 (see ROADMAP): all built and merged
@@ -28,6 +28,18 @@ than a local build — keep ≥ 0.5 KB margin. Strings of new screens go in lazy
 (strings-*.ts). Next biggest first-bundle parts: i18n.ts (Swedish strings, 6.4 KB), state.ts,
 db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (owner, 2026-10-11).
 **Phase 9 Simpler to use (M42–M46)** done 2026-11-05 (PRs #80–#84); consider a version PR (1.8.0) once merged. Only Swedish and English since M41c.
+
+## 2026-12-21 — M54 Saved meals & selective copy (weekly session)
+
+- Saved meals: "+ Skapa måltid" in Settings → Mina livsmedel; in the sheet each item is a button opening FoodDetail (amount/measure),
+  and "+ Lägg till livsmedel" opens FoodSearch (incl. Välj flera). The items live in `templateDraft` (state.ts) so the stacked sheets
+  can append to it; `withItem` (templates.ts) replaces/appends and respects the 50-item limit. Recipes are allowed as items.
+- CopySheet: entries as checkboxes (all ticked), button "Kopiera N (… kcal)", an "Idag" chip when the date isn't today
+  (the default date from a past day was already today). `copyEntries` takes `only` (entry ids).
+- Tests: templates-state.test.ts (withItem, selective copy), e2e/saved-meals.spec.ts; relog/shopping specs updated for the new button name.
+  pnpm test, build (initial JS 35.5 KB) and lighthouse pass. e2e (temporary config → /opt/pw-browsers/chromium, not committed):
+  all pass except the same sandbox failures as before (QR a11y ×3, csp ×3, profile ×2); richest/usual failed once under full-suite load
+  and passed alone — check CI. FoodDetail's title for a saved-meal item is "Sparad måltid".
 
 ## 2026-12-14 — M59 Body log (weekly session)
 

@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 };
 (globalThis as { document?: unknown }).document ??= { baseURI: 'http://localhost/' };
 import { NUTRIENT_INDEX, NUTRIENTS, type Food } from './nutrients';
-import { itemsFromEntries, sortTemplates, suggestName } from './templates';
+import { itemsFromEntries, MAX_TEMPLATE_ITEMS, sortTemplates, suggestName, withItem } from './templates';
 
 function food(ref: string, kcal: number): Food {
   const v = NUTRIENTS.map(() => null as number | null);
@@ -77,5 +77,29 @@ describe('saved meals', () => {
     const t = (id: string) => ({ id, name: id, items: [], createdAt: 0, updatedAt: 0 });
     const use = { a: { n: 1, last: 5 }, c: { n: 1, last: 9 } };
     expect(sortTemplates([t('b'), t('a'), t('c')], use, 'sv').map((x) => x.id)).toEqual(['c', 'a', 'b']);
+  });
+});
+
+describe('editing saved meals (M54)', () => {
+  it('withItem replaces by index, appends, and stops at the limit', () => {
+    const a = { foodRef: 'a', grams: 10 };
+    const b = { foodRef: 'b', grams: 20, unit: 'dl', qty: 1 };
+    expect(withItem([a], b)).toEqual([a, b]);
+    expect(withItem([a, b], { foodRef: 'a', grams: 99 }, 0)).toEqual([{ foodRef: 'a', grams: 99 }, b]);
+    const full = Array.from({ length: MAX_TEMPLATE_ITEMS }, (_, i) => ({ foodRef: `f${i}`, grams: 1 }));
+    expect(withItem(full, a)).toBe(full);
+  });
+
+  it('copyEntries copies only the chosen entries', async () => {
+    const state = await import('../state');
+    const db = await import('./db');
+    state.foods.value = new Map([['slv:oats', food('slv:oats', 370)], ['slv:milk', food('slv:milk', 40)]]);
+    await state.loadDay('2026-11-01');
+    await state.addEntry('breakfast', state.foods.value.get('slv:oats')!, { grams: 40 });
+    await state.addEntry('breakfast', state.foods.value.get('slv:milk')!, { grams: 200 });
+    const milk = state.entries.value.find((e) => e.foodRef === 'slv:milk')!;
+    expect(await state.copyEntries({ fromMeal: 'breakfast', only: new Set([milk.id]), toDate: '2026-11-02' })).toBe(1);
+    expect((await db.entriesFor('2026-11-02')).map((e) => e.foodRef)).toEqual(['slv:milk']);
+    expect(await state.copyEntries({ only: new Set(), toDate: '2026-11-03' })).toBe(0);
   });
 });

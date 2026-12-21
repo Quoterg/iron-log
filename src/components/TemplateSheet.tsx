@@ -1,18 +1,27 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { MAX_TEMPLATE_ITEMS } from '../lib/templates';
 import type { Meal } from '../lib/db';
 import { fmt, fmtAmount, lang, t, unitLabel } from '../lib/i18n';
 import { foodName, value } from '../lib/nutrients';
 import { itemsFromEntries, MAX_TEMPLATE_NAME, suggestName, type TemplateItem } from '../lib/templates';
-import { back } from '../nav';
-import { deleteTemplate, ensureFoods, entries, foods, saveTemplate, supplementRefs, templates } from '../state';
+import { back, open } from '../nav';
+import { deleteTemplate, ensureFoods, entries, foods, saveTemplate, supplementRefs, templateDraft, templates } from '../state';
 import { Sheet } from './Sheet';
 
 /** Save the foods of a logged meal as a saved meal (`meal`), or rename/trim/delete one (`id`). */
-export default function TemplateSheet({ meal, id }: { meal?: Meal; id?: string }) {
+export default function TemplateSheet({ meal, id, create }: { meal?: Meal; id?: string; create?: boolean }) {
   const existing = id ? templates.value.find((m) => m.id === id) : undefined;
-  const [items, setItems] = useState<TemplateItem[]>(() =>
-    existing ? existing.items : itemsFromEntries(entries.value.filter((e) => e.meal === meal && !supplementRefs.value.has(e.foodRef))),
-  );
+  // The items live in a signal: the add-food sheets stacked on top of this one append to it.
+  useState(() => {
+    templateDraft.value = existing
+      ? existing.items
+      : create
+        ? []
+        : itemsFromEntries(entries.value.filter((e) => e.meal === meal && !supplementRefs.value.has(e.foodRef)));
+  });
+  const items: TemplateItem[] = templateDraft.value ?? [];
+  const setItems = (list: TemplateItem[]) => (templateDraft.value = list);
+  useEffect(() => () => void (templateDraft.value = null), []);
   const nameOf = (ref: string) => {
     const f = foods.value.get(ref);
     return f ? foodName(f, lang.value) : '…';
@@ -20,7 +29,8 @@ export default function TemplateSheet({ meal, id }: { meal?: Meal; id?: string }
   const [name, setName] = useState(() => existing?.name ?? suggestName(items.map((i) => nameOf(i.foodRef))));
   const busy = useRef(false);
 
-  useEffect(() => void ensureFoods(items.map((i) => i.foodRef)), []);
+  const refsKey = items.map((i) => i.foodRef).join();
+  useEffect(() => void ensureFoods(items.map((i) => i.foodRef)), [refsKey]);
 
   const kcal = items.reduce((s, i) => {
     const f = foods.value.get(i.foodRef);
@@ -42,7 +52,7 @@ export default function TemplateSheet({ meal, id }: { meal?: Meal; id?: string }
 
   if (id && !existing) return <Sheet title={t('savedMeal')}>{null}</Sheet>;
   return (
-    <Sheet title={existing ? t('savedMeal') : t('saveAsMeal')}>
+    <Sheet title={existing || create ? t('savedMeal') : t('saveAsMeal')}>
       <form class="pad form" onSubmit={submit}>
         <label>
           {t('name')}
@@ -51,10 +61,10 @@ export default function TemplateSheet({ meal, id }: { meal?: Meal; id?: string }
         <ul class="entries">
           {items.map((i, n) => (
             <li key={`${i.foodRef}-${n}`} class="ingredient">
-              <span class="entry entry-static">
+              <button type="button" class="entry" onClick={() => open({ kind: 'food', ref: i.foodRef, ingredient: true, forTemplate: true, ingredientIndex: n })}>
                 <span class="entry-name">{nameOf(i.foodRef)}</span>
                 <span class="num muted">{i.unit && i.qty ? `${fmtAmount(i.qty)} ${unitLabel(i.unit)}` : `${fmtAmount(i.grams)} g`}</span>
-              </span>
+              </button>
               <button
                 type="button"
                 class="btn small"
@@ -66,6 +76,13 @@ export default function TemplateSheet({ meal, id }: { meal?: Meal; id?: string }
             </li>
           ))}
         </ul>
+        {items.length >= MAX_TEMPLATE_ITEMS ? (
+          <p class="muted small">{t('mealFull').replace('{n}', String(MAX_TEMPLATE_ITEMS))}</p>
+        ) : (
+          <button type="button" class="btn wide" onClick={() => open({ kind: 'search', meal: meal ?? 'breakfast', forTemplate: true })}>
+            + {t('addFoodToMeal')}
+          </button>
+        )}
         <p class="num muted">{fmt(kcal)} kcal</p>
         <div class="actions">
           <button type="submit" class="btn primary" disabled={!ok}>

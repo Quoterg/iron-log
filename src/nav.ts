@@ -5,9 +5,9 @@ import type { Meal } from './lib/db';
 
 export type Screen =
   /** Search to add a food to a meal, or to swap the food of an existing entry. */
-  | { kind: 'search'; meal: Meal; replaceEntryId?: string; pickIngredient?: boolean }
+  | { kind: 'search'; meal: Meal; replaceEntryId?: string; pickIngredient?: boolean; forTemplate?: boolean }
   /** Food detail: add a new entry (meal set), or edit an existing one (entryId set). */
-  | { kind: 'food'; ref: string; meal?: Meal; entryId?: string; ingredient?: boolean; ingredientIndex?: number }
+  | { kind: 'food'; ref: string; meal?: Meal; entryId?: string; ingredient?: boolean; ingredientIndex?: number; forTemplate?: boolean }
   /** Create (no ref) or edit a custom food. `meal` continues to adding it afterwards. */
   | { kind: 'editFood'; ref?: string; name?: string; meal?: Meal }
   /** Copy the shown day's entries (or one meal's) to another date/meal. */
@@ -28,8 +28,8 @@ export type Screen =
   | { kind: 'sync' }
   /** Add or complete a product on Open Food Facts. */
   | { kind: 'offUpload'; code: string; meal: Meal }
-  /** Save a logged meal for later (`meal`), or edit a saved one (`id`). */
-  | { kind: 'template'; meal?: Meal; id?: string }
+  /** Save a logged meal for later (`meal`), edit a saved one (`id`), or build a new one (`create`). */
+  | { kind: 'template'; meal?: Meal; id?: string; create?: boolean }
   /** Last week's check-in (opt-in, M26). */
   | { kind: 'checkin' }
   /** The shopping list (M28). */

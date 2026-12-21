@@ -183,6 +183,9 @@ export function SavedMealsCard() {
     <section class="card">
       <header class="meal-head">
         <h2>{t('savedMeals')}</h2>
+        <button class="btn small" onClick={() => open({ kind: 'template', create: true })}>
+          + {t('createMeal')}
+        </button>
       </header>
       {list.length === 0 ? (
         <p class="muted small">{t('noSavedMeals')}</p>

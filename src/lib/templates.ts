@@ -44,3 +44,9 @@ export function sortTemplates(list: MealTemplate[], use: TemplateUse, lang: stri
   const last = (m: MealTemplate) => use[m.id]?.last ?? 0;
   return [...list].sort((a, b) => n(b) - n(a) || last(b) - last(a) || a.name.localeCompare(b.name, lang));
 }
+
+/** Replace item `index`, or append (up to the limit) when there is none; unchanged if the meal is full. */
+export function withItem(items: TemplateItem[], item: TemplateItem, index?: number): TemplateItem[] {
+  if (index != null && index >= 0 && index < items.length) return items.map((x, i) => (i === index ? item : x));
+  return items.length >= MAX_TEMPLATE_ITEMS ? items : [...items, item];
+}

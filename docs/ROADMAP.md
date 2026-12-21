@@ -528,7 +528,7 @@ default for advice, no extra diary lines unless used) and the performance budget
 gzip, CSS ≤ 8 KB, food data ≤ 250 KB per file; new screens and strings in lazy chunks). Earlier
 held items (M18d, M19c, M22, M37) and "Later" items stay untouched until the owner asks.
 
-- [ ] **M54 Full saved-meal editing & selective copy (`TemplateSheet.tsx`, `CopySheet.tsx`)** — saved
+- [x] **M54 Full saved-meal editing & selective copy (`TemplateSheet.tsx`, `CopySheet.tsx`)** — saved
   meals (`MealTemplate`) can currently only be created from a logged diary meal and only allow
   deleting items (`span.entry-static`), while `CopySheet` copies an entire meal/day with no way to
   untick one item and defaults `toDate` to the source day even when browsing a past day.

@@ -102,10 +102,10 @@ function ScreenView({ screen: s }: { screen: Screen }) {
   // replaceTop can turn an editor into a detail screen at the same depth: remount by kind.
   switch (s.kind) {
     case 'search':
-      return <searchView.Lazy meal={s.meal} replaceEntryId={s.replaceEntryId} pickIngredient={s.pickIngredient} />;
+      return <searchView.Lazy meal={s.meal} replaceEntryId={s.replaceEntryId} pickIngredient={s.pickIngredient} forTemplate={s.forTemplate} />;
     case 'food':
       return (
-        <foodView.Lazy foodRef={s.ref} meal={s.meal} entryId={s.entryId} ingredient={s.ingredient} ingredientIndex={s.ingredientIndex} />
+        <foodView.Lazy foodRef={s.ref} meal={s.meal} entryId={s.entryId} ingredient={s.ingredient} ingredientIndex={s.ingredientIndex} forTemplate={s.forTemplate} />
       );
     case 'editFood':
       // Supplements have per-unit values: never edit them as per-100 g foods.
@@ -130,7 +130,7 @@ function ScreenView({ screen: s }: { screen: Screen }) {
     case 'offUpload':
       return <offUploadView.Lazy code={s.code} meal={s.meal} />;
     case 'template':
-      return <templateView.Lazy meal={s.meal} id={s.id} />;
+      return <templateView.Lazy meal={s.meal} id={s.id} create={s.create} />;
     case 'checkin':
       return <checkinView.Lazy />;
     case 'shopping':

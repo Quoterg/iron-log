@@ -46,7 +46,7 @@ test('recent foods, last amount, favourites and copying a meal', async ({ page }
   await meal(page, 0).getByRole('button', { name: /^Fler val för/ }).click();
   await meal(page, 0).getByRole('button', { name: 'Kopiera måltid' }).click();
   await page.getByLabel('Till måltid').selectOption('lunch');
-  await page.getByRole('button', { name: 'Kopiera', exact: true }).click();
+  await page.getByRole('button', { name: /^Kopiera 1 / }).click();
   await expect(page.getByRole('button', { name: 'Imorgon' })).toBeVisible();
   await expect(meal(page, 1).locator('.entry')).toContainText(/Havregryn.*60 g/);
   await expect(meal(page, 0).locator('.entry')).toHaveCount(0);

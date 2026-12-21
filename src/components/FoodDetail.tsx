@@ -9,6 +9,7 @@ import { foodName, NUTRIENT_INDEX, value } from '../lib/nutrients';
 import { scale } from '../lib/totals';
 import { changedSince } from '../lib/recipes';
 import { back, backTo, closeAll, open } from '../nav';
+import { withItem } from '../lib/templates';
 import { entryVector } from '../lib/db';
 import {
   addEntry,
@@ -18,6 +19,7 @@ import {
   foods,
   deleteRecipe,
   recipeDraft,
+  templateDraft,
   recipes,
   removeEntry,
   restoreEntries,
@@ -53,6 +55,8 @@ export default function FoodDetail(props: {
   /** Choosing an amount for a recipe ingredient (new, or `ingredientIndex` to edit). */
   ingredient?: boolean;
   ingredientIndex?: number;
+  /** With `ingredient`: the amount is for a saved meal's item (M54), not a recipe's. */
+  forTemplate?: boolean;
 }) {
   const entry = props.entryId ? entries.value.find((e) => e.id === props.entryId) : undefined;
   const ref = entry?.foodRef ?? props.foodRef;
@@ -61,7 +65,8 @@ export default function FoodDetail(props: {
   const used = usage.value.get(ref);
   const servings = food ? servingsFor(food, userServings.value.get(ref)) : [];
   // Start from the entry being edited, else the amount and measure used last time.
-  const editing = props.ingredientIndex != null ? recipeDraft.value?.ingredients[props.ingredientIndex] : undefined;
+  const editing =
+    props.ingredientIndex != null ? (props.forTemplate ? templateDraft.value : recipeDraft.value?.ingredients)?.[props.ingredientIndex] : undefined;
   const [init] = useState(() =>
     editing
       ? editing.unit && editing.qty
@@ -93,7 +98,10 @@ export default function FoodDetail(props: {
     e.preventDefault();
     if (!valid || busy.current) return;
     busy.current = true;
-    if (props.ingredient) {
+    if (props.forTemplate) {
+      templateDraft.value = withItem(templateDraft.value ?? [], { foodRef: ref, ...amount }, props.ingredientIndex);
+      backTo('template');
+    } else if (props.ingredient) {
       const d = recipeDraft.value;
       if (d) {
         const ing = { foodRef: ref, ...amount };
@@ -114,7 +122,7 @@ export default function FoodDetail(props: {
   };
 
   return (
-    <Sheet title={props.ingredient ? t('ingredient') : entry ? t(entry.meal) : t(meal)}>
+    <Sheet title={props.forTemplate ? t('savedMeal') : props.ingredient ? t('ingredient') : entry ? t(entry.meal) : t(meal)}>
       <form class="amount" onSubmit={submit}>
         <div class="title-row">
           <h3>
@@ -236,7 +244,7 @@ export default function FoodDetail(props: {
         {/* The button before the preview (M67): reachable on a small phone without scrolling past it. */}
         <div class="actions">
           <button type="submit" class="btn primary" disabled={!valid}>
-            {props.ingredient ? t('addToRecipe') : entry ? t('save') : t('add')}
+            {props.forTemplate ? (props.ingredientIndex != null ? t('save') : t('addToSavedMeal')) : props.ingredient ? t('addToRecipe') : entry ? t('save') : t('add')}
           </button>
         </div>
         {/* "What if" for a new diary entry (lazy; can be switched off in Settings). */}
