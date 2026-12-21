@@ -3,16 +3,19 @@ import type { Meal } from '../lib/db';
 import { searchFoods, unavailableSources } from '../lib/foods';
 import { fmt, fmtAmount, lang, t, unitLabel } from '../lib/i18n';
 import { foodName, value, type Food } from '../lib/nutrients';
-import { back, closeAll, open, replaceTop } from '../nav';
-import { addEntries, ensureFoods, favourites, foods, logTemplate, offFoods, recent, supplementRefs, templates, templateUse, updateEntry, usage, userServings, type Amount } from '../state';
+import { back, backTo, closeAll, open, replaceTop } from '../nav';
+import { addEntries, ensureFoods, favourites, foods, logTemplate, offFoods, recent, supplementRefs, templateDraft, templates, templateUse, updateEntry, usage, userServings, type Amount } from '../state';
 import { GRAMS, initialAmount, servingsFor, toGrams } from '../lib/servings';
-import { sortTemplates, type MealTemplate } from '../lib/templates';
+import { sortTemplates, withItem, type MealTemplate } from '../lib/templates';
 import type { Usage } from '../lib/db';
 import { Sheet } from './Sheet';
 
 /** Search foods to add to a meal, or to swap the food of an existing entry. */
-export default function FoodSearch(props: { meal: Meal; replaceEntryId?: string; pickIngredient?: boolean }) {
-  const { meal, replaceEntryId, pickIngredient } = props;
+export default function FoodSearch(props: { meal: Meal; replaceEntryId?: string; pickIngredient?: boolean; forTemplate?: boolean }) {
+  const { meal, replaceEntryId, forTemplate } = props;
+  // Picking a food for a saved meal (M54) works like picking a recipe ingredient, but recipes are allowed.
+  const pickIngredient = props.pickIngredient && !forTemplate;
+  const picking = pickIngredient || forTemplate;
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Food[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -27,7 +30,7 @@ export default function FoodSearch(props: { meal: Meal; replaceEntryId?: string;
   // Before typing: saved meals, favourites and recent foods (resolved from the worker/custom foods).
   const quick = [...favourites.value, ...recent.value];
   const saved = useMemo(
-    () => (replaceEntryId || pickIngredient ? [] : sortTemplates(templates.value, templateUse.value, lang.value)),
+    () => (replaceEntryId || picking ? [] : sortTemplates(templates.value, templateUse.value, lang.value)),
     [templates.value, templateUse.value, lang.value],
   );
   // Saved meals show only before typing: resolve their foods only then.
@@ -69,6 +72,8 @@ export default function FoodSearch(props: { meal: Meal; replaceEntryId?: string;
       if (next.has(f.ref)) next.delete(f.ref);
       else next.set(f.ref, { food: f, amount: usualAmountOf(f) });
       setPicked(next);
+    } else if (forTemplate) {
+      open({ kind: 'food', ref: f.ref, ingredient: true, forTemplate: true });
     } else if (pickIngredient) {
       open({ kind: 'food', ref: f.ref, ingredient: true });
     } else if (replaceEntryId) {
@@ -83,8 +88,8 @@ export default function FoodSearch(props: { meal: Meal; replaceEntryId?: string;
   const pickedKcal = [...picked.values()].reduce((s, p) => s + (value(p.food.per100g, 'kcal') * p.amount.grams) / 100, 0);
 
   return (
-    <Sheet title={pickIngredient ? t('addIngredient') : replaceEntryId ? t('changeFood') : t(meal)}>
-      {!replaceEntryId && !pickIngredient && (
+    <Sheet title={forTemplate ? t('addFoodToMeal') : pickIngredient ? t('addIngredient') : replaceEntryId ? t('changeFood') : t(meal)}>
+      {!replaceEntryId && !picking && (
         <div class="pad scan-row">
           <button class="btn wide" onClick={() => open({ kind: 'scan', meal })}>
             ▥ {t('scanBarcode')}
@@ -142,18 +147,25 @@ export default function FoodSearch(props: { meal: Meal; replaceEntryId?: string;
               if (busy.current) return;
               busy.current = true;
               try {
-                await addEntries(meal, [...picked.values()]);
-                closeAll();
+                if (forTemplate) {
+                  let items = templateDraft.value ?? [];
+                  for (const p of picked.values()) items = withItem(items, { foodRef: p.food.ref, ...p.amount });
+                  templateDraft.value = items;
+                  backTo('template');
+                } else {
+                  await addEntries(meal, [...picked.values()]);
+                  closeAll();
+                }
               } finally {
                 busy.current = false; // a failed write (e.g. storage full) must not leave the button dead
               }
             }}
           >
-            {t('addPicked').replace('{n}', String(picked.size)).replace('{kcal}', fmt(pickedKcal))}
+            {(forTemplate ? t('addToSavedMeal') + ` (${picked.size})` : t('addPicked').replace('{n}', String(picked.size)).replace('{kcal}', fmt(pickedKcal)))}
           </button>
         </div>
       )}
-      {!multi && !replaceEntryId && !pickIngredient && (
+      {!multi && !replaceEntryId && !picking && (
         <div class="pad">
           {/* Eating out (M47): energy and macros without a food; replaces the search, so saving returns to the diary. */}
           <button class="btn wide" onClick={() => replaceTop({ kind: 'quick', meal, name: query.trim() })}>

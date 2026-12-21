@@ -587,8 +587,9 @@ export const recent = computed(() =>
 // --- Copy meals / days ---
 
 /** Copy the selected day's entries (or `from`), optionally one meal, to another date and meal. */
-export async function copyEntries(opts: { from?: Entry[]; fromMeal?: Meal; toDate: string; toMeal?: Meal }): Promise<number> {
-  const src = (opts.from ?? entries.value).filter((e) => !opts.fromMeal || e.meal === opts.fromMeal);
+export async function copyEntries(opts: { from?: Entry[]; fromMeal?: Meal; only?: ReadonlySet<string>; toDate: string; toMeal?: Meal }): Promise<number> {
+  const src = (opts.from ?? entries.value).filter((e) => (!opts.fromMeal || e.meal === opts.fromMeal) && (!opts.only || opts.only.has(e.id)));
+  if (!src.length) return 0;
   const now = Date.now();
   const copies: Entry[] = src.map((e, i) => ({
     ...e,
@@ -883,6 +884,9 @@ export type RecipeDraft = Pick<Recipe, 'name' | 'ingredients' | 'servings' | 'co
 
 /** The recipe being edited (shared by the editor and the add-ingredient flow). */
 export const recipeDraft = signal<RecipeDraft | null>(null);
+
+/** The foods of the saved meal being edited (shared by its sheet and the add-food flow, M54). */
+export const templateDraft = signal<MealTemplate['items'] | null>(null);
 
 /** Create (no ref) or update a recipe; nutrition is computed from the ingredients now. Returns its ref. */
 export async function saveRecipe(draft: RecipeDraft): Promise<string> {
