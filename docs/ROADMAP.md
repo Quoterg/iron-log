@@ -601,7 +601,7 @@ held items (M18d, M19c, M22, M37) and "Later" items stay untouched until the own
     a nutrient.
   - Tests: unit (meal-level iron + vitC detection, `trimVector` and cross-version `isVector` /
     `padVector` round-trip), e2e (iron gap with low-vitC meals shows the pairing line), axe + 200 %.
-- [ ] **M58 Shopping list in the store: edit quantities & search database foods (`ShoppingSheet.tsx`,
+- [x] **M58 Shopping list in the store: edit quantities & search database foods (`ShoppingSheet.tsx`,
   `src/lib/shopping.ts`)** — once a food is on the shopping list, its quantity can't be adjusted
   (e.g. when half is already at home), database foods can't be added directly (only unpriced
   free-text items), and restocking from the last 7 days adds every staple without a checklist.
@@ -618,6 +618,14 @@ held items (M18d, M19c, M22, M37) and "Later" items stay untouched until the own
   - Tests: unit (inline quantity → grams conversion, selective restock aggregation), e2e (edit a
     line's quantity → total cost updates; untick 1 item when restocking from last 7 days; add a
     database food from search), axe + 200 %.
+  Done (Phase 14's walkthrough: with costs on, names wrapped letter by letter): the list says what to
+  buy, not what was eaten — `lib/shop-name.ts` drops how a food was cooked or analysed from
+  Livsmedelsverket's names and turns cooked weights into bought ones for display ("Pasta kokt u.
+  salt 500 g" → "Pasta 200 g"; costs still use the logged grams), so boiled and raw egg are one line.
+  Name over amount and cost; "⋯" opens amount, price and remove. Restocking is a checklist
+  (restaurant dishes and what is listed already unticked). One field at the top adds any text, with
+  foods suggested as you type (section, unit and price follow) instead of opening the food search.
+  Removing and emptying have Ångra; no `confirm()`.
 - [x] **M59 Body log (`Kropp`): tap-to-edit history, delete button & rate-of-change summary
   (`BodyView.tsx`, `LineChart.tsx`, `src/lib/body.ts`)** — fixing a mistyped past weigh-in currently
   requires manually typing its date in `BodyForm` and clearing all three fields to delete it, and the
@@ -753,7 +761,7 @@ mjölk").
    ingredient rows show kcal; plural or neutral forms for household units ("2 portioner", "2
    bullar"); the recipe's two red delete buttons separated and aligned so deleting the whole recipe
    can't be hit by mistake.
-7. [ ] **M58 Shopping list** (Phase 11): "Det du åt de senaste 7 dagarna" becomes a checklist (nothing
+7. [x] **M58 Shopping list** (Phase 11): "Det du åt de senaste 7 dagarna" becomes a checklist (nothing
    added until confirmed) instead of 30 lines; cooked/raw forms of one food merged where the data
    links them or the name is unambiguous ("Ägg kokt" + "Ägg rått" → Ägg); quantities in buyable terms
    where a package size is known; a custom food without a price says so. No recipe-to-shopping planner.

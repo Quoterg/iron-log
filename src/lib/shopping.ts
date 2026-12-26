@@ -39,13 +39,15 @@ export function gramsPerDl(units: Serving[]): number {
  * glas measure; 1 kg per litre if neither is known), kr/st via its "st" measure. Null when the unit
  * can't be converted for this food.
  */
-export function krPerKg(kr: number, unit: PriceUnit, units: Serving[] = []): number | null {
+export function krPerKg(kr: number, unit: PriceUnit, units: Serving[] = [], factor = 1): number | null {
   if (!(kr > 0 && kr < MAX_PRICE)) return null;
   let gramsPerUnit: number;
-  if (unit === 'kg') gramsPerUnit = 1000;
+  // Stored per gram as eaten, which the costs multiply by: a kilo of dry pasta is 2.5 kg on the plate (M58).
+  if (unit === 'kg') gramsPerUnit = 1000 / factor;
   else if (unit === 'l') gramsPerUnit = gramsPerDl(units) * 10 || 1000;
   else gramsPerUnit = units.find((u) => u.name === 'st')?.g ?? 0;
-  return gramsPerUnit ? Math.round((kr / gramsPerUnit) * 1000 * 100) / 100 : null;
+  const digits = factor === 1 ? 100 : 10_000; // small numbers, shown divided by the factor again
+  return gramsPerUnit ? Math.round((kr / gramsPerUnit) * 1000 * digits) / digits : null;
 }
 
 /** A line's cost; `typical` when it comes from the typical-price table (M33), not the user's price. */
@@ -116,19 +118,34 @@ export function expand(items: { foodRef: string; grams: number }[], recipes: Map
   });
 }
 
+/** What makes two foods the same thing to buy (M58), and what a gram eaten weighs as bought. */
+export interface Buyable {
+  key: string;
+  factor: number;
+}
+
 /**
- * Add foods to the list: summed into the not-yet-ticked item of the same food, else new items.
- * Returns the items to save (changed or new).
+ * Add foods to the list: summed into the not-yet-ticked item of the same thing to buy (boiled and raw
+ * egg are both "Ägg"), else new items. Returns the items to save (changed or new).
  */
-export function addTo(list: ShopItem[], add: { foodRef: string; grams: number }[], now: number, newId: () => string): ShopItem[] {
-  const open = new Map(list.filter((x) => x.foodRef && !x.checked).map((x) => [x.foodRef!, { ...x }]));
+export function addTo(
+  list: ShopItem[],
+  add: { foodRef: string; grams: number }[],
+  now: number,
+  newId: () => string,
+  buyable: (ref: string) => Buyable = (ref) => ({ key: ref, factor: 1 }),
+): ShopItem[] {
+  const open = new Map(list.filter((x) => x.foodRef && !x.checked).map((x) => [buyable(x.foodRef!).key, { ...x }]));
   const changed = new Map<string, ShopItem>();
   for (const a of add) {
     if (!(a.grams > 0)) continue;
-    const cur = open.get(a.foodRef) ?? { id: newId(), foodRef: a.foodRef, grams: 0, updatedAt: now };
-    cur.grams = Math.round(((cur.grams ?? 0) + a.grams) * 10) / 10;
+    const b = buyable(a.foodRef);
+    const cur = open.get(b.key) ?? { id: newId(), foodRef: a.foodRef, grams: 0, updatedAt: now };
+    // In the line's own grams: 100 g raw rice on a line of cooked rice is 250 g cooked.
+    const g = (a.grams * b.factor) / buyable(cur.foodRef!).factor;
+    cur.grams = Math.round(((cur.grams ?? 0) + g) * 10) / 10;
     cur.updatedAt = now;
-    open.set(a.foodRef, cur);
+    open.set(b.key, cur);
     changed.set(cur.id, cur);
   }
   return [...changed.values()];
@@ -157,18 +174,35 @@ export function sectionOf(name: string): Section {
 /**
  * A shop-friendly amount: whole pieces if the food has "st"; litres/decilitres for liquids (a "dl" or
  * "glas" (2 dl) measure weighing 95–115 g per dl, like milk, juice or yoghurt — not oats, flour or
- * sugar, which are bought by weight); else rounded grams.
+ * sugar, which are bought by weight); else rounded grams, as bought (`factor`, M58).
  */
-export function shopAmount(grams: number, units: Serving[] = []): { qty: number; unit: 'st' | 'l' | 'dl' | 'g' | 'kg' } {
+export function shopAmount(eaten: number, units: Serving[] = [], factor = 1): { qty: number; unit: 'st' | 'l' | 'dl' | 'g' | 'kg' } {
   const st = units.find((u) => u.name === 'st');
-  if (st && st.g > 0) return { qty: Math.max(1, Math.ceil(grams / st.g - 0.05)), unit: 'st' };
-  const dl = gramsPerDl(units);
+  if (st && st.g > 0) return { qty: Math.max(1, Math.ceil(eaten / st.g - 0.05)), unit: 'st' };
+  const grams = eaten * factor;
+  // Something bought in another form (ground coffee for the cup) goes by weight, not by the drink's measure.
+  const dl = factor === 1 ? gramsPerDl(units) : 0;
   if (dl >= 95 && dl <= 115) {
     const dls = grams / dl;
     return dls >= 10 ? { qty: Math.ceil(dls / 2.5) / 4, unit: 'l' } : { qty: Math.ceil(dls - 0.05), unit: 'dl' };
   }
   if (grams >= 1000) return { qty: Math.ceil(grams / 100) / 10, unit: 'kg' };
   return { qty: grams < 100 ? Math.ceil(grams / 10) * 10 : Math.ceil(grams / 50) * 50, unit: 'g' };
+}
+
+/** The other way: an amount typed on the list, in the unit it is shown in, as the line's grams. */
+export function gramsOf(qty: number, unit: ReturnType<typeof shopAmount>['unit'], units: Serving[] = [], factor = 1): number {
+  if (unit === 'st') return qty * (units.find((u) => u.name === 'st')?.g ?? 0);
+  const per = unit === 'kg' ? 1000 : unit === 'l' ? gramsPerDl(units) * 10 : unit === 'dl' ? gramsPerDl(units) : 1;
+  return (qty * per) / factor;
+}
+
+/** A first amount for a food picked by name: one piece, one litre of a drink, else half a kilo. */
+export function defaultGrams(units: Serving[], factor = 1): number {
+  const st = units.find((u) => u.name === 'st');
+  if (st) return st.g;
+  const dl = factor === 1 ? gramsPerDl(units) : 0;
+  return (dl >= 95 && dl <= 115 ? dl * 10 : 500) / factor;
 }
 
 /** The list as plain text for sharing: one section per heading, ticked items left out. */

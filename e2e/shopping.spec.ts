@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   const cdp = await page.context().newCDPSession(page);
@@ -13,6 +13,12 @@ async function logFood(page: Page, mealIndex: number, query: string, grams: stri
   await page.getByLabel('Mått', { exact: true }).selectOption('g');
   await page.getByLabel('Mängd').fill(grams);
   await page.getByRole('button', { name: 'Lägg till', exact: true }).click();
+}
+
+/** Everything in the checklist of what was eaten (or planned), as ticked. */
+async function addAll(sheet: Locator, n: number, nth = 0) {
+  await sheet.getByRole('button', { name: /^Välj bland \d+ varor$/ }).nth(nth).click();
+  await sheet.getByRole('button', { name: `Lägg till ${n} varor` }).click();
 }
 
 test('shopping list: saved meals, planned days and own items; sections, ticking, sharing', async ({ page }) => {
@@ -43,7 +49,7 @@ test('shopping list: saved meals, planned days and own items; sections, ticking,
 
   // The saved meal twice: amounts add up (2 × 60 g oats = 120 → 150 g; 2 × 2 dl milk = 4 dl).
   await sheet.getByRole('button', { name: 'Lägg till: Gröt' }).click();
-  await expect(sheet.getByText('Tillagt i listan.')).toBeVisible();
+  await expect(page.locator('.toast')).toContainText('Tillagt i listan.');
   await sheet.getByRole('button', { name: 'Lägg till: Gröt' }).click();
   await expect(sheet.getByRole('heading', { name: 'Bröd, gryn & pasta' })).toBeVisible();
   await expect(sheet.getByRole('heading', { name: 'Mejeri & ägg' })).toBeVisible();
@@ -51,11 +57,11 @@ test('shopping list: saved meals, planned days and own items; sections, ticking,
   await expect(sheet.locator('.shop-item', { hasText: /Mjölk/ })).toContainText('4 dl');
 
   // Planned days (shown because something is planned; after "last 7 days"): adds to the same lines.
-  await sheet.getByRole('button', { name: '+ 2 livsmedel' }).nth(1).click();
+  await addAll(sheet, 2, 1);
   await expect(sheet.locator('.shop-item', { hasText: /Havregryn/ })).toContainText('200 g');
 
   // An own item lands under "Övrigt".
-  await sheet.getByLabel('Egen vara').fill('Tandkräm');
+  await sheet.getByLabel('Lägg till en vara').fill('Tandkräm');
   await sheet.getByRole('button', { name: 'Lägg till', exact: true }).click();
   await expect(sheet.getByRole('heading', { name: 'Övrigt' })).toBeVisible();
 
@@ -75,6 +81,10 @@ test('shopping list: saved meals, planned days and own items; sections, ticking,
   await expect(sheet.locator('.shop-item.done', { hasText: /Mjölk/ })).toBeVisible();
   await sheet.getByRole('button', { name: 'Ta bort avbockade' }).click();
   await expect(sheet.locator('.shop-item', { hasText: /Mjölk/ })).toHaveCount(0);
+  // Emptying the list asks nothing: Ångra brings it all back (M58).
+  await sheet.getByRole('button', { name: 'Töm listan' }).click();
+  await expect(sheet.getByText(/Listan är tom/)).toBeVisible();
+  await page.locator('.toast').getByRole('button', { name: 'Ångra' }).click();
   await expect(sheet.locator('.shop-item', { hasText: /Havregryn/ })).toBeVisible();
 });
 
@@ -87,14 +97,14 @@ test('restock from the last 7 days; shelf prices give an estimated total and the
   const sheet = page.getByRole('dialog', { name: 'Inköpslista' });
   // Looks back: what was eaten this week (2 foods). Nothing is planned ahead, so no such button.
   await expect(sheet.getByRole('heading', { name: 'Det du åt de senaste 7 dagarna' })).toBeVisible();
-  await sheet.getByRole('button', { name: '+ 2 livsmedel' }).click();
-  await expect(sheet.getByRole('button', { name: '+ 2 livsmedel' })).toHaveCount(1);
+  await addAll(sheet, 2);
+  await expect(sheet.getByRole('button', { name: 'Välj bland 2 varor' })).toHaveCount(1);
   await expect(sheet.locator('.shop-item', { hasText: /Havregryn/ })).toContainText('60 g');
 
   // Shelf prices: oats 21,33 kr/kg, milk 15 kr/l → ~1 kr and ~7 kr for the amounts on the list.
   const openPrice = async (name: RegExp) => {
     const line = sheet.locator('.shop-line', { hasText: name });
-    await line.getByRole('button', { name: 'Pris', exact: true }).click();
+    await line.getByRole('button', { name: /^Ändra / }).click();
     return line;
   };
   let line = await openPrice(/Havregryn/);
@@ -110,7 +120,7 @@ test('restock from the last 7 days; shelf prices give an estimated total and the
   await expect(sheet.locator('.shop-total')).not.toContainText('utan pris');
 
   // An own item with its price; the biggest items come first in that view.
-  await sheet.getByLabel('Egen vara').fill('Tandkräm');
+  await sheet.getByLabel('Lägg till en vara').fill('Tandkräm');
   await sheet.getByRole('button', { name: 'Lägg till', exact: true }).click();
   line = await openPrice(/Tandkräm/);
   await line.getByLabel('Pris (kr)').fill('25');
@@ -143,9 +153,9 @@ test('offer links for the biggest items open the chosen stores; nothing is fetch
   await logFood(page, 0, 'mjölk', '500');
   await page.getByRole('button', { name: 'Inköpslista' }).click();
   const sheet = page.getByRole('dialog', { name: 'Inköpslista' });
-  await sheet.getByRole('button', { name: '+ 2 livsmedel' }).click();
+  await addAll(sheet, 2);
   const milk = sheet.locator('.shop-line', { hasText: /Mjölk/ });
-  await milk.getByRole('button', { name: 'Pris', exact: true }).click();
+  await milk.getByRole('button', { name: /^Ändra / }).click();
   await milk.getByLabel('Jämförpris').fill('15');
   await milk.getByRole('button', { name: 'Spara pris' }).click();
 
@@ -180,7 +190,7 @@ test('food cost (M33): off by default; on, typical prices (≈) fill lines witho
   await logFood(page, 0, 'mjölk', '500');
   await page.getByRole('button', { name: 'Inköpslista' }).click();
   const sheet = page.getByRole('dialog', { name: 'Inköpslista' });
-  await sheet.getByRole('button', { name: '+ 2 livsmedel' }).click();
+  await addAll(sheet, 2);
   await expect(sheet.locator('.shop-item', { hasText: /Havregryn/ })).toContainText('60 g');
   await expect(sheet.locator('.shop-item', { hasText: /≈/ })).toHaveCount(0); // off by default
   await page.goBack();
@@ -199,11 +209,109 @@ test('food cost (M33): off by default; on, typical prices (≈) fill lines witho
 
   // An own price wins over the typical one; the editor shows the typical price as a hint.
   const oats = sheet.locator('.shop-line', { hasText: /Havregryn/ });
-  await oats.getByRole('button', { name: 'Pris', exact: true }).click();
+  await oats.getByRole('button', { name: /^Ändra / }).click();
   await expect(oats.getByText(/≈ typpris \d+ kr\/kg/)).toBeVisible();
   await oats.getByLabel('Jämförpris').fill('30');
   await oats.getByRole('button', { name: 'Spara pris' }).click();
   await expect(sheet.locator('.shop-item', { hasText: /Havregryn/ })).toContainText('~2 kr');
   await expect(sheet.locator('.shop-item', { hasText: /Mjölk/ })).toContainText(/≈\d/);
   expect(external).toEqual([]); // the table comes with the app
+});
+
+test('the list says what to buy (M58): raw amounts, merged forms, a checklist, foods by name, editable amounts', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-16T17:40:00'));
+  page.on('dialog', (d) => d.accept());
+  await page.goto('./');
+  // Boiled pasta, eggs boiled and raw, and a restaurant pizza this week.
+  const entries = [['slv:846', 500], ['slv:2205', 110], ['slv:763', 300], ['slv:325', 200]].map(([foodRef, grams], i) => ({
+    id: `e${i}`, date: '2026-12-15', meal: 'dinner', foodRef, grams, createdAt: i,
+  }));
+  await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
+  await page.locator('.settings-menu .entry', { hasText: 'Utseende, data & om' }).click();
+  const reloaded = page.waitForEvent('load', { timeout: 15_000 });
+  await page.getByLabel('Importera säkerhetskopia').setInputFiles({
+    name: 'h.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'iron-log-backup', version: 1, entries })),
+  });
+  await reloaded;
+  await page.getByRole('button', { name: 'Inköpslista' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Inköpslista' });
+  await sheet.getByRole('button', { name: 'Välj bland 4 varor' }).click();
+  // The pizza is not a grocery; broccoli is at home.
+  await expect(sheet.getByRole('checkbox', { name: /Pizza/ })).not.toBeChecked();
+  await sheet.getByRole('checkbox', { name: /Broccoli/ }).uncheck();
+  await sheet.getByRole('button', { name: 'Lägg till 2 varor' }).click();
+  // 500 g boiled is 200 g dry pasta; the name says what is on the shelf.
+  const pasta = sheet.locator('.shop-item', { hasText: /^Pasta/ });
+  await expect(pasta.locator('.entry-name')).toHaveText('Pasta');
+  await expect(pasta).toContainText('200 g');
+  await expect(sheet.locator('.shop-item', { hasText: 'Ägg' })).toContainText('2 st');
+
+  // By name: suggestions from the database, in their section; eggs join the eggs already there.
+  await sheet.getByLabel('Lägg till en vara').fill('ägg');
+  await sheet.getByRole('button', { name: '+ Ägg', exact: true }).click();
+  await expect(sheet.locator('.shop-item', { hasText: 'Ägg' })).toHaveCount(1);
+  await expect(sheet.locator('.shop-item', { hasText: 'Ägg' })).toContainText('3 st');
+  // The amount, in the unit it is bought in.
+  await sheet.getByRole('button', { name: 'Ändra Pasta' }).click();
+  await sheet.getByLabel('Mängd (g)').fill('500');
+  await sheet.getByLabel('Mängd (g)').blur();
+  await expect(pasta).toContainText('500 g');
+  // Removing a line: Ångra.
+  await sheet.locator('.shop-line', { hasText: 'Pasta' }).getByRole('button', { name: 'Ta bort', exact: true }).click();
+  await expect(pasta).toHaveCount(0);
+  await page.locator('.toast').getByRole('button', { name: 'Ångra' }).click();
+  await expect(pasta).toContainText('500 g');
+});
+
+test('prices on converted lines are per kg as bought; a recipe shows its ingredients; a failed save says so (M58 review)', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-16T17:40:00'));
+  page.on('dialog', (d) => d.accept());
+  await page.goto('./');
+  // Boiled pasta, and a recipe whose ingredients (broccoli, oats) were never logged on their own.
+  const entries = [['slv:846', 500], ['recipe:r1', 200]].map(([foodRef, grams], i) => ({ id: `e${i}`, date: '2026-12-15', meal: 'dinner', foodRef, grams, createdAt: i }));
+  const recipes = [{ ref: 'recipe:r1', name: 'Gratäng', servings: 2, createdAt: 1, portionG: 200, totalG: 400, per100g: Array(55).fill(50), ingredients: [{ foodRef: 'slv:325', grams: 300 }, { foodRef: 'slv:2205', grams: 100 }], updatedAt: 1 }];
+  await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
+  await page.locator('.settings-menu .entry', { hasText: 'Utseende, data & om' }).click();
+  const reloaded = page.waitForEvent('load', { timeout: 15_000 });
+  await page.getByLabel('Importera säkerhetskopia').setInputFiles({
+    name: 'h.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'iron-log-backup', version: 1, entries, recipes })),
+  });
+  await reloaded;
+  await page.getByRole('button', { name: 'Inköpslista' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Inköpslista' });
+  await sheet.getByRole('button', { name: /^Välj bland/ }).click();
+  await expect(sheet.getByRole('checkbox', { name: /Broccoli/ })).toBeVisible();
+  await expect(sheet.getByText('…', { exact: true })).toHaveCount(0);
+  await sheet.getByRole('button', { name: /^Lägg till \d+ varor/ }).click();
+
+  const price = async (name: string, kr: string) => {
+    const line = sheet.locator('.shop-line', { hasText: name });
+    await line.getByRole('button', { name: /^Ändra / }).click();
+    await line.getByLabel('Jämförpris').fill(kr);
+    await line.getByRole('button', { name: 'Spara pris' }).click();
+    return line;
+  };
+  const pasta = await price('Pasta', '20');
+  await expect(pasta).toContainText('200 g · ~4 kr');
+  // Opened again: what was typed.
+  await pasta.getByRole('button', { name: /^Ändra / }).click();
+  await expect(pasta.getByLabel('Jämförpris')).toHaveValue('20');
+  await sheet.getByLabel('Lägg till en vara').fill('kaffe bryggt');
+  await sheet.getByRole('button', { name: '+ Kaffe', exact: true }).click();
+  await expect(await price('Kaffe', '120')).toContainText('500 g · ~60 kr');
+
+  // Storage full: nothing removed, no "Ångra", and it says so.
+  await page.evaluate(() => {
+    const tx = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (this: IDBDatabase, s: string | string[], mode?: IDBTransactionMode, o?: IDBTransactionOptions) {
+      if (mode === 'readwrite' && [s].flat().includes('shopping')) throw new DOMException('full', 'QuotaExceededError');
+      return tx.call(this, s, mode, o);
+    };
+  });
+  await expect(page.locator('.toast')).toHaveCount(0, { timeout: 12_000 });
+  const n = await sheet.locator('.shop-line').count();
+  await sheet.getByRole('button', { name: 'Töm listan' }).click();
+  await expect(sheet.getByRole('status')).toBeVisible();
+  await expect(page.locator('.toast')).toHaveCount(0);
+  await expect(sheet.locator('.shop-line')).toHaveCount(n);
 });
