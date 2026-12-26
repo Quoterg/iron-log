@@ -38,6 +38,7 @@ export const SV_ENERGY = {
   modeFollowNote: 'Från hur din vikt faktiskt ändras mot det du äter, en gång i veckan (högst ±{kcal} kcal).',
   whyMeasured: 'Uppmätt förbrukning: {kcal} kcal/dag – från {days} loggade dagar och {weighIns} vägningar, där vikten ändrades {trend} kg/vecka.',
   whyIntake: 'Du åt i snitt {intake} kcal/dag de {days} dagar som räknas (de senaste fyra veckorna, till och med igår).',
+  whySkippedOne: '1 loggad dag räknades inte: den låg under 60 % av en vanlig dag utan att vara markerad ”Dagen är komplett”, eller hade livsmedel utan energivärde.',
   whySkipped: '{n} loggade dagar räknades inte: de låg under 60 % av en vanlig dag utan att vara markerade ”Dagen är komplett”, eller hade livsmedel utan energivärde.',
   whyWeight: 'Vikten ändrades {trend} kg/vecka enligt {weighIns} vägningar – det motsvarar {balance} kcal/dag (7 700 kcal per kg).',
   whySum: 'Förbrukning: {intake} {op} {balance} = {kcal} kcal/dag.',

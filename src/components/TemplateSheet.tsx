@@ -68,7 +68,7 @@ export default function TemplateSheet({ meal, id, create }: { meal?: Meal; id?: 
               </button>
               <button
                 type="button"
-                class="btn small"
+                class="btn icon quiet"
                 aria-label={`${t('remove')} ${nameOf(i.foodRef)}`}
                 onClick={() => setItems(items.filter((_, k) => k !== n))}
               >

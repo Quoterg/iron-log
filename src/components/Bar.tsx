@@ -11,10 +11,12 @@ interface Props {
   unknown?: boolean;
   /** The headline figure (energy on the diary): a big number. */
   hero?: boolean;
+  /** With `hero`: the day is over. */
+  past?: boolean;
 }
 
 /** Progress bar of an amount against a target (min) or a limit (max). */
-export function Bar({ label, amount, unit, target, unknown, hero }: Props) {
+export function Bar({ label, amount, unit, target, unknown, hero, past }: Props) {
   if (unknown) {
     return (
       <div class="bar">
@@ -47,7 +49,7 @@ export function Bar({ label, amount, unit, target, unknown, hero }: Props) {
           </div>
         ) : null}
         {/* What is left of the day (M63), in plain words: no alarm colour when it's passed. */}
-        {goal ? <p class="hero-left num">{left(goal - amount, unit)}</p> : null}
+        {goal ? <p class="hero-left num">{left(goal - amount, unit, past)}</p> : null}
       </div>
     );
   }

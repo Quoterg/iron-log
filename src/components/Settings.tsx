@@ -1,9 +1,10 @@
 import { Icon } from './Icon';
 import type { ComponentChildren } from 'preact';
 import { fmt, type Lang, lang, LANGS, t } from '../lib/i18n';
+import { matches } from '../lib/library-filter';
 import { NUTRIENT_INDEX, value } from '../lib/nutrients';
 import { open, type SettingsPageKind } from '../nav';
-import { activeSources, customFoods, deleteRecipe, recipes, settings, templates, updateSettings } from '../state';
+import { activeSources, customFoods, deleteCustomFood, deleteRecipe, recipes, settings, templates, updateSettings } from '../state';
 import { ts } from '../lib/strings-sync';
 import { setTheme, themeChoice } from '../lib/theme';
 import { tg } from '../lib/strings-suggest';
@@ -109,8 +110,10 @@ export function SyncCard() {
   );
 }
 
-export function MyFoods() {
-  const list = customFoods.value.filter((f) => !f.deleted).sort((a, b) => a.sv.localeCompare(b.sv, 'sv'));
+/** With a `query` (M61): only what matches, and no card without a match. */
+export function MyFoods({ query }: { query: string }) {
+  const list = customFoods.value.filter((f) => !f.deleted && matches(f.sv, query)).sort((a, b) => a.sv.localeCompare(b.sv, 'sv'));
+  if (query && !list.length) return null;
   return (
     <section class="card">
       <header class="meal-head">
@@ -124,10 +127,14 @@ export function MyFoods() {
       ) : (
         <ul class="entries">
           {list.map((f) => (
-            <li key={f.ref}>
+            <li key={f.ref} class="ingredient">
               <button class="entry" onClick={() => open({ kind: 'editFood', ref: f.ref })}>
-                <span class="entry-name">{f.sv}</span>
-                <span class="num muted">{fmt(value(f.per100g, 'kcal'))} kcal / 100 g</span>
+                <span class="entry-main">
+                  {f.sv} <span class="num muted small">{f.supplement ? t('supplementBadge') : `${fmt(value(f.per100g, 'kcal'))} kcal / 100 g`}</span>
+                </span>
+              </button>
+              <button class="btn icon quiet" aria-label={`${t('remove')} ${f.sv}`} onClick={() => void deleteCustomFood(f.ref)}>
+                <Icon name="close" size={18} />
               </button>
             </li>
           ))}
@@ -137,8 +144,9 @@ export function MyFoods() {
   );
 }
 
-export function MyRecipes() {
-  const list = recipes.value.filter((r) => !r.deleted).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
+export function MyRecipes({ query }: { query: string }) {
+  const list = recipes.value.filter((r) => !r.deleted && matches(r.name, query)).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
+  if (query && !list.length) return null;
   return (
     <section class="card">
       <header class="meal-head">
@@ -161,7 +169,7 @@ export function MyRecipes() {
               </button>
               {/* Delete right in the list (M41): in the editor it sits below the ingredients, easy to miss. */}
               <button
-                class="btn small"
+                class="btn icon quiet"
                 aria-label={`${t('remove')} ${r.name}`}
                 onClick={() => void deleteRecipe(r.ref)}
               >
@@ -176,8 +184,9 @@ export function MyRecipes() {
 }
 
 /** Saved meals (rename, drop foods, remove; created from a logged meal). "Your usual" is a feature (M44). */
-export function SavedMealsCard() {
-  const list = [...templates.value].sort((a, b) => a.name.localeCompare(b.name, lang.value));
+export function SavedMealsCard({ query }: { query: string }) {
+  const list = templates.value.filter((m) => matches(m.name, query)).sort((a, b) => a.name.localeCompare(b.name, lang.value));
+  if (query && !list.length) return null;
   return (
     <section class="card">
       <header class="meal-head">
