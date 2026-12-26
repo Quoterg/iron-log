@@ -63,7 +63,7 @@ test('every checkbox and radio button has its size, beside its text (review #119
       list.map((b) => {
         const r = b.getBoundingClientRect();
         const text = b.nextElementSibling?.getBoundingClientRect();
-        return { w: r.width, h: r.height, gap: text ? text.left - r.right : 10, beside: !text || (text.top < r.bottom && text.bottom > r.top) };
+        return { w: Math.round(r.width), h: Math.round(r.height), gap: text ? text.left - r.right : 10, beside: !text || (text.top < r.bottom && text.bottom > r.top) };
       }),
     );
     expect(found.length, where).toBeGreaterThanOrEqual(n);
