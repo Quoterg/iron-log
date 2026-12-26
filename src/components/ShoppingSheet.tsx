@@ -1,16 +1,18 @@
 import { Component } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { addDays, changeShopping, deletePrice, entriesBetween, isoDate, listPrices, listShopping, newId, putPrice, type Entry } from '../lib/db';
-import { fmt, lang, t } from '../lib/i18n';
-import { foodName, type Serving } from '../lib/nutrients';
+import { fmt, lang, parseNum, t } from '../lib/i18n';
+import { searchFoods } from '../lib/foods';
+import { isDish, rawFactor, shopName } from '../lib/shop-name';
+import { foodName, type Food, type Serving } from '../lib/nutrients';
 import { servingsFor } from '../lib/servings';
 import {
-  addTo, costList, expand, krPerKg, MAX_SHOP_ITEMS, sectionOf, SECTIONS, shopAmount, toText,
-  type LineCost,
+  addTo, costList, defaultGrams, expand, gramsOf, krPerKg, MAX_SHOP_ITEMS, sectionOf, SECTIONS, shopAmount, toText,
+  type Buyable, type LineCost,
   type Costed, type FoodPrice, type PriceUnit, type Section, type ShopItem,
 } from '../lib/shopping';
 import { tsh, type ShopKey } from '../lib/strings-shop';
-import { ensureFoods, foods, quickRefs, recipes, settings, supplementRefs, templates, updateSettings, userServings } from '../state';
+import { ensureFoods, foods, quickRefs, recipes, settings, showToast, supplementRefs, templates, updateSettings, userServings } from '../state';
 import { CHAINS, DEFAULT_CHAINS, OFFER_LINES, searchTerm } from '../lib/stores';
 import { Sheet } from './Sheet';
 import { numText, PriceForm } from './PriceForm';
@@ -21,10 +23,17 @@ const SECTION_LABEL: Record<Section, ShopKey> = {
   produce: 'secProduce', bread: 'secBread', dairy: 'secDairy', meat: 'secMeat', dry: 'secDry', frozen: 'secFrozen', other: 'secOther',
 };
 
-const nameOf = (item: ShopItem) => {
-  if (item.text) return item.text;
-  const f = foods.value.get(item.foodRef!);
-  return f ? foodName(f, lang.value) : '…';
+/** The name to look for in the store (M58): without how the food was cooked, for Livsmedelsverket's Swedish names. */
+const buyName = (ref: string): string => {
+  const f = foods.value.get(ref);
+  if (!f) return '…';
+  return ref.startsWith('slv:') && lang.value === 'sv' ? shopName(f.sv) : foodName(f, lang.value);
+};
+const nameOf = (item: ShopItem) => item.text ?? buyName(item.foodRef!);
+const factorOf = (ref?: string): number => (ref?.startsWith('slv:') ? rawFactor(foods.value.get(ref)?.sv ?? '') : 1);
+const buyable = (ref: string): Buyable => {
+  const f = foods.value.get(ref);
+  return { key: f && ref.startsWith('slv:') ? shopName(f.sv).toLowerCase() : ref, factor: factorOf(ref) };
 };
 
 const unitsOf = (ref?: string): Serving[] => {
@@ -34,7 +43,7 @@ const unitsOf = (ref?: string): Serving[] => {
 
 function amountOf(item: ShopItem, units: Serving[]): string {
   if (!item.foodRef || !item.grams) return '';
-  const a = shopAmount(item.grams, units);
+  const a = shopAmount(item.grams, units, factorOf(item.foodRef));
   return `${fmt(a.qty, a.unit === 'l' || a.unit === 'kg' ? 2 : 0)} ${a.unit}`;
 }
 
@@ -55,7 +64,7 @@ interface LineProps {
   onClearPrice: (foodRef: string) => void;
 }
 
-/** One line: tick, name, amount, cost; "Pris" opens a small editor (the shelf's comparison price). */
+/** One line: tick, name, amount and cost; "⋯" opens the rest (amount, price, remove). */
 function Line(props: LineProps) {
   const { item: i, name, units, cost } = props;
   const [editing, setEditing] = useState(false);
@@ -76,23 +85,22 @@ function Line(props: LineProps) {
     setEditing(false);
   };
 
+  const amount = i.foodRef && i.grams ? shopAmount(i.grams, units, factorOf(i.foodRef)) : null;
+
   return (
     <li class="shop-line">
-      <div class="ingredient">
+      <div class="shop-row">
         <label class={i.checked ? 'shop-item done' : 'shop-item'}>
           <input type="checkbox" checked={!!i.checked} onChange={() => props.onSave([{ ...i, checked: !i.checked, updatedAt: Date.now() }])} />
           <span class="entry-name">{name}</span>
-          <span class="num muted">
+          <span class="num muted small">
             {amountOf(i, units)}
-            {cost && ` · ${cost.typical ? '≈' : cost.estimated ? '~' : ''}${fmt(cost.kr)} kr`}
+            {cost && `${amount ? ' · ' : ''}${cost.typical ? '≈' : cost.estimated ? '~' : ''}${fmt(cost.kr)} kr`}
             {props.share != null && cost && ` · ${fmt(props.share * 100)} %`}
           </span>
         </label>
-        <button type="button" class="btn small" aria-expanded={editing} onClick={() => setEditing(!editing)}>
-          {tsh('shopPrice')}
-        </button>
-        <button type="button" class="btn small" aria-label={`${t('remove')} ${name}`} onClick={() => props.onSave([], [i.id])}>
-          ×
+        <button type="button" class="btn small more" aria-label={tsh('shopEdit').replace('{name}', name)} aria-expanded={editing} onClick={() => setEditing(!editing)}>
+          ⋯
         </button>
       </div>
       {props.offers && props.offers.length > 0 && (
@@ -106,7 +114,24 @@ function Line(props: LineProps) {
         </p>
       )}
       {editing && (
-        // Opens with what is stored (a food's price as kr/kg; an own item's price), so it can be checked.
+        <div class="shop-edit">
+          {amount && (
+            <label>
+              {t('amount')} ({amount.unit})
+              <input
+                type="text"
+                inputMode="decimal"
+                value={numText(amount.qty)}
+                onChange={(e) => {
+                  const el = e.currentTarget as HTMLInputElement;
+                  const g = gramsOf(parseNum(el.value), amount.unit, units, factorOf(i.foodRef));
+                  if (g > 0 && g < 1e6) props.onSave([{ ...i, grams: Math.round(g * 10) / 10, updatedAt: Date.now() }]);
+                  else el.value = numText(amount.qty);
+                }}
+              />
+            </label>
+          )}
+        {/* Opens with what is stored (a food's price as kr/kg; an own item's price), so it can be checked. */}
         <PriceForm
           units={i.foodRef ? units : null}
           initial={i.foodRef ? (props.price ? numText(props.price.krPerKg) : '') : i.kr != null ? numText(i.kr) : ''}
@@ -115,6 +140,10 @@ function Line(props: LineProps) {
           onSave={savePrice}
           onClear={clearPrice}
         />
+          <button type="button" class="btn small danger" onClick={() => props.onSave([], [i.id])}>
+            {t('remove')}
+          </button>
+        </div>
       )}
     </li>
   );
@@ -133,6 +162,114 @@ class PureLine extends Component<LineProps> {
   render() {
     return <Line {...this.props} />;
   }
+}
+
+/** Add an item by typing: Enter adds it as written; foods it may mean are suggested, with section and price. */
+function AddItem({ onText, onFood }: { onText: (text: string) => void; onFood: (f: Food) => void }) {
+  const [text, setText] = useState('');
+  const [found, setFound] = useState<Food[]>([]);
+  useEffect(() => {
+    const q = text.trim();
+    if (q.length < 2) return setFound([]);
+    let live = true;
+    const h = setTimeout(() => {
+      void searchFoods(q, lang.value, 'recipe:').then((list) => {
+        if (!live) return;
+        const seen = new Set<string>();
+        for (const f of list) foods.value.has(f.ref) || (foods.value = new Map(foods.value).set(f.ref, f));
+        setFound(list.filter((f) => !isDish(f.sv) && !seen.has(buyable(f.ref).key) && seen.add(buyable(f.ref).key)).slice(0, 4));
+      }, () => {});
+    }, 120);
+    return () => {
+      live = false;
+      clearTimeout(h);
+    };
+  }, [text]);
+  return (
+    <form
+      class="shop-add"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!text.trim()) return;
+        onText(text.trim().slice(0, 200));
+        setText('');
+      }}
+    >
+      <input type="text" value={text} maxLength={200} aria-label={tsh('shopOwnItem')} placeholder={tsh('shopOwnPlaceholder')} onInput={(e) => setText((e.currentTarget as HTMLInputElement).value)} />
+      <button type="submit" class="btn" disabled={!text.trim()}>
+        {tsh('shopAdd')}
+      </button>
+      {found.length > 0 && (
+        <div class="chips">
+          {found.map((f) => (
+            <button key={f.ref} type="button" class="chip" onClick={() => (onFood(f), setText(''))}>
+              + {buyName(f.ref)}
+            </button>
+          ))}
+        </div>
+      )}
+    </form>
+  );
+}
+
+/**
+ * What was eaten (or is planned) as things to buy, ticked: untick what is at home (M58). Not ticked:
+ * dishes from a restaurant or a recipe book, and what is in `onList` (restocking what is already on
+ * the list would double it; for planned days the amounts add up).
+ */
+function Checklist({ entries, onList, onAdd }: { entries: Entry[]; onList: ShopItem[]; onAdd: (l: { foodRef: string; grams: number }[]) => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [flipped, setFlipped] = useState<Set<string>>(new Set());
+  const rows = useMemo(() => {
+    let id = 0;
+    const parts = expand(entries, new Map(recipes.value.map((r) => [r.ref, r]))).filter((p) => !quickRefs.value.has(p.foodRef));
+    const collator = new Intl.Collator(lang.value);
+    return addTo([], parts, 0, () => String(id++), buyable).sort((a, b) => collator.compare(nameOf(a), nameOf(b)));
+  }, [entries, foods.value]);
+  const there = new Set(onList.filter((i) => i.foodRef && !i.checked).map((i) => buyable(i.foodRef!).key));
+  const ticked = (r: ShopItem) => (!there.has(buyable(r.foodRef!).key) && !isDish(foods.value.get(r.foodRef!)?.sv ?? '')) !== flipped.has(r.id);
+  const chosen = rows.filter(ticked);
+  if (!open)
+    return (
+      <button type="button" class="btn wide" onClick={() => setOpen(true)}>
+        {tsh('shopChoose').replace('{n}', String(rows.length))}
+      </button>
+    );
+  return (
+    <>
+      <ul class="entries">
+        {rows.map((r) => (
+          <li key={r.id} class="shop-row">
+            <label class="shop-item">
+              <input
+                type="checkbox"
+                checked={ticked(r)}
+                onChange={() => {
+                  const next = new Set(flipped);
+                  if (!next.delete(r.id)) next.add(r.id);
+                  setFlipped(next);
+                }}
+              />
+              <span class="entry-name">{nameOf(r)}</span>
+              <span class="num muted small">{amountOf(r, unitsOf(r.foodRef))}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        class="btn wide primary"
+        disabled={!chosen.length}
+        onClick={() => {
+          void onAdd(chosen.map((r) => ({ foodRef: r.foodRef!, grams: r.grams! })));
+          setFlipped(new Set());
+          setOpen(false);
+        }}
+      >
+        {tsh('shopAddCount').replace('{n}', String(chosen.length))}
+      </button>
+    </>
+  );
 }
 
 /**
@@ -157,7 +294,6 @@ export default function ShoppingSheet() {
   const [planned, setPlanned] = useState<Entry[]>([]);
   const [byCostView, setByCostView] = useState(false);
   const [status, setStatus] = useState('');
-  const [own, setOwn] = useState('');
   const busy = useRef(false);
 
   useEffect(() => {
@@ -225,7 +361,19 @@ export default function ShoppingSheet() {
       return next;
     });
   }, []);
-  const onSave = useCallback((c: ShopItem[], r?: string[]) => void save(c, r), [save]);
+  const latest = useRef<ShopItem[]>([]);
+  latest.current = items ?? [];
+  /** Store with a toast and Ångra (M58): the lines come back as they were, newer than the change for sync. */
+  const saveUndo = useCallback(async (text: string, changed: ShopItem[], removed: string[] = []) => {
+    const before = new Map(latest.current.map((i) => [i.id, i]));
+    await save(changed, removed);
+    showToast(text, () => {
+      const now = Date.now();
+      const back = [...changed.map((c) => c.id), ...removed].flatMap((id) => (before.has(id) ? [{ ...before.get(id)!, updatedAt: now }] : []));
+      return save(back, changed.filter((c) => !before.has(c.id)).map((c) => c.id));
+    });
+  }, [save]);
+  const onSave = useCallback((c: ShopItem[], r?: string[]) => void (r?.length ? saveUndo(tsh('shopRemoved'), c, r) : save(c)), [save, saveUndo]);
   const onPrice = useCallback((p: FoodPrice) => void savePrice(p), [savePrice]);
   const onClearPrice = useCallback((ref: string) => void clearPrice(ref), [clearPrice]);
 
@@ -244,11 +392,11 @@ export default function ShoppingSheet() {
       // Quick entries (M47) are energy without a food: nothing to buy.
       const parts = expand(list, new Map(recipes.value.map((r) => [r.ref, r]))).filter((p) => !quickRefs.value.has(p.foodRef));
       await ensureFoods(parts.map((p) => p.foodRef));
-      const changed = addTo(items ?? [], parts, Date.now(), newId);
+      const changed = addTo(items ?? [], parts, Date.now(), newId, buyable);
       const fresh = changed.filter((c) => !items?.some((i) => i.id === c.id)).length;
       if (!room(fresh)) return;
-      await save(changed);
-      setStatus(tsh('shopAdded'));
+      await saveUndo(tsh('shopAdded'), changed);
+      setStatus('');
     } finally {
       busy.current = false;
     }
@@ -334,6 +482,15 @@ export default function ShoppingSheet() {
   return (
     <Sheet title={t('shoppingList')}>
       <div class="pad shopping">
+        {items && (
+          <AddItem
+            onText={(text) => room(1) && void saveUndo(tsh('shopAdded'), [{ id: newId(), text, updatedAt: Date.now() }])}
+            onFood={(f) => {
+              foods.value = new Map(foods.value).set(f.ref, f);
+              void add([{ foodRef: f.ref, grams: defaultGrams(unitsOf(f.ref), factorOf(f.ref)) }]);
+            }}
+          />
+        )}
         {!items ? (
           <p class="muted">{t('loading')}</p>
         ) : items.length === 0 ? (
@@ -383,10 +540,12 @@ export default function ShoppingSheet() {
               </button>
             </div>
             <div class="links">
-              <button type="button" class="link" onClick={() => void save([], items.filter((i) => i.checked).map((i) => i.id))}>
-                {tsh('shopClearChecked')}
-              </button>
-              <button type="button" class="link" onClick={() => confirm(tsh('shopClearAllConfirm')) && void save([], items.map((i) => i.id))}>
+              {items.some((i) => i.checked) && (
+                <button type="button" class="link" onClick={() => void saveUndo(tsh('shopRemoved'), [], items.filter((i) => i.checked).map((i) => i.id))}>
+                  {tsh('shopClearChecked')}
+                </button>
+              )}
+              <button type="button" class="link" onClick={() => void saveUndo(tsh('shopEmptied'), [], items.map((i) => i.id))}>
                 {tsh('shopClearAll')}
               </button>
             </div>
@@ -398,44 +557,21 @@ export default function ShoppingSheet() {
           </p>
         )}
 
-        <section class="card form">
+        <section class="card">
           <h2>{tsh('shopAddTitle')}</h2>
           {/* What was eaten this past week: the usual way to restock. */}
           <h3 class="suggest-sub">{tsh('shopLastWeek')}</h3>
           {recent.length ? (
-            <button type="button" class="btn wide" onClick={() => void add(recent.map((e) => ({ foodRef: e.foodRef, grams: e.grams })))}>
-              + {tsh('shopPlannedCount').replace('{n}', String(new Set(recent.map((e) => e.foodRef)).size))}
-            </button>
+            <Checklist entries={recent} onList={items ?? []} onAdd={add} />
           ) : (
             <p class="muted small">{tsh('shopNoLastWeek')}</p>
           )}
           {planned.length > 0 && (
             <>
               <h3 class="suggest-sub">{tsh('shopPlanned')}</h3>
-              <button type="button" class="btn wide" onClick={() => void add(planned.map((e) => ({ foodRef: e.foodRef, grams: e.grams })))}>
-                + {tsh('shopPlannedCount').replace('{n}', String(new Set(planned.map((e) => e.foodRef)).size))}
-              </button>
+              <Checklist entries={planned} onList={[]} onAdd={add} />
             </>
           )}
-
-          <form
-            class="row"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const text = own.trim();
-              if (!text || !room(1)) return;
-              void save([{ id: newId(), text: text.slice(0, 200), updatedAt: Date.now() }]);
-              setOwn('');
-            }}
-          >
-            <label>
-              {tsh('shopOwnItem')}
-              <input type="text" value={own} maxLength={200} placeholder={tsh('shopOwnPlaceholder')} onInput={(e) => setOwn((e.currentTarget as HTMLInputElement).value)} />
-            </label>
-            <button type="submit" class="btn" disabled={!own.trim()}>
-              {tsh('shopAdd')}
-            </button>
-          </form>
 
           {liveTemplates.length > 0 && <h3 class="suggest-sub">{tsh('shopSavedMeals')}</h3>}
           <ul class="entries">

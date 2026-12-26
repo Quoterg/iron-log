@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addTo, costList, expand, krPerKg, lineCost, sectionOf, shopAmount, toText, type ShopItem } from './shopping';
+import { addTo, costList, defaultGrams, expand, gramsOf, krPerKg, lineCost, sectionOf, shopAmount, toText, type ShopItem } from './shopping';
 import type { StoredRecipe } from './recipes';
 
 describe('shopping list', () => {
@@ -23,6 +23,28 @@ describe('shopping list', () => {
       { id: 'x', foodRef: 'slv:a', grams: 175, updatedAt: 9 },
       { id: 'n1', foodRef: 'slv:b', grams: 80, updatedAt: 9 },
     ]);
+  });
+
+  it('merges what is the same to buy, in the line\'s own grams (M58)', () => {
+    const buy = (ref: string) => ({ key: ref.startsWith('rice') ? 'ris' : ref, factor: ref === 'rice-boiled' ? 0.4 : 1 });
+    const out = addTo([{ id: 'x', foodRef: 'rice-boiled', grams: 250, updatedAt: 1 }], [{ foodRef: 'rice-dry', grams: 100 }], 9, () => 'n', buy);
+    expect(out).toEqual([{ id: 'x', foodRef: 'rice-boiled', grams: 500, updatedAt: 9 }]); // 200 g dry
+    expect(shopAmount(500, [], 0.4)).toEqual({ qty: 200, unit: 'g' });
+    // Ground coffee for seven cups: by weight, not "2 dl".
+    expect(shopAmount(2100, [{ name: 'dl', g: 100 }], 0.06)).toEqual({ qty: 150, unit: 'g' });
+  });
+
+  it('an amount typed on the list goes back to the line\'s grams', () => {
+    const egg = [{ name: 'st', g: 55 }];
+    const milk = [{ name: 'dl', g: 103 }];
+    expect(gramsOf(6, 'st', egg)).toBe(330);
+    expect(gramsOf(1.5, 'l', milk)).toBeCloseTo(1545);
+    expect(gramsOf(200, 'g', [], 0.4)).toBe(500);
+    for (const [g, units, f] of [[330, egg, 1], [1545, milk, 1], [500, [], 0.4], [1200, [], 1]] as const) {
+      const a = shopAmount(g, [...units], f);
+      expect(shopAmount(gramsOf(a.qty, a.unit, [...units], f), [...units], f)).toEqual(a);
+    }
+    expect([defaultGrams(egg), defaultGrams(milk), defaultGrams([], 0.4)]).toEqual([55, 1030, 1250]);
   });
 
   it('sorts foods into store sections by name (Swedish and English)', () => {

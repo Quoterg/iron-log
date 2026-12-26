@@ -193,7 +193,7 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole('button', { name: 'Spara', exact: true }).click();
     await page.getByRole('button', { name: 'Inköpslista' }).click();
     await dialog(page).getByRole('button', { name: /^Lägg till: / }).first().click();
-    await dialog(page).getByLabel('Egen vara').fill('Tandkräm');
+    await dialog(page).getByLabel('Lägg till en vara').fill('Tandkräm');
     await dialog(page).getByRole('button', { name: 'Lägg till', exact: true }).click();
     await dialog(page).locator('.shop-item').first().getByRole('checkbox').check();
     await expect(dialog(page).getByRole('heading', { name: 'Övrigt' })).toBeVisible();
