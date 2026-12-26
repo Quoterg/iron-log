@@ -133,3 +133,16 @@ test('an empty weight is not saved, and a typed one follows to another day (M78 
   await page.getByLabel('Datum').fill(daysAgo(2));
   await expect(kg).toHaveValue('81,4');
 });
+
+test('undoing the deletion of a day leaves another day alone (M78 review)', async ({ page }) => {
+  await page.goto('./');
+  await bodyTab(page);
+  await logWeight(page, daysAgo(3), '81,4');
+  await page.getByRole('button', { name: 'Ta bort dagens mått' }).or(page.locator('#body-form .link.danger')).first().click();
+  await page.getByLabel('Datum').fill(daysAgo(0));
+  await page.locator('.toast').getByRole('button', { name: 'Ångra' }).click();
+  await expect(page.locator('figure.chart circle.point')).toHaveCount(1); // the day is back
+  await expect(page.getByLabel('Vikt (kg)', { exact: true })).toHaveValue('');
+  await page.getByLabel('Datum').fill(daysAgo(3));
+  await expect(page.getByLabel('Vikt (kg)', { exact: true })).toHaveValue('81,4');
+});

@@ -150,13 +150,17 @@ function BodyForm({ day, existing, onDay, today, last, more, onMore }: FormProps
   const remove = async () => {
     if (!existing) return;
     await saveBody({ date: day, updatedAt: Date.now() });
-    setVals(stored());
-    typed.current.clear();
+    // The form stays when another day is chosen: only the day it shows may be filled in or cleared.
+    const here = () => shown.current === day;
+    if (here()) {
+      setVals(stored());
+      typed.current.clear();
+    }
     setSaved(false);
     showToast(t('bodyDeleted').replace('{date}', new Date(day + 'T12:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })),
       async () => {
         await saveBody({ ...existing, updatedAt: Date.now() });
-        setVals(stored(existing));
+        if (here()) setVals(stored(existing));
       },
     );
   };
