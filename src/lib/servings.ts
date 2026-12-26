@@ -78,6 +78,15 @@ export function initialAmount(servings: Serving[], entry?: Entry, used?: Usage):
   return servings.length ? { unit: servings[0].name, qty: 1 } : { unit: GRAMS, qty: 100 };
 }
 
+/**
+ * A logged amount by the food's measures of today: a measure corrected since weighs what it does now,
+ * and one that no longer exists leaves the grams.
+ */
+export function currentAmount(a: LoggedAmount, servings: Serving[]): LoggedAmount {
+  const grams = a.unit && a.qty ? toGrams(a.unit, a.qty, servings) : NaN;
+  return grams > 0 ? { grams, unit: a.unit, qty: a.qty } : { grams: a.grams };
+}
+
 /** Grams for `qty` of `unit` (NaN if the unit is unknown or qty invalid). */
 export function toGrams(unit: string, qty: number, servings: Serving[]): number {
   if (!(qty > 0)) return NaN;

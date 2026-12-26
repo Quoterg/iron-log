@@ -7,7 +7,7 @@ import { foodName, NUTRIENT_INDEX, value, type Food } from '../lib/nutrients';
 import { back, backTo, closeAll, open, replaceTop } from '../nav';
 import { OFTEN_DAYS, oftenAt, STARTERS, type OftenFood } from '../lib/often';
 import { addEntries, date, ensureFoods, entries, favourites, foods, logTemplate, offFoods, quickRefs, recent, recipeDraft, supplementRefs, templateDraft, templates, templateUse, updateEntry, usage, userServings, type Amount } from '../state';
-import { GRAMS, initialAmount, servingsFor, toGrams } from '../lib/servings';
+import { currentAmount, GRAMS, initialAmount, servingsFor, toGrams } from '../lib/servings';
 import { sortTemplates, withItem, type MealTemplate } from '../lib/templates';
 import type { Usage } from '../lib/db';
 import { Sheet } from './Sheet';
@@ -403,7 +403,8 @@ function FoodList({ title, items, ctx }: { title: string; items: { ref: string; 
 
 function row(f: Food, { pick, add, inMeal, fixed }: Ctx, given?: Amount) {
   // The amount it opens at (M67), as usually logged, else its first measure or 100 g: what "+" adds.
-  const amount = fixed ?? given ?? usualAmountOf(f);
+  // A meal's own amount is from its entries: weighed by the food's measures as they are now.
+  const amount = fixed ?? (given ? currentAmount(given, servingsFor(f, userServings.value.get(f.ref))) : usualAmountOf(f));
   const per = (key: string) => (value(f.per100g, key) * amount.grams) / 100;
   const name = foodName(f, lang.value);
   const there = inMeal.has(f.ref);
