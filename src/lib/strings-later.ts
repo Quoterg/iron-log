@@ -191,6 +191,8 @@ export const SV_LATER = {
   lactationNote: 'Energitillägget gäller vid helamning (första 6 månaderna).',
   addActivity: 'Lägg till aktivitet',
   activityType: 'Aktivitet',
+  editActivity: 'Ändra aktivitet',
+  recentActivities: 'Senaste aktiviteter',
   minutes: 'Minuter',
   activityNote: 'Uppskattning: (MET − 1) × din vikt × tid, alltså energi utöver vila (som redan ingår i ditt energibehov).',
   activityNoWeight: 'Uppskattat för {kg} kg – ange din vikt i profilen för en bättre uppskattning.',

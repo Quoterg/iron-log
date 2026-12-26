@@ -1028,6 +1028,12 @@ export async function addActivity(type: string, met: number, minutes: number): P
   }
 }
 
+/** A logged activity was corrected (M60): same id and day. */
+export async function updateActivity(a: Activity): Promise<void> {
+  dayActivities.value = dayActivities.value.map((x) => (x.id === a.id ? a : x));
+  await db.putActivity(a);
+}
+
 /** Removes an activity; returns it so "Ångra" can put it back (M73). */
 export async function removeActivity(id: string): Promise<Activity | undefined> {
   const a = dayActivities.value.find((x) => x.id === id);

@@ -648,7 +648,7 @@ held items (M18d, M19c, M22, M37) and "Later" items stay untouched until the own
   - Tests: unit (window trend delta and weekly rate across irregular weigh-ins, profile weight
     fallback after deleting latest entry), e2e (tap a table row → edit or delete the weigh-in → chart
     and profile update), axe + 200 %.
-- [ ] **M60 Activity log editing & recent-activity chips (`ActivitySheet.tsx`, `Diary.tsx`,
+- [x] **M60 Activity log editing & recent-activity chips (`ActivitySheet.tsx`, `Diary.tsx`,
   `state.ts`)** — logged activities in `ActivityCard` are static (`span.entry-static`) so fixing the
   duration requires deleting and re-adding, and `ActivitySheet` always resets to walking 30 min.
   - **Edit a logged activity**: in `Diary.tsx` (`ActivityCard`), make each activity row a button

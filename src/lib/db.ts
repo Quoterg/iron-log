@@ -494,6 +494,14 @@ export async function activitiesFor(date: string): Promise<Activity[]> {
   return (await db()).getAllFromIndex('activities', 'date', date);
 }
 
+/** The last activities by day, newest first (M60). */
+export async function recentActivities(max = 60): Promise<Activity[]> {
+  const list: Activity[] = [];
+  let c = await (await db()).transaction('activities').store.index('date').openCursor(null, 'prev');
+  for (; c && list.length < max; c = await c.continue()) list.push(c.value);
+  return list;
+}
+
 export async function putActivity(a: Activity): Promise<void> {
   await put('activities', [a]);
 }

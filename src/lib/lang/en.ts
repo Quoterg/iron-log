@@ -275,6 +275,8 @@ const strings: Dict = {
   activityLog: 'Activity',
   addActivity: 'Add activity',
   activityType: 'Activity',
+  editActivity: 'Edit activity',
+  recentActivities: 'Recent activities',
   minutes: 'Minutes',
   activityNote: 'Estimate: (MET − 1) × your weight × time, i.e. energy on top of resting (already part of your energy need).',
   activityNoWeight: 'Estimated for {kg} kg – enter your weight in the profile for a better estimate.',

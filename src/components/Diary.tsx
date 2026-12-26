@@ -384,11 +384,11 @@ function ActivityCard() {
             const name = types ? (type ? activityName(type) : a.type) : '…';
             return (
               <li key={a.id} class="ingredient">
-                <span class="entry entry-static">
+                <button class="entry" onClick={() => open({ kind: 'activity', id: a.id })}>
                   <span class="entry-name">{name}</span>
                   <span class="num muted">{fmt(a.minutes)} min</span>
                   <span class="num">{fmt(a.kcal)} kcal</span>
-                </span>
+                </button>
                 <button class="btn icon quiet" aria-label={`${t('remove')} ${name}`} onClick={async () => {
                     const gone = await removeActivity(a.id);
                     if (gone) showToast(t('toastActivityRemoved').replace('{name}', name), () => restoreActivity(gone));
