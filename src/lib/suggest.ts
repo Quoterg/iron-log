@@ -41,7 +41,7 @@ export function worth(food: Food, i: number, portionG: number): number {
  * first, then others; each ranked by `worth`; only foods whose usual portion covers at
  * least 10 % of the gap. Foods in `used` (suggested for a larger gap already) are left out.
  */
-export function gapFoods(key: string, gap: number, candidates: Candidate[], limit = 3, opts: { pregnant?: boolean; used?: Set<string> } = {}): GapFood[] {
+export function gapFoods(key: string, gap: number, candidates: Candidate[], limit = 3, opts: Care & { used?: Set<string> } = {}): GapFood[] {
   const i = NUTRIENT_INDEX[key];
   if (!(gap > 0) || i == null) return [];
   const seen = new Set<string>();
@@ -63,13 +63,29 @@ export function gapFoods(key: string, gap: number, candidates: Candidate[], limi
 
 export { unusual };
 
+/** Life situations with their own advice on food. */
+export interface Care {
+  pregnant?: boolean;
+  lactating?: boolean;
+}
+
 /**
- * Never suggested: drinks with alcohol, and during pregnancy liver products (Livsmedelsverket's
- * advice: too much vitamin A) — matched on both names, so USDA foods ("… liver …") are caught too.
+ * Never suggested: drinks with alcohol; and by Livsmedelsverket's advice (read 2026-12-26), matched on
+ * both names so USDA foods are caught too, also when it is a food the user eats:
+ * - pregnant: liver (vitamin A), and smoked or cured fish and mould cheese (listeria);
+ * - pregnant or breastfeeding: fish that may be high in dioxin, PCB or mercury (at most 2–3 times a
+ *   year). Herring from other waters and farmed salmon are fine, but the names rarely say which.
+ * Erring on the side of leaving out: nothing is lost by suggesting something else.
  */
-export function suitable(food: Food, { pregnant = false }: { pregnant?: boolean } = {}): boolean {
+const LIVER = /lever|liver/i;
+const CURED = /(lax|makrill|sill|sik|röding|öring|fisk|ål|salmon|mackerel|fish|trout).*(rökt|gravad|rimmad|smoked|cured)|kaviar|caviar|brie|gorgonzola|camembert|mögelost|kittost|chèvre|taleggio/i;
+const POLLUTED = /strömming|(^| )sill|herring|(lax|öring|röding|salmon).*(vild|wild)|vildlax|(^| )(sik|röding|ål|gädda|svärdfisk|haj|rocka)( |$)|(^|\W)(eel|pike|swordfish|shark)(\W|$)|tonfisk(?!.*konserv)|tuna(?!.*canned)/i;
+
+export function suitable(food: Food, { pregnant = false, lactating = false }: Care = {}): boolean {
   if ((food.per100g[NUTRIENT_INDEX.alcohol] ?? 0) > 0.5) return false;
-  return !(pregnant && /lever|liver/i.test(`${food.sv} ${food.en ?? ''}`));
+  const name = `${food.sv} ${food.en ?? ''}`;
+  if (pregnant && (LIVER.test(name) || CURED.test(name))) return false;
+  return !((pregnant || lactating) && POLLUTED.test(name));
 }
 
 /**

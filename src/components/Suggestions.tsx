@@ -5,7 +5,7 @@ import type { Gap } from '../lib/report';
 import { usualAmount, type LoggedAmount } from '../lib/servings';
 import { isDish } from '../lib/shop-name';
 import { tg } from '../lib/strings-suggest';
-import { gapFoods, swapFor, swapTargets, unitOf, type Candidate, type GapFood, type Swap } from '../lib/suggest';
+import { gapFoods, swapFor, swapTargets, unitOf, type Candidate, type Care, type GapFood, type Swap } from '../lib/suggest';
 import { everydayFoods } from '../lib/top';
 import { open } from '../nav';
 import { activeSources, ensureFoods, foods, settings, supplementRefs, targets, updateSettings, usage } from '../state';
@@ -41,7 +41,11 @@ export const staples = (key: string) => everydayFoods(key, ['slv']).catch(() => 
 const GAPS = 3;
 const FOODS = 2;
 
-export const isPregnant = () => (settings.value.profile.status ?? 'none').startsWith('pregnant');
+/** What the profile says about who the food is for (see `suitable`). */
+const care = (): Care => {
+  const s = settings.value.profile.status ?? 'none';
+  return { pregnant: s.startsWith('pregnant'), lactating: s === 'lactating' };
+};
 
 export async function buildSuggestions(low: Gap[], amounts: number[]): Promise<{ gaps: GapHelp[]; swaps: Swap[] }> {
   const tgt = targets.value;
@@ -56,7 +60,7 @@ export async function buildSuggestions(low: Gap[], amounts: number[]): Promise<{
   // Foods the user asked not to be suggested again ("Visa inte", M43).
   const hidden = new Set(settings.value.suggestHidden ?? []);
   const ownCands: Candidate[] = own.filter((o) => !hidden.has(o.food.ref) && !isDish(o.food.sv)).map((o) => ({ food: o.food, portionG: o.grams, unit: o.amount.unit, qty: o.amount.qty, own: true }));
-  const pregnant = isPregnant();
+  const who = care();
   const gaps: GapHelp[] = [];
   const used = new Set<string>(); // a food helps once: broccoli for vitamin C isn't repeated for fibre
   // The largest shortfalls that some everyday food can actually help with.
@@ -68,7 +72,7 @@ export async function buildSuggestions(low: Gap[], amounts: number[]): Promise<{
       const food = hidden.has(ref) ? undefined : foods.value.get(ref);
       return food ? [{ food, portionG, unit, qty, own: false }] : [];
     });
-    const list = gapFoods(key, target - amount, [...ownCands, ...everyday], FOODS, { pregnant, used });
+    const list = gapFoods(key, target - amount, [...ownCands, ...everyday], FOODS, { ...who, used });
     for (const f of list) used.add(f.ref);
     if (list.length) gaps.push({ key, amount, target, foods: list });
   }
