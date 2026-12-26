@@ -74,12 +74,23 @@ export interface Care {
  * both names so USDA foods are caught too, also when it is a food the user eats:
  * - pregnant: liver (vitamin A), and smoked or cured fish and mould cheese (listeria);
  * - pregnant or breastfeeding: fish that may be high in dioxin, PCB or mercury (at most 2–3 times a
- *   year). Herring from other waters and farmed salmon are fine, but the names rarely say which.
+ *   year). Herring from other waters, farmed trout and small halibut
+ *   are fine, but the names rarely say which.
  * Erring on the side of leaving out: nothing is lost by suggesting something else.
  */
-const LIVER = /lever|liver/i;
-const CURED = /(lax|makrill|sill|sik|röding|öring|fisk|ål|salmon|mackerel|fish|trout).*(rökt|gravad|rimmad|smoked|cured)|kaviar|caviar|brie|gorgonzola|camembert|mögelost|kittost|chèvre|taleggio/i;
-const POLLUTED = /strömming|(^| )sill|herring|(lax|öring|röding|salmon).*(vild|wild)|vildlax|(^| )(sik|röding|ål|gädda|svärdfisk|haj|rocka)( |$)|(^|\W)(eel|pike|swordfish|shark)(\W|$)|tonfisk(?!.*konserv)|tuna(?!.*canned)/i;
+const LIVER = /lever|(^|[^o])liver/i; // not "oliver"
+const CURED = /(rökt|gravad|rimmad) (lax|makrill|sill|fisk)|smoked (salmon|fish)|(lax|makrill|sill|sik|röding|öring|fisk|ål|salmon|mackerel|fish|trout).*(rökt|gravad|rimmad|smoked|cured)|kaviar|caviar|brie|gorgonzola|camembert|mögelost|kittost|chèvre|taleggio/i;
+const POLLUTED = new RegExp(
+  [
+    'strömming|herring|vildlax|(lax|salmon).*(vild|wild)',
+    // Whole words, so "Havsabborre" and "m. lag" are not caught; \b doesn't know å, ä, ö
+    // (and lookbehind doesn't exist in Safari before 16.4).
+    '(^|[^a-zåäö])(sill|sik|röding|öring|ål|gädda|gös|abborre|lake|hälleflundra|havskatt|marulk|svärdfisk|haj|rocka)(?![a-zåäö])',
+    '(^|[^a-z])(eel|pike|pikeperch|zander|perch|burbot|halibut|trout|monkfish|wolffish|swordfish|shark)(?![a-z])',
+    'tonfisk(?!.*konserv)|tuna(?!.*canned)',
+  ].join('|'),
+  'i',
+);
 
 export function suitable(food: Food, { pregnant = false, lactating = false }: Care = {}): boolean {
   if ((food.per100g[NUTRIENT_INDEX.alcohol] ?? 0) > 0.5) return false;
