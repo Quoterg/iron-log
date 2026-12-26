@@ -327,6 +327,7 @@ input[type='number'], input[type='text'], input[type='search'], select, textarea
 .row select, .row input { color: var(--text); }
 .actions + .actions { margin-top: 12px; }
 .actions .btn { flex: 1; }
+.btn.wide + .actions { margin-top: 12px; }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: end; }
 .grid2 input, .grid2 select { width: 100%; min-width: 0; }
 .grid2 > :only-child { grid-column: 1 / -1; }

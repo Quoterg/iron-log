@@ -111,10 +111,11 @@ test('a label per portion (M55): typed as it says, stored per 100 g, logged as a
   await kcal(page).fill('90'); // typed before noticing that the label is per portion: stays as typed
   await page.getByRole('button', { name: 'Per portion' }).click();
   await expect(kcal(page)).toHaveValue('90');
+  await expect(page.locator('p.muted', { hasText: 'Fyll i vad portionen väger' })).toBeVisible();
   await protein(page).fill('4,5');
   // Without the weight nothing can be converted, and it says so.
   await page.getByRole('button', { name: 'Spara' }).click();
-  await expect(page.getByText('Fyll i vad portionen väger')).toBeVisible();
+  await expect(page.locator('.error-text', { hasText: 'Fyll i vad portionen väger' })).toBeVisible();
   await page.getByLabel('Portionens vikt (g)').fill('30');
   await page.getByRole('button', { name: 'Per 100 g' }).click();
   await expect(kcal(page)).toHaveValue('300');

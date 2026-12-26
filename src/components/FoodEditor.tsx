@@ -121,7 +121,8 @@ export function FoodEditor(props: { foodRef?: string; from?: string; name?: stri
             <input type="text" inputMode="decimal" value={weight} aria-invalid={submitted && !weightOk} onInput={(e) => setWeight((e.currentTarget as HTMLInputElement).value)} />
           </label>
         )}
-        {perPortion && submitted && !weightOk && <p class="error-text">{t('portionWeightNeeded')}</p>}
+        {/* Said at once: a copied food's values can't be shown until the weight is known. */}
+        {perPortion && !weightOk && <p class={submitted ? 'error-text' : 'muted small'}>{t('portionWeightNeeded')}</p>}
         <div class="grid2">{MAIN.map(field)}</div>
         <p class="muted small">{t('kcalHint')}</p>
 
