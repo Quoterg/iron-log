@@ -810,6 +810,18 @@ M60, M61 with this walkthrough's specifics, M76, and a release (M77). One PR eac
   in the search). Diary with a full day: 1 616 → 1 420 px.
 - [ ] **M77 Release 1.8.0** — version, "Nyheter" for Phases 9–14, twa-manifest.
 
+## Phase 15 — Like a native app (owner, 2026-12-26: "make the app feel native to android … as fast as a native app or faster … make the design look better") (M79–M81)
+
+Order: M79 → M80 → M81, then the rest of Phase 14 (M55, M60, M61, release M77). One PR each, stacked.
+
+- [x] **M79 Instant start** — the last diary is on screen before the code has loaded, a tap on it counts,
+  and the app itself starts sooner. Cold start with 4 weeks of data, lab Chrome with a slowed CPU:
+  first picture 408 → 160 ms (6× slower) and 932 → 352 ms (15×); usable 331 → 278 and 732 → 702 ms.
+  Not measured on a real phone; Chrome's own start inside the Android app comes on top.
+- [ ] **M80 Native Android feel** — screen and sheet transitions, touch feedback, back gesture, no traces of
+  a web page (text selection, tap flash, overscroll), icons instead of text glyphs, splash and bars.
+- [ ] **M81 Design pass** — every screen, light and dark.
+
 ## Later — ideas, not scheduled
 
 Owner's call (2026-10-15): not relevant at this stage; kept here so the thinking isn't lost.

@@ -1040,10 +1040,10 @@ export async function addWater(ml: number): Promise<void> {
 
 // --- Supplements ---
 
-const collator = new Intl.Collator('sv');
+let collator: Intl.Collator | undefined; // made when first sorted by: not at start (M79)
 
 /** The user's supplements (custom foods measured per unit), alphabetical — deleted ones too. */
-const allSupplements = computed(() => customFoods.value.filter((f) => f.supplement).sort((a, b) => collator.compare(a.sv, b.sv)));
+const allSupplements = computed(() => customFoods.value.filter((f) => f.supplement).sort((a, b) => (collator ??= new Intl.Collator('sv')).compare(a.sv, b.sv)));
 
 /** Supplements for the diary card: current ones, plus deleted ones logged on the shown day. */
 export const supplements = computed(() =>

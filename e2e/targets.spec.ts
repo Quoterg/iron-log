@@ -57,14 +57,11 @@ test('split-out screens are cached for offline use', async ({ page, context }) =
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload(); // now controlled by the service worker
   await expect(page.getByRole('button', { name: 'Idag' })).toBeVisible();
-  // Give the idle prefetch a moment to fetch the split chunks through the service worker.
+  // The app has its whole asset set cached in the background once it runs.
   await page.waitForFunction(async () => {
-    const keys = await caches.keys();
-    for (const k of keys) {
-      const reqs = await (await caches.open(k)).keys();
-      if (reqs.some((r) => /Settings-.*\.js$/.test(r.url)) && reqs.some((r) => /SettingsPage-.*\.js$/.test(r.url)) && reqs.some((r) => /TargetEditor-.*\.js$/.test(r.url))) return true;
-    }
-    return false;
+    const want = document.querySelector('meta[name=iron-log-assets]')!.getAttribute('content')!.split(' ');
+    const have = (await (await caches.open('iron-log-v2')).keys()).map((r) => r.url);
+    return want.every((w) => have.some((u) => u.endsWith(w)));
   });
   await context.setOffline(true);
   await page.reload();

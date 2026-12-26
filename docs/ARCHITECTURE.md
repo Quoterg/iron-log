@@ -57,7 +57,7 @@ Accepted trade-offs and mitigations:
 | Search | Web Worker, normalised (diacritic-folded, sv/en) prefix + token matching, ranked |
 | Barcodes | Open Food Facts API (ODbL), cached locally |
 | Offline | Hand-written service worker (no Workbox — keeps it small) |
-| i18n | Tiny in-house `t()` with `sv` / `en` dictionaries, `Intl.NumberFormat` |
+| i18n | Tiny in-house `t()` with `sv` / `en` dictionaries, own number formatting (`fmt`) |
 | Targets | NNR 2023 (Nordic Nutrition Recommendations) by sex/age; user-overridable |
 | Tests | Vitest (logic), Playwright smoke test (later) |
 | Hosting | GitHub Pages via GitHub Actions |
@@ -67,6 +67,15 @@ Accepted trade-offs and mitigations:
 - Initial JS ≤ **40 KB gzip**; initial CSS ≤ 8 KB gzip.
 - Food index (names + macros) ≤ **250 KB gzip**, loaded after first paint, then cached.
 - Detailed nutrient table loaded lazily per food-chunk.
+- **Start (M79):** today's diary as last seen is kept as HTML in localStorage (`lib/snapshot.ts`) and drawn
+  by an inline script in index.html (`SNAP_BOOT` in csp.ts) before the app's code loads; main.tsx replaces
+  it in one frame and repeats a tap made meanwhile. It belongs to one build and one day (another day:
+  only the frame). Deleting or importing data removes it. `lib/start-foods.ts` keeps the foods the diary
+  names, so the first render doesn't wait for the food database. Nothing at start may use `Intl` (loading
+  its locale data took a third of the start's own time): numbers go through `fmt`.
+- **Service worker routes (M79):** the app page and its entry script and style come from the cache without
+  starting the worker (Chrome 123+); the page then asks it to look for an update. The other files stay
+  with the fetch handler, see the note in sw.js.
 - Time-to-interactive < 2.5 s on Moto G4 / Slow 4G (Lighthouse mobile preset) — checked from M6.
 - No layout libraries, no icon fonts (inline SVG), no runtime CSS-in-JS.
 
