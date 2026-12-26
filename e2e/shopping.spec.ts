@@ -262,3 +262,56 @@ test('the list says what to buy (M58): raw amounts, merged forms, a checklist, f
   await page.locator('.toast').getByRole('button', { name: 'Ångra' }).click();
   await expect(pasta).toContainText('500 g');
 });
+
+test('prices on converted lines are per kg as bought; a recipe shows its ingredients; a failed save says so (M58 review)', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-16T17:40:00'));
+  page.on('dialog', (d) => d.accept());
+  await page.goto('./');
+  // Boiled pasta, and a recipe whose ingredients (broccoli, oats) were never logged on their own.
+  const entries = [['slv:846', 500], ['recipe:r1', 200]].map(([foodRef, grams], i) => ({ id: `e${i}`, date: '2026-12-15', meal: 'dinner', foodRef, grams, createdAt: i }));
+  const recipes = [{ ref: 'recipe:r1', name: 'Gratäng', servings: 2, createdAt: 1, portionG: 200, totalG: 400, per100g: Array(55).fill(50), ingredients: [{ foodRef: 'slv:325', grams: 300 }, { foodRef: 'slv:2205', grams: 100 }], updatedAt: 1 }];
+  await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
+  await page.locator('.settings-menu .entry', { hasText: 'Utseende, data & om' }).click();
+  const reloaded = page.waitForEvent('load', { timeout: 15_000 });
+  await page.getByLabel('Importera säkerhetskopia').setInputFiles({
+    name: 'h.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'iron-log-backup', version: 1, entries, recipes })),
+  });
+  await reloaded;
+  await page.getByRole('button', { name: 'Inköpslista' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Inköpslista' });
+  await sheet.getByRole('button', { name: /^Välj bland/ }).click();
+  await expect(sheet.getByRole('checkbox', { name: /Broccoli/ })).toBeVisible();
+  await expect(sheet.getByText('…', { exact: true })).toHaveCount(0);
+  await sheet.getByRole('button', { name: /^Lägg till \d+ varor/ }).click();
+
+  const price = async (name: string, kr: string) => {
+    const line = sheet.locator('.shop-line', { hasText: name });
+    await line.getByRole('button', { name: /^Ändra / }).click();
+    await line.getByLabel('Jämförpris').fill(kr);
+    await line.getByRole('button', { name: 'Spara pris' }).click();
+    return line;
+  };
+  const pasta = await price('Pasta', '20');
+  await expect(pasta).toContainText('200 g · ~4 kr');
+  // Opened again: what was typed.
+  await pasta.getByRole('button', { name: /^Ändra / }).click();
+  await expect(pasta.getByLabel('Jämförpris')).toHaveValue('20');
+  await sheet.getByLabel('Lägg till en vara').fill('kaffe bryggt');
+  await sheet.getByRole('button', { name: '+ Kaffe', exact: true }).click();
+  await expect(await price('Kaffe', '120')).toContainText('500 g · ~60 kr');
+
+  // Storage full: nothing removed, no "Ångra", and it says so.
+  await page.evaluate(() => {
+    const tx = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (this: IDBDatabase, s: string | string[], mode?: IDBTransactionMode, o?: IDBTransactionOptions) {
+      if (mode === 'readwrite' && [s].flat().includes('shopping')) throw new DOMException('full', 'QuotaExceededError');
+      return tx.call(this, s, mode, o);
+    };
+  });
+  await expect(page.locator('.toast')).toHaveCount(0, { timeout: 12_000 });
+  const n = await sheet.locator('.shop-line').count();
+  await sheet.getByRole('button', { name: 'Töm listan' }).click();
+  await expect(sheet.getByRole('status')).toBeVisible();
+  await expect(page.locator('.toast')).toHaveCount(0);
+  await expect(sheet.locator('.shop-line')).toHaveCount(n);
+});
