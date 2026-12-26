@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const meal = (page: Page, i: number) => page.locator('.meal').nth(i);
 
-test('pick several (M48): recent foods and a search result at their usual amounts, logged at once; an entry moves to another meal', async ({ page }) => {
+test('adding several foods (M75): "+" logs the shown amount and stays, with Ångra; an entry moves to another meal', async ({ page }) => {
   page.on('dialog', (d) => d.accept());
   await page.goto('./');
   // White bread (slv:202) usually 80 g, oats (slv:702) usually 60 g.
@@ -20,24 +20,27 @@ test('pick several (M48): recent foods and a search result at their usual amount
   await reloaded;
 
   await meal(page, 1).getByRole('button', { name: /Lägg till/ }).click();
-  await page.getByRole('button', { name: 'Välj flera' }).click();
-  const recent = page.locator('.results').last();
-  await recent.locator('.result', { hasText: /^Bröd vitt/ }).first().click();
-  await recent.locator('.result', { hasText: /^Havregryn/ }).first().click();
-  const bar = page.locator('.multi-bar');
-  await expect(bar).toContainText('Lägg till 2');
-  // A search result, picked and unpicked: the selection survives typing.
+  // "+" adds the amount the row shows and stays in the search.
+  await expect(page.locator('.result', { hasText: /^Bröd vitt/ }).first()).toContainText('80 g');
+  await page.getByRole('button', { name: /^Lägg till Bröd vitt.*, 80 g$/ }).click();
+  await page.getByRole('button', { name: /^Lägg till Havregryn fullkorn, 60 g$/ }).click();
+  const bar = page.locator('.done-bar');
+  await expect(bar).toContainText('Tillagt: 2 livsmedel');
+  // A search result too; Ångra takes back only the last one.
   await page.getByPlaceholder(/Sök livsmedel/).fill('banan');
-  const banana = page.locator('.result', { hasText: /Banan/ }).first(); // picked rows start with ✓
-  await banana.click();
-  await expect(banana).toHaveAttribute('aria-pressed', 'true');
-  await expect(bar).toContainText('Lägg till 3');
-  await banana.click();
-  await expect(bar).toContainText('Lägg till 2');
-  await bar.getByRole('button').click();
+  await page.getByRole('button', { name: 'Lägg till Banan, 1 st' }).click();
+  await expect(bar).toContainText('Tillagt: 3 livsmedel');
+  await page.locator('.toast').getByRole('button', { name: 'Ångra' }).click();
+  await expect(bar).toContainText('Tillagt: 2 livsmedel');
+  // Adding with another amount from the food's own screen returns to the search.
+  await page.locator('.result', { hasText: /^Banan/ }).first().click();
+  await page.getByLabel('Mängd', { exact: true }).fill('2');
+  await page.getByRole('button', { name: 'Lägg till', exact: true }).click();
+  await expect(bar).toContainText('Tillagt: 3 livsmedel');
+  await bar.getByRole('button', { name: 'Klar' }).click();
 
   const lunch = meal(page, 1).locator('.entry');
-  await expect(lunch).toHaveCount(2);
+  await expect(lunch).toHaveCount(3);
   await expect(lunch.filter({ hasText: /Bröd vitt/ })).toContainText('80 g');
   await expect(lunch.filter({ hasText: /Havregryn/ })).toContainText('60 g');
 
@@ -45,6 +48,50 @@ test('pick several (M48): recent foods and a search result at their usual amount
   await lunch.filter({ hasText: /Havregryn/ }).click();
   await page.getByLabel('Måltid').selectOption('dinner');
   await page.getByRole('button', { name: 'Spara', exact: true }).click();
-  await expect(meal(page, 1).locator('.entry')).toHaveCount(1);
+  await expect(meal(page, 1).locator('.entry')).toHaveCount(2);
   await expect(meal(page, 2).locator('.entry', { hasText: /Havregryn/ })).toContainText('60 g');
+});
+
+test('"+" in the tab bar (M75): from any tab, to the meal of the hour, with what is usually eaten then', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-16T17:40:00'));
+  await page.goto('./');
+  const day = (n: number) => `2026-12-${String(16 - n).padStart(2, '0')}`;
+  const entries = [1, 2, 3].flatMap((n) => [
+    { id: `d${n}`, date: day(n), meal: 'dinner', foodRef: 'slv:846', grams: 180, createdAt: n },
+    { id: `b${n}`, date: day(n), meal: 'breakfast', foodRef: 'slv:702', grams: 60, createdAt: n },
+  ]);
+  await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
+  await page.locator('.settings-menu .entry', { hasText: 'Utseende, data & om' }).click();
+  page.on('dialog', (d) => d.accept());
+  const reloaded = page.waitForEvent('load', { timeout: 15_000 });
+  await page.getByLabel('Importera säkerhetskopia').setInputFiles({
+    name: 'h.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'iron-log-backup', version: 1, entries })),
+  });
+  await reloaded;
+
+  await page.getByRole('button', { name: 'Kropp', exact: true }).click();
+  await page.getByRole('button', { name: 'Logga mat' }).click();
+  const meals = page.getByRole('group', { name: 'Måltid' });
+  await expect(meals.getByRole('button', { name: 'Middag' })).toHaveAttribute('aria-pressed', 'true');
+  const often = page.locator('h3:has-text("Ofta till") + .results');
+  await expect(often).toContainText('Pasta kokt');
+  await expect(often).not.toContainText('Havregryn');
+  // Another meal: its own habits.
+  await meals.getByRole('button', { name: 'Frukost' }).click();
+  await expect(often).toContainText('Havregryn');
+  await page.getByRole('button', { name: /^Lägg till Havregryn/ }).click();
+  await page.getByRole('button', { name: 'Klar', exact: true }).click();
+  await page.getByRole('button', { name: 'Dagbok', exact: true }).click();
+  await expect(meal(page, 0).locator('.entry')).toContainText(/Havregryn.*60 g/);
+});
+
+test('someone new gets everyday foods to start from; offal comes after ordinary cuts (M75)', async ({ page }) => {
+  await page.goto('./');
+  await meal(page, 0).getByRole('button', { name: /Lägg till/ }).click();
+  await expect(page.locator('h3:has-text("Vanliga livsmedel") + .results')).toContainText('Havregryn fullkorn');
+  await page.getByPlaceholder(/Sök livsmedel/).fill('kyckling');
+  await expect(page.locator('.result').first()).toContainText(/Kyckling/);
+  const names = await page.locator('.result .entry-name').allInnerTexts();
+  const at = (re: RegExp) => names.findIndex((n) => re.test(n));
+  expect(at(/lår/)).toBeLessThan(at(/lever|hjärta|mage/) < 0 ? Infinity : at(/lever|hjärta|mage/));
 });

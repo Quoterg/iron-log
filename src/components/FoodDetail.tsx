@@ -55,6 +55,8 @@ export default function FoodDetail(props: {
   /** Choosing an amount for a recipe ingredient (new, or `ingredientIndex` to edit). */
   ingredient?: boolean;
   ingredientIndex?: number;
+  /** Adding several foods (M75): back to the search afterwards, not to the diary. */
+  stay?: boolean;
   /** With `ingredient`: the amount is for a saved meal's item (M54), not a recipe's. */
   forTemplate?: boolean;
 }) {
@@ -117,7 +119,8 @@ export default function FoodDetail(props: {
       back();
     } else {
       await addEntry(meal, food, amount);
-      closeAll();
+      if (props.stay) backTo('search');
+      else closeAll();
     }
   };
 

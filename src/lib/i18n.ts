@@ -41,6 +41,8 @@ const sv = {
   diary: 'Dagbok',
   body: 'Kropp',
   nutrients: 'Näringsämnen',
+  nutrientsTab: 'Näring',
+  logFood: 'Logga mat',
   settings: 'Inställningar',
   energy: 'Energi',
   other: 'Övrigt',

@@ -162,9 +162,10 @@ export async function addEntry(meal: Meal, food: Food, amount: Amount): Promise<
   await recordUse(food.ref, amount);
 }
 
-/** Log several foods into a meal at once (M48, "Välj flera"): one write, in the order picked. */
-export async function addEntries(meal: Meal, list: { food: Food; amount: Amount }[]): Promise<void> {
+/** Log foods into a meal without leaving the search (M75), said in a toast with "Ångra" (their use counts too). */
+export async function addEntries(meal: Meal, list: { food: Food; amount: Amount }[], text: string): Promise<void> {
   if (!list.length) return;
+  const usedBefore = new Map(list.map(({ food }) => [food.ref, usage.value.get(food.ref)]));
   const now = Date.now();
   const added: Entry[] = list.map(({ food, amount }, i) => {
     const e: Entry = { id: db.newId(), date: date.value, meal, foodRef: food.ref, createdAt: now + i, ...measure(amount) };
@@ -177,6 +178,10 @@ export async function addEntries(meal: Meal, list: { food: Food; amount: Amount 
   entries.value = [...entries.value, ...added];
   await db.putEntries(added);
   await recordUses(list.map(({ food, amount }) => [food.ref, amount]));
+  showToast(text, async () => {
+    await removeEntries(added.map((e) => e.id));
+    await restoreUsage(usedBefore);
+  });
 }
 
 /** Normalise an Amount: unit and qty are stored together or not at all. */

@@ -1,6 +1,7 @@
 // Gap fixer & swaps (M27, opt-in): foods that help with nutrients the user is short on, and swaps
 // for foods they log often. Information within NNR targets, never doses or medical claims.
 // Loaded on demand (Nutrients with suggestions on).
+import { unusual } from './unusual';
 import { NUTRIENT_INDEX, NUTRIENTS, type Food } from './nutrients';
 import type { Target } from './targets';
 
@@ -51,21 +52,7 @@ export function gapFoods(key: string, gap: number, candidates: Candidate[], limi
   return scored.slice(0, limit).map(({ c, amount }) => ({ ref: c.food.ref, portionG: c.portionG, covers: Math.min(1, amount / gap), own: c.own }));
 }
 
-/** Swedish names are compounds (Leverpastej, kalvhjärta, Njurpalt, blodbröd) — but not blodapelsin. */
-const SV_ODD = /lever|blod(?!apelsin|grape)|njur|hjärta/i;
-/** English names as words: "Beef, … liver, raw" — but not kidney beans, hearts of palm, artichoke hearts. */
-const EN_ODD = /\b(liver|liverwurst|kidneys?|blood|hearts?)\b/i;
-const EN_NOT = /\bbeans?\b|orange|of palm|artichoke|custard-apple/i;
-/**
- * Offal and blood foods: rich, but rarely what people want suggested. Livsmedelsverket's foods are
- * judged on their Swedish name (their English one is a loose translation), others on any name.
- */
-export function unusual(food: Food): boolean {
-  if (SV_ODD.test(food.sv)) return true;
-  if (food.ref.startsWith('slv:')) return false;
-  const name = `${food.sv} ${food.en ?? ''}`; // USDA foods have their English name in `sv`
-  return EN_ODD.test(name) && !EN_NOT.test(name);
-}
+export { unusual };
 
 /**
  * Never suggested: drinks with alcohol, and during pregnancy liver products (Livsmedelsverket's

@@ -40,10 +40,11 @@ test('saved meals, same as yesterday and portion memory', async ({ page }) => {
   await expect(meal(page, 0).locator('.entry')).toHaveCount(2);
   await expect(meal(page, 0).getByRole('button', { name: /Samma som igår/ })).toHaveCount(0);
 
-  // The saved meal comes first in the add sheet; one tap logs it into lunch.
+  // The saved meal is in the add sheet; its "+" logs it into lunch.
   await meal(page, 1).getByRole('button', { name: /Lägg till/ }).click();
   await expect(page.getByRole('heading', { name: 'Sparade måltider' })).toBeVisible();
-  await page.locator('.result', { hasText: 'Min frukost' }).click();
+  await page.getByRole('button', { name: 'Lägg till Min frukost' }).click();
+  await page.getByRole('button', { name: 'Klar', exact: true }).click();
   await expect(meal(page, 1).locator('.entry')).toHaveCount(2);
   await expect(meal(page, 1).locator('.entry').first()).toContainText(/Havregryn.*60 g/);
 

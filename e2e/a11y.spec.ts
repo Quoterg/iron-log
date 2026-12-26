@@ -68,12 +68,11 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole('button', { name: /^(Ändra|Lägg till pris)$/ }).click();
     await expect(page.getByLabel('Jämförpris')).toBeVisible();
   },
-  'pick several in search': async (page) => {
-    await page.locator('.meal').first().getByRole('button', { name: /Lägg till/ }).click();
-    await page.getByRole('button', { name: 'Välj flera' }).click();
-    await page.getByPlaceholder(/Sök livsmedel/).fill('havregryn');
-    await page.locator('.result').first().click();
-    await expect(page.locator('.multi-bar')).toContainText('Lägg till 1');
+  'search with foods added': async (page) => {
+    await page.getByRole('button', { name: 'Logga mat' }).click();
+    await page.locator('.add-btn').first().click();
+    await expect(page.locator('.done-bar')).toContainText('Tillagt: 1 livsmedel');
+    await expect(page.locator('.toast')).toBeVisible();
   },
   'quick add': async (page) => {
     await page.locator('.meal').first().getByRole('button', { name: /Lägg till/ }).click();
@@ -186,7 +185,7 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await page.locator('.meal').first().getByRole('button', { name: 'Spara som måltid' }).click();
     await page.getByRole('button', { name: 'Spara', exact: true }).click();
     await page.locator('.meal').nth(1).getByRole('button', { name: /Lägg till/ }).click();
-    await page.getByRole('button', { name: 'Välj delar' }).click();
+    await page.locator('.result').filter({ hasText: '2 livsmedel' }).click();
     await expect(page.getByRole('button', { name: /^Lägg till \d+ av \d+$/ })).toBeVisible();
   },
   'shopping list': async (page) => {

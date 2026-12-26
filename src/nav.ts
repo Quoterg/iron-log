@@ -6,8 +6,8 @@ import type { Meal } from './lib/db';
 export type Screen =
   /** Search to add a food to a meal, or to swap the food of an existing entry. */
   | { kind: 'search'; meal: Meal; replaceEntryId?: string; pickIngredient?: boolean; forTemplate?: boolean }
-  /** Food detail: add a new entry (meal set), or edit an existing one (entryId set). */
-  | { kind: 'food'; ref: string; meal?: Meal; entryId?: string; ingredient?: boolean; ingredientIndex?: number; forTemplate?: boolean }
+  /** Food detail: add a new entry (meal set; `stay` returns to the search after), or edit an existing one (entryId set). */
+  | { kind: 'food'; ref: string; meal?: Meal; entryId?: string; ingredient?: boolean; ingredientIndex?: number; forTemplate?: boolean; stay?: boolean }
   /** Create (no ref) or edit a custom food. `meal` continues to adding it afterwards. */
   | { kind: 'editFood'; ref?: string; name?: string; meal?: Meal }
   /** Copy the shown day's entries (or one meal's) to another date/meal. */
