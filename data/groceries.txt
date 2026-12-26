@@ -1,7 +1,9 @@
 # Ordinary groceries for suggestions ("Vad du kan äta") and the "Per 100 kcal" list (M74), as they are
 # eaten, with a portion people take: "exact Livsmedelsverket name | grams", or "| 2 st" with one of the
 # food's own measures (data/units.json). "#" starts a comment. scripts/build-top.mjs stops on a name
-# or a measure that no longer exists. Not here: raw meat, flour, spices, offal, sweets.
+# or a measure that no longer exists. Not here: raw meat, flour, spices, offal, sweets, and
+# Baltic herring (strömming): Livsmedelsverket's limit for children, young people and those who are or
+# may become pregnant, or breastfeed, covers many users the app can't know about.
 
 # Vegetables and potatoes
 Morot | 1 st
@@ -81,7 +83,6 @@ Lax kallrökt | 50
 Makrill filé i tomatsås konserv. | 60
 Makrill filé varmrökt | 75
 Sill inlagd u. lag | 60
-Strömming filé stekt m. salt | 125
 Torsk filé kokt m. salt | 125
 Tonfisk i vatten konserv. avrunnen | 75
 Räka kokt | 75
@@ -101,6 +102,5 @@ Jordnötter rostade | 30
 Jordnötssmör | 1 msk
 Pumpafrö | 20
 Solrosfrö | 20
-Linfrö hela | 10
 Rapsolja | 1 msk
 Bordsmargarin fett 60% berikad typ Flora original | 2 smörgås
