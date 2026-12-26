@@ -134,7 +134,7 @@ main {
 .btn.icon { width: 44px; padding: 0; font-size: 1.5rem; line-height: 1; }
 .btn.primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); font-weight: 600; }
 .btn.primary:disabled { opacity: 0.5; }
-.btn.danger { color: var(--over); }
+.btn.danger, .link.danger { color: var(--over); }
 
 .bar { padding: 6px 0; }
 .bar-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; font-size: 0.92rem; }
@@ -169,7 +169,11 @@ main {
 .checkin-target { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .checkin-list { margin: 6px 0 0; padding-left: 1.2em; }
 .usual-card { background: var(--usual); border-color: var(--usual-border); }
+textarea { width: 100%; font: inherit; color: var(--text); resize: vertical; }
+.paste { margin: 12px 0; }
 .shop-row { display: flex; align-items: center; gap: 8px; }
+/* Also inside a form, whose labels are columns. */
+.form label.shop-item { display: grid; gap: 0 12px; margin: 0; color: var(--text); }
 /* Name over amount and cost (M58): the name gets the whole width. */
 .shop-item { display: grid; grid-template-columns: 22px 1fr; flex: 1; min-width: 0; gap: 0 12px; align-items: center; padding: 9px 0; cursor: pointer; }
 .shop-item input { grid-row: 1 / span 2; }
@@ -224,7 +228,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--accent); }
 .entry-edit .entry-name { flex-basis: 100%; }
 .entry-edit input { width: 90px; }
 
-input[type='number'], input[type='text'], input[type='search'], select {
+input[type='number'], input[type='text'], input[type='search'], select, textarea {
   max-width: 100%;
   border: 1px solid var(--line); border-radius: 12px; background: var(--inner);
   padding: 10px 12px; min-height: 44px;

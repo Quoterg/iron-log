@@ -202,7 +202,7 @@ export default function FoodDetail(props: {
               ))
             : QUICK_QTY.map((q) => (
                 <button type="button" class="chip" key={q} onClick={() => setQtyText(numText(q))}>
-                  {q === 0.5 ? '½' : q} {unitLabel(unit)}
+                  {q === 0.5 ? '½' : q} {unitLabel(unit, q)}
                 </button>
               ))}
           <button type="button" class="chip" onClick={() => setAdding(!adding)}>
@@ -325,7 +325,6 @@ export default function FoodDetail(props: {
               type="button"
               class="btn danger"
               onClick={async () => {
-                if (!confirm(t('confirmDeleteRecipe'))) return;
                 await deleteRecipe(ref);
                 back();
               }}

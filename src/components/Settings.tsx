@@ -164,7 +164,7 @@ export function MyRecipes() {
               <button
                 class="btn small"
                 aria-label={`${t('remove')} ${r.name}`}
-                onClick={() => confirm(t('confirmDeleteRecipe')) && void deleteRecipe(r.ref)}
+                onClick={() => void deleteRecipe(r.ref)}
               >
                 ×
               </button>

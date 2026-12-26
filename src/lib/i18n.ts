@@ -73,6 +73,8 @@ const sv = {
   checkinReady: 'Veckans avstämning är klar',
   checkinShow: 'Visa',
   dayComplete: 'Dagen är komplett',
+  mealToRecipe: 'Skapa recept',
+  toastDeleted: 'Borttaget: {name}',
   dayIncomplete: 'Ofullständig dag',
   supplementsResting: '{n} vintertillskott tillbaka i oktober.',
   dayMarkLabel: 'Hur dagen räknas i förbrukningen',
@@ -265,13 +267,27 @@ const UNIT_LABELS: Record<string, [sv: string, en: string]> = {
   helaReceptet: ['hela receptet', 'whole recipe'],
 };
 
+/** More than one: "2 skivor" (M56); the rest of the measures don't change, or are the user's own words. */
+const UNIT_PLURALS: Record<string, [sv: string, en: string]> = {
+  st: ['st', 'pcs'],
+  skiva: ['skivor', 'slices'],
+  glas: ['glas', 'glasses'],
+  kopp: ['koppar', 'cups'],
+  portion: ['portioner', 'servings'],
+  förpackning: ['förpackningar', 'packages'],
+};
+
 /** Display name of a household measure; user-defined names are shown as typed. */
-export function unitLabel(name: string): string {
+export function unitLabel(name: string, qty = 1): string {
   const own = packs.get(lang.value)?.units?.[name];
   if (own) return own;
-  const l = UNIT_LABELS[name];
+  const l = (qty > 1 && UNIT_PLURALS[name]) || UNIT_LABELS[name];
   return l ? l[dataLang() === 'sv' ? 0 : 1] : name;
 }
+
+/** An amount as logged: "2 dl", "1,5 skivor", else "60 g". */
+export const amountText = (a: { grams: number; unit?: string; qty?: number }): string =>
+  a.unit && a.qty ? `${fmtAmount(a.qty)} ${unitLabel(a.unit, a.qty)}` : `${fmtAmount(a.grams)} g`;
 
 /** A number as typed into an input: decimal comma in Swedish (matches what parseNum accepts). */
 export function inputNum(n: number): string {

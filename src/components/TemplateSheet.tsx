@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { MAX_TEMPLATE_ITEMS } from '../lib/templates';
 import type { Meal } from '../lib/db';
-import { fmt, fmtAmount, lang, t, unitLabel } from '../lib/i18n';
+import { amountText, fmt, lang, t } from '../lib/i18n';
 import { foodName, value } from '../lib/nutrients';
 import { itemsFromEntries, MAX_TEMPLATE_NAME, suggestName, type TemplateItem } from '../lib/templates';
 import { back, open } from '../nav';
@@ -63,7 +63,7 @@ export default function TemplateSheet({ meal, id, create }: { meal?: Meal; id?: 
             <li key={`${i.foodRef}-${n}`} class="ingredient">
               <button type="button" class="entry" onClick={() => open({ kind: 'food', ref: i.foodRef, ingredient: true, forTemplate: true, ingredientIndex: n })}>
                 <span class="entry-name">{nameOf(i.foodRef)}</span>
-                <span class="num muted">{i.unit && i.qty ? `${fmtAmount(i.qty)} ${unitLabel(i.unit)}` : `${fmtAmount(i.grams)} g`}</span>
+                <span class="num muted">{amountText(i)}</span>
               </button>
               <button
                 type="button"
@@ -95,7 +95,7 @@ export default function TemplateSheet({ meal, id, create }: { meal?: Meal; id?: 
               type="button"
               class="btn danger"
               onClick={async () => {
-                if (busy.current || !confirm(t('deleteSavedMealConfirm').replace('{name}', existing.name))) return;
+                if (busy.current) return;
                 busy.current = true;
                 try {
                   await deleteTemplate(existing.id);

@@ -16,8 +16,8 @@ export type Screen =
   | { kind: 'scan'; meal: Meal; stay?: boolean }
   /** Adjust macro preset and per-nutrient targets. */
   | { kind: 'targets' }
-  /** Create (no ref) or edit a recipe. `meal` continues to logging it afterwards. */
-  | { kind: 'recipe'; ref?: string; meal?: Meal }
+  /** Create (no ref) or edit a recipe. `meal` continues to logging it afterwards; `from` starts with that meal's foods. */
+  | { kind: 'recipe'; ref?: string; meal?: Meal; from?: Meal }
   /** Top foods for one nutrient over a date range. */
   | { kind: 'contributors'; key: string; from: string; to: string }
   /** Log exercise for the selected day. */

@@ -563,7 +563,7 @@ held items (M18d, M19c, M22, M37) and "Later" items stay untouched until the own
   - Tests: unit (per-portion → per-100 g normalization, `removeServing` + tombstone), e2e (copy a
     scanned/built-in food to custom with per-portion values; add and remove a custom measure), axe +
     200 %.
-- [ ] **M56 Recipe from a logged meal, multi-pick ingredients & pasted ingredient lists
+- [x] **M56 Recipe from a logged meal, multi-pick ingredients & pasted ingredient lists
   (`RecipeEditor.tsx`, `Diary.tsx`, `src/lib/recipe-paste.ts`)** — cooking by logging ingredients into
   a meal first shouldn't require re-entering them in `RecipeEditor`, and adding 8 ingredients to a
   recipe shouldn't take 8 round trips through `FoodSearch`.
@@ -583,6 +583,13 @@ held items (M18d, M19c, M22, M37) and "Later" items stay untouched until the own
   - Tests: unit (`parseIngredientLines` across Swedish/English units, fractions and fallbacks,
     `replaceEntries` transaction), e2e (save a logged meal as a recipe and replace the meal rows;
     paste a 3-line ingredient list into a recipe), axe + 200 %.
+  Done: "Skapa recept" in the meal's "⋯" (a logged recipe comes in as its ingredients), kcal on every
+  ingredient, "Klistra in ingredienser" (lib/recipe-paste.ts: each line shown with the food and amount
+  it becomes; a food only when its own first word is what the line asks for, else "hittades inte"),
+  several ingredients with "+" (M75), plurals ("2 skivor"), deleting recipes, foods and saved meals
+  with Ångra instead of `confirm()`, "Ta bort receptet" apart from "Spara". Porridge no longer has dry
+  oats' 35 g per dl. Left out: swapping the meal's rows for 1 portion — it rewrites a logged day for
+  little gain; the meal's kcal are the same.
 - [ ] **M57 Meal-level iron + vitamin C pairing & forward-compatible nutrient vectors (`suggest.ts`,
   `backup.ts`)** — completes the optional part of M52 and hardens backup/sync when `nutrients.json`
   grows across versions (M52b review nit #1).
@@ -757,7 +764,7 @@ mjölk").
    delete (Ångra) instead of re-entering a date with a blank weight; the change since the first entry
    or over the shown period; dates in the user's format, not ISO; the chart visible without scrolling.
 5. [x] **M54 Saved meals** (Phase 11, PR #110): edit a saved meal's amounts (and the rest of M54).
-6. [ ] **M56 Recipes** (Phase 11): "Skapa recept av måltiden" in the meal menu (and the rest of M56);
+6. [x] **M56 Recipes** (Phase 11): "Skapa recept av måltiden" in the meal menu (and the rest of M56);
    ingredient rows show kcal; plural or neutral forms for household units ("2 portioner", "2
    bullar"); the recipe's two red delete buttons separated and aligned so deleting the whole recipe
    can't be hit by mistake.

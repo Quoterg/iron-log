@@ -144,7 +144,7 @@ function ScreenView({ screen: s }: { screen: Screen }) {
     case 'targets':
       return <targetEditorView.Lazy />;
     case 'recipe':
-      return <recipeEditorView.Lazy recipeRef={s.ref} meal={s.meal} />;
+      return <recipeEditorView.Lazy recipeRef={s.ref} meal={s.meal} from={s.from} />;
     case 'contributors':
       return <contributorsView.Lazy nutrient={s.key} from={s.from} to={s.to} />;
     case 'activity':
