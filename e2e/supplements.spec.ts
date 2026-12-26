@@ -58,7 +58,7 @@ test('create a daily supplement, tick it off, and see it in the nutrient totals'
   await page.getByRole('dialog').getByRole('button', { name: /‹/ }).click();
 
   // An as-needed supplement (0 per day) gets "+1" instead of a checkbox.
-  await supps.getByRole('button', { name: '+ Lägg till', exact: true }).click();
+  await supps.getByRole('button', { name: 'Lägg till: Kosttillskott' }).click();
   await page.getByLabel('Namn', { exact: true }).fill('Magnesium');
   await page.getByLabel('Antal per dag', { exact: true }).fill('0');
   await page.getByRole('button', { name: 'Spara' }).click();

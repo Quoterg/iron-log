@@ -778,7 +778,7 @@ mjölk").
    portions; the largest gaps first; neutral, opt-in. "Mifflin–St Jeor, som tdeecalculator.net" →
    a plain sentence, details on tap.
 
-## Phase 14 — The daily loop (owner, 2026-12-26: "make it as good as you can") (M75–M77)
+## Phase 14 — The daily loop (owner, 2026-12-26: "make it as good as you can") (M75–M78)
 
 From a third hands-on walkthrough (four weeks of seeded history, costs and suggestions on, 360 × 720,
 light and dark). The finding: the app does a lot, but logging food — done ten times a day — took a
@@ -794,8 +794,17 @@ M60, M61 with this walkthrough's specifics, M76, and a release (M77). One PR eac
   meal's usual amount); "Vanliga livsmedel" for someone new. The keyboard no longer opens over the
   lists. Offal not logged before ranks after ordinary cuts ("kyckling" gave gizzard, liver and heart
   before thigh). A usual two-food dinner: scroll + 7 taps → 4 taps with "Klar".
-- [ ] **M76 Kropp: weigh in at once** — weight first with the last value as a hint, today assumed; date,
-  fat % and waist behind "Fler mått"; the chart visible without scrolling (left over from M59).
+- [x] **M76 Kropp: weigh in at once** (with M78) — the weight and "Spara" on one line, the last value as
+  the hint, today assumed; "Annat datum, fett eller midja" opens the rest (open by itself for another
+  day or when the day has them). The chart is in view without scrolling.
+- [x] **M78 A calmer app** (owner, 2026-12-26: "declutter the app", "improve the ui design") — the M29
+  themes keep their character (big light number, gradient bar, glow, floating bar) with less on top:
+  one accent colour for everything that acts (no black pills beside teal ones); the glow only at the
+  top; buttons are tints, so they show on white cards; fewer boxes: nutrient groups are lines in one
+  card, water/activity and the day's mark lie on the page. Nothing said twice: no "ENERGI 40 %" over
+  "1 486 kcal kvar", E% only when the macros are tapped, the meal's "+" is one round button, the
+  amount follows the food's name so the kcal keep one column, no meal field when adding (it is chosen
+  in the search). Diary with a full day: 1 616 → 1 420 px.
 - [ ] **M77 Release 1.8.0** — version, "Nyheter" for Phases 9–14, twa-manifest.
 
 ## Later — ideas, not scheduled

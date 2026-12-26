@@ -10,6 +10,10 @@ function daysAgo(n: number): string {
 }
 
 async function logWeight(page: Page, date: string, kg: string, waist?: string) {
+  // The weight is enough for today; the rest is behind one button (M76), open for another day.
+  await expect(page.getByLabel('Vikt (kg)', { exact: true })).toBeVisible();
+  const more = page.getByRole('button', { name: 'Annat datum, fett eller midja' });
+  if (await more.isVisible()) await more.click();
   await page.getByLabel('Datum').fill(date);
   await page.getByLabel('Vikt (kg)', { exact: true }).fill(kg);
   if (waist) await page.getByLabel('Midjemått (cm)').fill(waist);
@@ -55,6 +59,7 @@ test('body tab fits a 360 px phone', async ({ page }) => {
   await logWeight(page, daysAgo(1), '70');
   await logWeight(page, daysAgo(0), '70,5');
   // A future date is refused (it would otherwise become the "latest" weight).
+  // (Still open from the measurement above.)
   await page.getByLabel('Datum').fill(daysAgo(-2));
   await page.getByLabel('Vikt (kg)', { exact: true }).fill('60');
   await page.getByRole('button', { name: 'Spara', exact: true }).click();
@@ -88,4 +93,56 @@ test('tap a table row to edit or delete a weigh-in (Ångra), and see the trend c
   await expect(weight.locator('table.data tbody tr')).toHaveCount(2);
   await page.getByRole('button', { name: 'Ångra' }).click();
   await expect(weight.locator('table.data tbody tr')).toHaveCount(3);
+});
+
+test('today\'s weight takes one field and one button (M76); the last one is the hint and the chart is in view', async ({ page }) => {
+  await page.goto('./');
+  await bodyTab(page);
+  await logWeight(page, daysAgo(7), '81,4');
+  await logWeight(page, daysAgo(1), '81');
+  await page.reload();
+  await bodyTab(page);
+  const kg = page.getByLabel('Vikt (kg)', { exact: true });
+  await expect(kg).toHaveAttribute('placeholder', '81');
+  await expect(page.getByLabel('Datum')).toHaveCount(0);
+  await expect(page.locator('figure.chart svg')).toBeInViewport({ ratio: 0.9 });
+  await kg.fill('80,8');
+  await page.getByRole('button', { name: 'Spara', exact: true }).click();
+  await expect(page.locator('figure.chart circle.point')).toHaveCount(3);
+});
+
+test('an empty weight is not saved, and a typed one follows to another day (M78 review)', async ({ page }) => {
+  await page.goto('./');
+  await bodyTab(page);
+  await logWeight(page, daysAgo(2), '81,4');
+  await page.getByLabel('Datum').fill(daysAgo(0));
+  const kg = page.getByLabel('Vikt (kg)', { exact: true });
+  await expect(kg).toHaveValue(''); // saved: it doesn't follow
+  await expect(kg).toHaveAttribute('placeholder', '81,4');
+  await page.getByRole('button', { name: 'Spara', exact: true }).click();
+  await expect(page.getByText(/Kontrollera datum/)).toBeVisible();
+  await expect(page.getByText('Sparat', { exact: false })).toHaveCount(0);
+  await expect(kg).toBeFocused();
+
+  // Typed first, then the day it was for.
+  await kg.fill('80,9');
+  await page.getByRole('button', { name: 'Annat datum, fett eller midja' }).or(page.getByLabel('Datum')).first().click();
+  await page.getByLabel('Datum').fill(daysAgo(1));
+  await expect(kg).toHaveValue('80,9');
+  // A day with its own value shows that.
+  await page.getByLabel('Datum').fill(daysAgo(2));
+  await expect(kg).toHaveValue('81,4');
+});
+
+test('undoing the deletion of a day leaves another day alone (M78 review)', async ({ page }) => {
+  await page.goto('./');
+  await bodyTab(page);
+  await logWeight(page, daysAgo(3), '81,4');
+  await page.getByRole('button', { name: 'Ta bort dagens mått' }).or(page.locator('#body-form .link.danger')).first().click();
+  await page.getByLabel('Datum').fill(daysAgo(0));
+  await page.locator('.toast').getByRole('button', { name: 'Ångra' }).click();
+  await expect(page.locator('figure.chart circle.point')).toHaveCount(1); // the day is back
+  await expect(page.getByLabel('Vikt (kg)', { exact: true })).toHaveValue('');
+  await page.getByLabel('Datum').fill(daysAgo(3));
+  await expect(page.getByLabel('Vikt (kg)', { exact: true })).toHaveValue('81,4');
 });

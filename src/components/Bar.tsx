@@ -31,13 +31,10 @@ export function Bar({ label, amount, unit, target, unknown, hero }: Props) {
   const reached = target?.min != null && amount >= target.min;
   const cls = over ? 'bar over' : reached ? 'bar ok' : 'bar';
   if (hero) {
-    // The diary's energy: a big number, the target and % beside it.
+    // The diary's energy: a big number and the target beside it (the bar and what is left say the %, M78).
     return (
       <div class={`${cls} hero`}>
-        <div class="hero-head">
-          <span>{label}</span>
-          {goal ? <span class="num">{Math.round(pct)} %</span> : null}
-        </div>
+        <h2 class="visually-hidden">{label}</h2>
         <div class="hero-num num">
           {fmtUnit(amount, unit)}
           <small>

@@ -7,7 +7,6 @@ import { tg } from '../lib/strings-suggest';
 import { gapFoods, swapFor, swapTargets, unitOf, type Candidate, type GapFood, type Swap } from '../lib/suggest';
 import { everydayFoods } from '../lib/top';
 import { open } from '../nav';
-import { mealAt } from '../lib/usual';
 import { activeSources, ensureFoods, foods, settings, supplementRefs, targets, updateSettings, usage } from '../state';
 
 export interface GapHelp {
@@ -120,7 +119,7 @@ export default function Suggestions({ low, amounts, embedded }: { low: Gap[]; am
               <ul class="entries">
                 {g.foods.map((f) => (
                   <li key={f.ref} class="ingredient">
-                    <button class="result" onClick={() => open({ kind: 'food', ref: f.ref, meal: mealAt(new Date()) })}>
+                    <button class="result" onClick={() => open({ kind: 'food', ref: f.ref })}>
                       <span class="entry-name">
                         {name(f.ref)}
                         {f.own && <span class="badge">{tg('gapYouEat')}</span>}
@@ -148,7 +147,7 @@ export default function Suggestions({ low, amounts, embedded }: { low: Gap[]; am
               <ul class="entries">
                 {data.swaps.map((s) => (
                   <li key={s.from}>
-                    <button class="result" onClick={() => open({ kind: 'food', ref: s.to, meal: mealAt(new Date()) })}>
+                    <button class="result" onClick={() => open({ kind: 'food', ref: s.to })}>
                       <span class="entry-name">{tg('swapLine').replace('{to}', name(s.to)).replace('{from}', name(s.from))}</span>
                       <span class="muted">
                         {s.changes.map((c) => `${c.delta > 0 ? '+' : '−'}${fmtAmount(Math.abs(c.delta))} ${unitOf(c.key)} ${nutrient(c.key).toLowerCase()}`).join(', ')}

@@ -43,4 +43,13 @@ test('7-day averages, gaps, top sources and streak', async ({ page }) => {
   const rows = page.locator('.contrib');
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText('Havregryn fullkorn'); // 20 g fibre from 200 g oats
+
+  // One of the richest, never logged: it opens, and asks for the meal since no search was used (M78 review).
+  const rich = page.getByRole('dialog').locator('.entries').last().locator('.entry').first();
+  await rich.click();
+  const meals = page.getByLabel('Måltid');
+  await meals.selectOption('dinner');
+  await page.getByRole('button', { name: 'Lägg till', exact: true }).click();
+  await page.getByRole('button', { name: 'Dagbok', exact: true }).click();
+  await expect(meal(page, 2).locator('.entry')).toHaveCount(1);
 });

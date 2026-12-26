@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { lastDays, movingAverage, series, type BodyEntry, type BodyMetric } from '../lib/body';
 import { isoDate } from '../lib/db';
 import { inputNum, locale, parseNum, t } from '../lib/i18n';
@@ -28,6 +28,7 @@ export default function BodyView() {
     return () => document.removeEventListener('visibilitychange', refresh);
   }, []);
   const [day, setDay] = useState(today);
+  const [more, setMore] = useState(false);
   const [range, setRange] = useState<number | null>(90);
   const log = bodyLog.value;
   // Series and trends depend only on the log; range chips just re-slice them.
@@ -38,11 +39,14 @@ export default function BodyView() {
   if (!log) return <p class="muted center">{t('loading')}</p>;
 
   const existing = log.find((e) => e.date === day);
+  // Weight first (M76): the date and the other measures on request, or when they are what is being edited.
+  const open = more || day !== today || existing?.bodyFatPct != null || existing?.waistCm != null;
+  const last = all[0].all[all[0].all.length - 1];
   return (
     <>
       <section class="card form" id="body-form">
-        <h2>{t('logBody')}</h2>
-        <BodyForm key={day} day={day} existing={existing} onDay={setDay} today={today} />
+        <h2 class="visually-hidden">{t('logBody')}</h2>
+        <BodyForm day={day} existing={existing} onDay={setDay} today={today} last={last?.value} more={open} onMore={() => setMore(true)} />
       </section>
 
       <div class="chips" role="group" aria-label={t('range')}>
@@ -80,18 +84,54 @@ export default function BodyView() {
   );
 }
 
-function BodyForm({ day, existing, onDay, today }: { day: string; existing?: BodyEntry; onDay: (d: string) => void; today: string }) {
-  const [vals, setVals] = useState<Record<BodyMetric, string>>({
-    weightKg: existing?.weightKg != null ? inputNum(existing.weightKg) : '',
-    bodyFatPct: existing?.bodyFatPct != null ? inputNum(existing.bodyFatPct) : '',
-    waistCm: existing?.waistCm != null ? inputNum(existing.waistCm) : '',
-  });
+interface FormProps {
+  day: string;
+  existing?: BodyEntry;
+  onDay: (d: string) => void;
+  today: string;
+  /** The latest weight, as a hint in the empty field. */
+  last?: number;
+  /** Show the date, body fat and waist too. */
+  more: boolean;
+  onMore: () => void;
+}
+
+/** A day's measurements as text for the fields. */
+const stored = (e?: BodyEntry): Record<BodyMetric, string> => ({
+  weightKg: e?.weightKg != null ? inputNum(e.weightKg) : '',
+  bodyFatPct: e?.bodyFatPct != null ? inputNum(e.bodyFatPct) : '',
+  waistCm: e?.waistCm != null ? inputNum(e.waistCm) : '',
+});
+
+function BodyForm({ day, existing, onDay, today, last, more, onMore }: FormProps) {
+  const [vals, setVals] = useState(() => stored(existing));
   const [error, setError] = useState(false);
   const [saved, setSaved] = useState(false);
+  /** Typed and not saved: kept when another day is chosen after typing ("I forgot yesterday"). */
+  const typed = useRef(new Set<BodyMetric>());
+  const form = useRef<HTMLFormElement>(null);
+  const shown = useRef(day);
+  useLayoutEffect(() => {
+    if (shown.current === day) return;
+    shown.current = day;
+    const next = stored(existing);
+    for (const m of METRICS) {
+      if (next[m.key]) typed.current.delete(m.key); // the day has its own value
+      else if (typed.current.has(m.key)) next[m.key] = vals[m.key];
+    }
+    setVals(next);
+    setError(false);
+    setSaved(false);
+  }, [day]);
 
   const submit = async (e: Event) => {
     e.preventDefault();
     if (day > today) return setError(true);
+    // Nothing typed: the hint in the field is an earlier weight, not today's.
+    if (!existing && METRICS.every((m) => !vals[m.key].trim())) {
+      form.current?.querySelector<HTMLInputElement>('.weigh input')?.focus();
+      return setError(true);
+    }
     const entry: BodyEntry = { date: day, updatedAt: Date.now() };
     for (const m of METRICS) {
       const text = vals[m.key].trim();
@@ -102,6 +142,7 @@ function BodyForm({ day, existing, onDay, today }: { day: string; existing?: Bod
     }
     setError(false);
     await saveBody(entry);
+    typed.current.clear();
     setSaved(true);
   };
 
@@ -109,49 +150,64 @@ function BodyForm({ day, existing, onDay, today }: { day: string; existing?: Bod
   const remove = async () => {
     if (!existing) return;
     await saveBody({ date: day, updatedAt: Date.now() });
-    setVals({ weightKg: '', bodyFatPct: '', waistCm: '' });
+    // The form stays when another day is chosen: only the day it shows may be filled in or cleared.
+    const here = () => shown.current === day;
+    if (here()) {
+      setVals(stored());
+      typed.current.clear();
+    }
     setSaved(false);
     showToast(t('bodyDeleted').replace('{date}', new Date(day + 'T12:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })),
       async () => {
         await saveBody({ ...existing, updatedAt: Date.now() });
-        setVals({
-          weightKg: existing.weightKg != null ? inputNum(existing.weightKg) : '',
-          bodyFatPct: existing.bodyFatPct != null ? inputNum(existing.bodyFatPct) : '',
-          waistCm: existing.waistCm != null ? inputNum(existing.waistCm) : '',
-        });
+        if (here()) setVals(stored(existing));
       },
     );
   };
 
+  const field = (m: (typeof METRICS)[number], hint?: number) => (
+    <label key={m.key}>
+      {t(m.label)} ({m.unit})
+      <input
+        type="text"
+        inputMode="decimal"
+        value={vals[m.key]}
+        placeholder={hint != null ? inputNum(hint) : undefined}
+        onInput={(e) => {
+          setSaved(false);
+          typed.current.add(m.key);
+          setVals({ ...vals, [m.key]: (e.currentTarget as HTMLInputElement).value });
+        }}
+      />
+    </label>
+  );
+
   return (
-    <form onSubmit={submit} noValidate>
-      <label>
-        {t('date')}
-        <input type="date" value={day} max={today} onChange={(e) => onDay((e.currentTarget as HTMLInputElement).value || today)} />
-      </label>
-      <div class="grid2">
-        {METRICS.map((m) => (
-          <label key={m.key}>
-            {t(m.label)} ({m.unit})
-            <input
-              type="text"
-              inputMode="decimal"
-              value={vals[m.key]}
-              onInput={(e) => {
-                setSaved(false);
-                setVals({ ...vals, [m.key]: (e.currentTarget as HTMLInputElement).value });
-              }}
-            />
+    <form ref={form} onSubmit={submit} noValidate>
+      {more && (
+        <>
+          <label>
+            {t('date')}
+            <input type="date" value={day} max={today} onChange={(e) => onDay((e.currentTarget as HTMLInputElement).value || today)} />
           </label>
-        ))}
-      </div>
-      {error && <p class="error-text">{t('bodyInvalid')}</p>}
-      <div class="actions">
+          <div class="grid2">{METRICS.slice(1).map((m) => field(m))}</div>
+        </>
+      )}
+      <div class="weigh">
+        {field(METRICS[0], last)}
         <button type="submit" class="btn primary">
           {t('save')}
         </button>
+      </div>
+      {error && <p class="error-text">{t('bodyInvalid')}</p>}
+      <div class="links">
+        {!more && (
+          <button type="button" class="link" onClick={onMore}>
+            {t('bodyMore')}
+          </button>
+        )}
         {existing && (
-          <button type="button" class="btn danger" onClick={remove}>
+          <button type="button" class="link danger" onClick={remove}>
             {t('bodyDelete')}
           </button>
         )}

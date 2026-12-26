@@ -95,7 +95,8 @@ export function Diary() {
         {settings.value.addBurnedToTarget && burnedToday.value > 0 && (
           <p class="muted small">{t('targetInclActivity').replace('{kcal}', fmt(burnedToday.value))}</p>
         )}
-        {/* Tapping the tiles explains E% in place (M66). */}
+        {/* Tapping them shows each one's share of the energy (E%) and explains it (M66, M78). */}
+        {dayCost && <p class="muted small day-cost">{t('dayCost').replace('{kr}', book!.text(dayCost))}</p>}
         <button type="button" class="macros" aria-expanded={gloss} onClick={() => setGloss(!gloss)}>
           {(['protein', 'carbs', 'fat'] as const).map((k) => (
             <span class={`macro m-${k}`} key={k}>
@@ -104,12 +105,11 @@ export function Diary() {
                 {k === 'protein' && tg.protein?.min ? t('ofTarget').replace('{n}', fmt(g(k))).replace('{target}', fmt(tg.protein.min)) : `${fmt(g(k))} g`}
               </span>
               <span class="macro-lbl">{nutrientName(NUTRIENTS[NUTRIENT_INDEX[k]])}</span>
-              <span class="macro-pct num">{Math.round(split[k] * 100)} E%</span>
+              {gloss && <span class="macro-pct num">{Math.round(split[k] * 100)} E%</span>}
             </span>
           ))}
         </button>
         {gloss && <p class="muted small macro-gloss">{t('ePctGloss')}</p>}
-        {dayCost && <p class="muted small day-cost">{t('dayCost').replace('{kr}', book!.text(dayCost))}</p>}
       </section>
 
       {MEALS.map((meal) => {
@@ -135,7 +135,7 @@ export function Diary() {
               </div>
               {list.length > 0 && (
                 <button
-                  class="btn small more"
+                  class="btn icon quiet"
                   aria-label={t('mealActions').replace('{meal}', t(meal))}
                   aria-expanded={menu === meal}
                   onClick={() => setMenu(menu === meal ? null : meal)}
@@ -143,8 +143,8 @@ export function Diary() {
                   ⋯
                 </button>
               )}
-              <button class="btn small" onClick={() => open({ kind: 'search', meal })}>
-                + {t('addFood')}
+              <button class="btn icon" aria-label={`${t('addFood')}: ${t(meal)}`} onClick={() => open({ kind: 'search', meal })}>
+                +
               </button>
             </header>
             {menu === meal && list.length > 0 && (
@@ -198,7 +198,7 @@ export function Diary() {
                   </span>
                   <span class="num">{fmt(u!.kcal)} kcal</span>
                 </button>
-                <button class="btn small" aria-label={t('notNow')} title={t('notNow')} onClick={() => dismissUsual(meal)}>
+                <button class="btn icon quiet" aria-label={t('notNow')} title={t('notNow')} onClick={() => dismissUsual(meal)}>
                   ×
                 </button>
               </div>
@@ -209,9 +209,9 @@ export function Diary() {
                 {list.map((e) => (
                   <li key={e.id}>
                     <button class="entry" onClick={() => open({ kind: 'food', ref: e.foodRef, entryId: e.id })}>
-                      <span class="entry-name">{name(e.foodRef)}</span>
-                      <span class="num muted">
-                        {amountText(e)}
+                      {/* The amount follows the name, so long names wrap and the numbers keep their column (M78). */}
+                      <span class="entry-main">
+                        <span class="entry-name">{name(e.foodRef)}</span> <span class="num muted small">{amountText(e)}</span>
                       </span>
                       <span class="num">{fmt(entryKcal(e))} kcal</span>
                     </button>
@@ -314,8 +314,7 @@ function MoreToLog() {
   ].filter(Boolean);
   if (!items.length) return null;
   return (
-    <section class="card more-log" aria-label={t('moreToLog')}>
-      <span class="muted small">{t('moreToLog')}</span>
+    <section class="more-log" aria-label={t('moreToLog')}>
       <div class="chips">{items}</div>
     </section>
   );
@@ -367,12 +366,12 @@ function entryKcal(e: Entry): number {
 
 function ActivityCard() {
   return (
-    <section class="card">
+    <section class="card tight">
       <header class="meal-head">
         <h2>{t('activityLog')}</h2>
         <span class="num muted">{burnedToday.value ? `−${fmt(burnedToday.value)} kcal` : ''}</span>
-        <button class="btn small" onClick={() => open({ kind: 'activity' })}>
-          + {t('add')}
+        <button class="btn icon" aria-label={`${t('add')}: ${t('activityLog')}`} onClick={() => open({ kind: 'activity' })}>
+          +
         </button>
       </header>
       {dayActivities.value.length > 0 && (
@@ -407,7 +406,7 @@ function ActivityCard() {
 
 function WaterCard() {
   return (
-    <section class="card">
+    <section class="card tight">
       <header class="meal-head">
         <h2>{t('water')}</h2>
         <span class="num">{fmt(dayWater.value / 1000, 2)} l</span>
@@ -434,12 +433,12 @@ function SupplementCard() {
   // Winter ones resting in summer (M51): said once, so the card isn't a mystery when it's empty.
   const resting = supplements.value.filter((f) => !inSeason(f.supplement!, date.value)).length;
   return (
-    <section class="card">
+    <section class="card tight">
       <header class="meal-head">
         <h2>{t('supplements')}</h2>
         <span />
-        <button class="btn small" onClick={() => open({ kind: 'supplement' })}>
-          + {t('add')}
+        <button class="btn icon" aria-label={`${t('add')}: ${t('supplements')}`} onClick={() => open({ kind: 'supplement' })}>
+          +
         </button>
       </header>
       {list.length === 0 && resting > 0 && <p class="muted small">{t('supplementsResting').replace('{n}', String(resting))}</p>}
