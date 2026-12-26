@@ -29,6 +29,12 @@ than a local build — keep ≥ 0.5 KB margin. Strings of new screens go in lazy
 db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (owner, 2026-10-11).
 **Phase 9 Simpler to use (M42–M46)** done 2026-11-05 (PRs #80–#84); consider a version PR (1.8.0) once merged. Only Swedish and English since M41c.
 
+## 2026-12-27 — Fix to M80: a reload could leave the app (interactive session)
+
+- Reloaded within some 20 ms of a sheet opening, Chrome's step count is one off, and `history.go(-1)` at the
+  start went out of the app. `initNav` now goes to the exact step (`navigation.traverseTo(key)`). Found by CI
+  as a blank page in profile.spec; a stress script: 53 of 272 reloads before, 0 of 482 after.
+
 ## 2026-12-26 — M80 Native Android feel (interactive session)
 
 - `nav.ts` (goTab, history steps for tabs, places), `motion.ts`, `components/Icon.tsx`; `--press`, `.opened`.
