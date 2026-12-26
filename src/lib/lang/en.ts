@@ -614,6 +614,7 @@ const shop: Record<string, string> = {
   shopNoPrice: '{n} without a price',
   shopCostNote: 'The cost is for the amount on the list.',
   shopPrice: 'Price',
+  shopAsBought: 'weight as bought',
   shopPriceLabel: 'Unit price',
   shopPriceHint: 'On the shelf label, e.g. 21.33 kr/kg.',
   shopPriceItem: 'Price (kr)',

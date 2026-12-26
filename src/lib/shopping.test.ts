@@ -82,6 +82,10 @@ describe('shopping list', () => {
     expect(krPerKg(32, 'kg')).toBe(32);
     expect(krPerKg(15, 'l', [{ name: 'dl', g: 103 }])).toBeCloseTo(14.56); // milk: 1 l ≈ 1.03 kg
     expect(krPerKg(15, 'l')).toBe(15); // no density known: 1 l ≈ 1 kg
+    // Typed per kg as bought, stored per kg as eaten: 200 g dry pasta (500 g boiled) at 20 kr/kg is 4 kr.
+    const pasta = krPerKg(20, 'kg', [], 0.4)!;
+    expect(lineCost({ id: 'p', foodRef: 'slv:846', grams: 500, updatedAt: 0 }, new Map([['slv:846', { foodRef: 'slv:846', krPerKg: pasta, updatedAt: 0 }]]))!.kr).toBeCloseTo(4);
+    expect(krPerKg(119.9, 'kg', [], 0.06)! / 0.06).toBeCloseTo(119.9, 1); // shown again as typed
     expect(krPerKg(15, 'l', [{ name: 'glas', g: 206 }])).toBeCloseTo(14.56); // only a glass (2 dl): same density
     expect(krPerKg(1e5, 'kg')).toBeNull(); // over the limit: a typo
     expect(krPerKg(3.5, 'st', [{ name: 'st', g: 55 }])).toBeCloseTo(63.64); // eggs

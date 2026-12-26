@@ -32,6 +32,7 @@ export const SV_SHOP = {
   shopNoPrice: '{n} utan pris',
   shopCostNote: 'Kostnaden räknas på mängden på listan.',
   shopPrice: 'Pris',
+  shopAsBought: 'vikt som okokt',
   shopPriceLabel: 'Jämförpris',
   shopPriceHint: 'Står på hyllkanten, t.ex. 21,33 kr/kg.',
   shopPriceItem: 'Pris (kr)',

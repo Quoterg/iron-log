@@ -19,6 +19,10 @@ describe('shopping names (M58)', () => {
       expect(shopName(from), from).toBe(to);
   });
 
+  it('keeps the fat that tells products apart', () => {
+    expect(shopName('Kokosmjölk fett ca 6%')).not.toBe(shopName('Kokosmjölk fett ca 18%'));
+  });
+
   it('never leaves a food without a name', () => {
     const f = readdirSync('public/data').find((x) => x.startsWith('foods.'))!;
     const foods = (JSON.parse(readFileSync(`public/data/${f}`, 'utf8')) as { foods: [string, string][] }).foods;
@@ -30,6 +34,8 @@ describe('shopping names (M58)', () => {
     expect(rawFactor('Ris långkornigt kokt m. salt')).toBe(0.4);
     expect(rawFactor('Lax stekt m. salt')).toBe(1.3);
     expect(rawFactor('Kaffe bryggt')).toBe(0.06);
+    expect(rawFactor('Bruna bönor torkade kokta')).toBe(0.4);
+    expect(rawFactor('Vita bönor torkade kokta')).toBe(0.4);
     for (const n of ['Pasta okokt', 'Potatis kokt m. salt', 'Lax odlad Norge fjordlax rå', 'Risgrynsgröt kokt']) expect(rawFactor(n), n).toBe(1);
   });
 

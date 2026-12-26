@@ -1,6 +1,7 @@
 // Pasted ingredient lists (M56): "400 g kycklingfilé", "2 dl kokosmjölk", "1 ½ msk rapsolja",
 // "2 st ägg", "1 gul lök, hackad". Pure: lines to amounts and search words, and amounts to grams for
-// the food found. Nothing leaves the device; what was understood is shown before it is added.
+// the food found. Nothing leaves the device; what was understood is shown before it is added. Swedish
+// only: the matching reads Livsmedelsverket's Swedish names (the button is hidden in English).
 import type { Food, Serving } from './nutrients';
 
 export interface PastedLine {
@@ -11,6 +12,8 @@ export interface PastedLine {
   unit?: string;
   /** What to search for, best first: as written, in the singular, without how it is cut. */
   queries: string[];
+  /** Written as a tin ("1 burk kikärtor"): the tinned food is meant, not the dry one. */
+  tin?: boolean;
 }
 
 const FRACTIONS: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
@@ -23,12 +26,20 @@ const UNITS: Record<string, [unit: string, times: number]> = {
   skiva: ['skiva', 1], skivor: ['skiva', 1], slice: ['skiva', 1], slices: ['skiva', 1],
   portion: ['portion', 1], portioner: ['portion', 1], glas: ['glas', 1], kopp: ['kopp', 1], koppar: ['kopp', 1],
 };
+/** Something bought in: how much is in it isn't said, unless in brackets ("1 burk (400 g)"). */
+const PACK = /^(burk|burkar|paket|påse|påsar|förp|förpackning|förpackningar|kruka|krukor|knippe|knippen|ask|askar|tub|tuber|flaska|flaskor|can|cans|tin|tins)$/i;
+const TIN = /^(burk|can|tin)/i;
+/** Everyday words → the database's word for it, when it isn't found under its own. */
+const SAME: Record<string, string> = {
+  köttfärs: 'blandfärs', spaghetti: 'pasta', spagetti: 'pasta', räkor: 'räka', vatten: 'kranvatten',
+  äpplen: 'äpple', vitlöksklyfta: 'vitlök', vitlöksklyftor: 'vitlök',
+};
 /** How it is cut or how big it is: not part of what to search for. */
 const FILLER =
-  /^(fin|grov)?(hackad|hackade|hackat|riven|rivna|rivet|skivad|skivade|strimlad|strimlade|tärnad|tärnade|pressad|pressade|krossad|krossade|färsk|färska|färskt|stor|stora|stort|liten|små|litet|ca|cirka|ungefär|valfri|chopped|diced|sliced|grated|minced|fresh|large|small|medium|of|about)$/i;
+  /^(fin|grov)?(hackad|hackade|hackat|riven|rivna|rivet|skivad|skivade|strimlad|strimlade|tärnad|tärnade|pressad|pressade|krossad|krossade|färsk|färska|färskt|fryst|frysta|torkad|torkade|stor|stora|stort|liten|små|litet|ca|cirka|ungefär|valfri|chopped|diced|sliced|grated|minced|fresh|large|small|medium|of|about)$/i;
 
-/** One written amount: "2", "1,5", "1/2", "1 1/2", "½", "2½", "2-3" (the first). */
-const QTY = /^(?:(\d+)\s+(\d+)\/(\d+)|(\d+)\/(\d+)|(\d+(?:[.,]\d+)?)?\s*([½¼¾⅓⅔])|(\d+(?:[.,]\d+)?))(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\s*/;
+/** One written amount: "2", "1 000", "1,5", "1/2", "1 1/2", "½", "2½", "2-3" (the first). */
+const QTY = /^(?:(\d+)\s+(\d+)\/(\d+)|(\d+)\/(\d+)|(\d+(?:[.,]\d+)?)?\s*([½¼¾⅓⅔])|(\d{1,3}(?: \d{3})+(?!\d)|\d+(?:[.,]\d+)?))(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\s*/;
 
 /** Rough singular, good enough to search and compare by: "tomater" → "tomat", "krossade" → "krossad". */
 const IRREGULAR: Record<string, string> = { morötter: 'morot', nötter: 'nöt', rötter: 'rot', eggs: 'egg', tomatoes: 'tomato', potatoes: 'potato', onions: 'onion', carrots: 'carrot' };
@@ -42,7 +53,7 @@ export function parseIngredientLines(text: string): PastedLine[] {
     let rest = line.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
     let qty = 1;
     const m = rest.match(QTY);
-    const n = (s: string | undefined) => Number((s ?? '0').replace(',', '.'));
+    const n = (s: string | undefined) => Number((s ?? '0').replace(/ /g, '').replace(',', '.'));
     if (m) {
       qty = m[1] ? n(m[1]) + n(m[2]) / n(m[3]) : m[4] ? n(m[4]) / n(m[5]) : m[7] ? n(m[6]) + FRACTIONS[m[7]] : n(m[8]);
       rest = rest.slice(m[0].length);
@@ -55,13 +66,21 @@ export function parseIngredientLines(text: string): PastedLine[] {
       qty *= known[1];
       rest = rest.slice(u![0].length).trim();
     }
+    // "1 burk krossade tomater": the pack is not part of the food, and one of it is not one piece.
+    const pack = !known && u && PACK.test(u[1]) ? u[1] : '';
+    if (pack) {
+      const w = line.match(/\((?:à |ca )*(\d+(?:[.,]\d+)?) ?(g|kg|ml|cl|dl|l)\b/i);
+      rest = rest.slice(u![0].length).trim();
+      unit = w ? UNITS[w[2].toLowerCase()][0] : 'pack';
+      if (w) qty *= n(w[1]) * UNITS[w[2].toLowerCase()][1];
+    }
     // "lök, hackad", "smör till stekning": the food comes first.
-    const all = rest.split(/,| till | att | för /i)[0].split(/\s+/).filter(Boolean);
+    const all = rest.split(/,| till | att | för /i)[0].split(/\s+/).filter(Boolean).map((w) => SAME[w.toLowerCase()] ?? w);
     const words = all.filter((w) => !FILLER.test(w));
     if (words.join(' ').length < 2 || !(qty > 0) || !Number.isFinite(qty)) continue;
     // "gul lök" → "lök": Swedish puts the food last.
     const queries = [all, all.map(stem), words, words.map(stem), words.slice(-1), words.slice(-1).map(stem)].map((w) => w.join(' '));
-    out.push({ text: line, qty: Math.round(qty * 1000) / 1000, ...(unit ? { unit } : {}), queries: [...new Set(queries)] });
+    out.push({ text: line, qty: Math.round(qty * 1000) / 1000, ...(unit ? { unit } : {}), ...(TIN.test(pack) ? { tin: true } : {}), queries: [...new Set(queries)] });
   }
   return out;
 }
@@ -95,9 +114,34 @@ export function amountFor(line: PastedLine, servings: Serving[]): PastedAmount {
 const COOKED = /(^| )(kokt|kokta|stekt|stekta|ugnsstekt|grillad)( |$)/i;
 const RAW = /(^| )(rå|rått|råa|okokt|okokta)( |$)/i;
 
+/** Before the food's own word: "Röda linser", "Stora vita bönor". */
+const COLOUR = /(^| )(röda?|gröna?|gula?|vita?|svarta?|bruna?)(?= |$)/i;
+const KIND = /^((stora|röda|gröna|gula|vita|svarta|bruna|el\.) )+/i;
+/** A preparation that makes it another product, unless the line asks for it. */
+const MADE =
+  /(^| )(\S*kryddade?|stuvade?|syltade?|inlagde?a?|friterade?|panerade?|gratinerade?|marinerade?|rimmade?|rimmat|gravade?|\S*rökte?|snacks|pulver|ersättningsprod\.|smaksatta?|fylld|värmd|barnmat|gröt)( |$)/i;
+const TINNED = /konserv\./i;
+/** With another food in it: "Ärtor morot", "Vita bönor m. tomatsås"; not "m. salt", "m. skinn". */
+const MIXED = / (morot|majs|ost|skinka|grönsaker)( |$)| m\. (?!salt|skinn|skal|lag|ben|svål|olja)/i;
+
+/** Whether the food is something else than the line says: made, tinned or mixed in a way it doesn't mention, or another colour. */
+function otherThing(line: PastedLine, f: Food): boolean {
+  if (!f.ref.startsWith('slv:')) return false; // the user's own names say what they like
+  const [name, text] = [f.sv.toLowerCase(), line.text.toLowerCase()];
+  for (const re of [MADE, MIXED]) {
+    const word = name.match(re)?.[0].replace(/^ ?(m\. )?/, '').trim();
+    if (word != null && (!word || !text.includes(word.slice(0, 4)))) return true;
+  }
+  // Crushed tomatoes only come in tins.
+  if (TINNED.test(name) && !line.tin && !/krossad|konserv/.test(text)) return true;
+  const colour = (s: string) => s.match(COLOUR)?.[2].slice(0, 3).toLowerCase();
+  const [asked, has] = [colour(text), colour(name)];
+  return !!asked && !!has && asked !== has;
+}
+
 /** How well a food's name says it is what the line asks for; 0: it only mentions it ("Pasta kokt u. salt"). */
 function match(line: PastedLine, f: Food): number {
-  const head = f.sv.toLowerCase().split(/[\s,]+/)[0];
+  const head = f.sv.toLowerCase().replace(KIND, '').split(/[\s,]+/)[0]; // "Röda linser" are linser
   const asked = line.queries[2 < line.queries.length ? 2 : 0].toLowerCase();
   let best = 0;
   for (const q of line.queries.flatMap((x) => x.toLowerCase().split(' '))) {
@@ -119,9 +163,15 @@ function match(line: PastedLine, f: Food): number {
  * same kind and cut (the words before the cooking) is taken — not another cut.
  */
 export function foodFor(line: PastedLine, hits: Food[]): Food | undefined {
-  const scored = hits.map((f) => ({ f, s: match(line, f) })).filter((x) => x.s > 0);
+  const all = hits.filter((f) => !otherThing(line, f));
+  // A tin: the tinned one if there is one.
+  const tinned = line.tin ? all.filter((f) => TINNED.test(f.sv) && match(line, f) > 0) : [];
+  const scored = (tinned.length ? tinned : all).map((f) => ({ f, s: match(line, f) })).filter((x) => x.s > 0);
   const best = scored.reduce<{ f: Food; s: number } | undefined>((a, b) => (!a || b.s > a.s ? b : a), undefined)?.f;
   if (!best || !COOKED.test(best.sv)) return best;
+  if (/(^| )(kokt|kokta|stekt|stekta|grillad)( |$)/i.test(line.text)) return best; // asked for cooked
+  // Dry beans and lentils: any dry one of the kind, the colour matters less than cooked or not.
+  if (/torkade/i.test(best.sv)) return all.find((f) => /torkade/i.test(f.sv) && !COOKED.test(f.sv) && match(line, f) > 0);
   const kind = best.sv.split(' ').slice(0, 2).filter((w) => !COOKED.test(w)).join(' ');
-  return hits.find((f) => RAW.test(f.sv) && `${f.sv} `.startsWith(`${kind} `)) ?? best;
+  return all.find((f) => RAW.test(f.sv) && `${f.sv} `.startsWith(`${kind} `)) ?? best;
 }

@@ -208,9 +208,12 @@ export default function RecipeEditor({ recipeRef, meal, from }: { recipeRef?: st
             }}
           />
         ) : (
-          <button type="button" class="btn wide" onClick={() => setPasting(true)}>
-            {t('pasteIngredients')}
-          </button>
+          // Swedish only: the lines are matched to Swedish food names (see recipe-paste.ts).
+          lang.value === 'sv' && (
+            <button type="button" class="btn wide" onClick={() => setPasting(true)}>
+              {t('pasteIngredients')}
+            </button>
+          )
         )}
 
         <label>

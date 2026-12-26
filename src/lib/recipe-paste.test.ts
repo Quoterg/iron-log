@@ -28,6 +28,12 @@ describe('pasted ingredients (M56)', () => {
       ['2 tbsp olive oil', [2, 'msk', 'olive oil']],
       ['1 l mjölk', [10, 'dl', 'mjölk']],
       ['2 lime', [2, undefined, 'lime']],
+      ['1 000 g vetemjöl', [1000, 'g', 'vetemjöl']],
+      ['1\u00a0500 g potatis', [1500, 'g', 'potatis']],
+      ['1 burk kikärtor', [1, 'pack', 'kikärtor']],
+      ['2 burkar kikärtor (à 400 g)', [800, 'g', 'kikärtor']],
+      ['1 påse spenat', [1, 'pack', 'spenat']],
+      ['2 vitlöksklyftor', [2, undefined, 'vitlök']],
     ] as const)
       expect(one(s), s).toEqual(want);
   });
@@ -44,6 +50,8 @@ describe('pasted ingredients (M56)', () => {
     expect(at('2 dl kokosmjölk', [])).toEqual({ grams: 200, guess: true });
     expect(at('1 paprika', [])).toEqual({ grams: 100, guess: true });
     expect(at('400 g linser', [])).toEqual({ grams: 400 });
+    // A tin is not a piece, also when the food has one.
+    expect(at('1 burk krossade tomater', [{ name: 'st', g: 90 }])).toEqual({ grams: 100, guess: true });
   });
 
   it('finds the food a line means in the real database, or says it is missing', () => {
@@ -77,8 +85,29 @@ describe('pasted ingredients (M56)', () => {
       ['800 g potatis', /^Potatis .*rå/],
       ['1 dl socker', /^Socker$/],
       ['2 msk currypulver', null],
+      // Review #114: not another product than the line says.
+      ['400 g köttfärs', /^Blandfärs rå/],
+      ['500 g nötfärs', /^Nöt färs rå/],
+      ['2 dl frysta ärtor', /^Gröna ärtor frysvara$/],
+      ['1 dl röda linser', /^Linser torkade$/],
+      ['1 burk kikärtor', /^Kikärtor konserv/],
+      ['2 dl kikärtor', /^Kikärtor torkade$/],
+      ['1 burk krossade tomater', /^Tomat krossad/],
+      ['1 burk svarta bönor', /^Svarta bönor konserv/],
+      ['2 dl svarta bönor', null], // only tinned or as other beans
+      ['1 000 g vetemjöl', /^Vetemjöl/],
+      ['2 äpplen', /^Äpple (?!torkat|konserv)/],
+      ['2 vitlöksklyftor', /^Vitlök$/],
+      ['200 g räkor', /^Räka kokt/],
+      ['400 g spaghetti', /^Pasta okokt$/],
+      ['4 dl vatten', /^Vatten kranvatten/],
+      ['400 g laxfilé', /^Lax .*rå/],
+      ['1 dl mjölk', /^Mjölk fett/],
+      ['200 g champinjoner', /^Champinjon/],
+      ['1 broccoli', /^Broccoli/],
+      ['2 dl kokosmjölk', /^Kokosmjölk/],
     ] as const) {
-      if (want) expect.soft(found(text), text).toMatch(want);
+      if (want) expect.soft(found(text) ?? '(none)', text).toMatch(want);
       else expect.soft(found(text), text).toBeNull();
     }
   });

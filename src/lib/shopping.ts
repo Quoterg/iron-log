@@ -39,13 +39,15 @@ export function gramsPerDl(units: Serving[]): number {
  * glas measure; 1 kg per litre if neither is known), kr/st via its "st" measure. Null when the unit
  * can't be converted for this food.
  */
-export function krPerKg(kr: number, unit: PriceUnit, units: Serving[] = []): number | null {
+export function krPerKg(kr: number, unit: PriceUnit, units: Serving[] = [], factor = 1): number | null {
   if (!(kr > 0 && kr < MAX_PRICE)) return null;
   let gramsPerUnit: number;
-  if (unit === 'kg') gramsPerUnit = 1000;
+  // Stored per gram as eaten, which the costs multiply by: a kilo of dry pasta is 2.5 kg on the plate (M58).
+  if (unit === 'kg') gramsPerUnit = 1000 / factor;
   else if (unit === 'l') gramsPerUnit = gramsPerDl(units) * 10 || 1000;
   else gramsPerUnit = units.find((u) => u.name === 'st')?.g ?? 0;
-  return gramsPerUnit ? Math.round((kr / gramsPerUnit) * 1000 * 100) / 100 : null;
+  const digits = factor === 1 ? 100 : 10_000; // small numbers, shown divided by the factor again
+  return gramsPerUnit ? Math.round((kr / gramsPerUnit) * 1000 * digits) / digits : null;
 }
 
 /** A line's cost; `typical` when it comes from the typical-price table (M33), not the user's price. */

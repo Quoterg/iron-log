@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { addDays, changeShopping, deletePrice, entriesBetween, isoDate, listPrices, listShopping, newId, putPrice, type Entry } from '../lib/db';
 import { fmt, lang, parseNum, t } from '../lib/i18n';
 import { searchFoods } from '../lib/foods';
-import { isDish, rawFactor, shopName } from '../lib/shop-name';
+import { factorFor, isDish, shopName } from '../lib/shop-name';
 import { foodName, type Food, type Serving } from '../lib/nutrients';
 import { servingsFor } from '../lib/servings';
 import {
@@ -24,16 +24,25 @@ const SECTION_LABEL: Record<Section, ShopKey> = {
 };
 
 /** The name to look for in the store (M58): without how the food was cooked, for Livsmedelsverket's Swedish names. */
-const buyName = (ref: string): string => {
-  const f = foods.value.get(ref);
-  if (!f) return '…';
-  return ref.startsWith('slv:') && lang.value === 'sv' ? shopName(f.sv) : foodName(f, lang.value);
+const buyName = (f: Food): string => {
+  if (!f.ref.startsWith('slv:')) return foodName(f, lang.value);
+  if (lang.value === 'sv') return shopName(f.sv);
+  // Other names still say "boiled": then the amount says what it is.
+  return factorFor(f) === 1 ? foodName(f, lang.value) : `${foodName(f, lang.value)} (${tsh('shopAsBought')})`;
 };
-const nameOf = (item: ShopItem) => item.text ?? buyName(item.foodRef!);
-const factorOf = (ref?: string): number => (ref?.startsWith('slv:') ? rawFactor(foods.value.get(ref)?.sv ?? '') : 1);
+const foodOf = (ref?: string) => (ref ? foods.value.get(ref) : undefined);
+const nameOf = (item: ShopItem) => {
+  const f = foodOf(item.foodRef);
+  return item.text ?? (f ? buyName(f) : '…');
+};
+const factorOf = (ref?: string): number => {
+  const f = foodOf(ref);
+  return f ? factorFor(f) : 1;
+};
+const keyOf = (f: Food) => (f.ref.startsWith('slv:') ? shopName(f.sv).toLowerCase() : f.ref);
 const buyable = (ref: string): Buyable => {
-  const f = foods.value.get(ref);
-  return { key: f && ref.startsWith('slv:') ? shopName(f.sv).toLowerCase() : ref, factor: factorOf(ref) };
+  const f = foodOf(ref);
+  return { key: f ? keyOf(f) : ref, factor: factorOf(ref) };
 };
 
 const unitsOf = (ref?: string): Serving[] => {
@@ -71,7 +80,7 @@ function Line(props: LineProps) {
 
   const savePrice = (n: number, unit: PriceUnit) => {
     if (i.foodRef) {
-      const k = krPerKg(n, unit, units);
+      const k = krPerKg(n, unit, units, factorOf(i.foodRef));
       if (k) props.onPrice({ foodRef: i.foodRef, krPerKg: k, updatedAt: Date.now() });
     } else props.onSave([{ ...i, kr: n, updatedAt: Date.now() }]);
     setEditing(false);
@@ -134,7 +143,8 @@ function Line(props: LineProps) {
         {/* Opens with what is stored (a food's price as kr/kg; an own item's price), so it can be checked. */}
         <PriceForm
           units={i.foodRef ? units : null}
-          initial={i.foodRef ? (props.price ? numText(props.price.krPerKg) : '') : i.kr != null ? numText(i.kr) : ''}
+          factor={factorOf(i.foodRef)}
+          initial={i.foodRef ? (props.price ? numText(props.price.krPerKg / factorOf(i.foodRef)) : '') : i.kr != null ? numText(i.kr) : ''}
           stored={i.foodRef ? !!props.price : i.kr != null}
           typical={props.typical}
           onSave={savePrice}
@@ -176,8 +186,8 @@ function AddItem({ onText, onFood }: { onText: (text: string) => void; onFood: (
       void searchFoods(q, lang.value, 'recipe:').then((list) => {
         if (!live) return;
         const seen = new Set<string>();
-        for (const f of list) foods.value.has(f.ref) || (foods.value = new Map(foods.value).set(f.ref, f));
-        setFound(list.filter((f) => !isDish(f.sv) && !seen.has(buyable(f.ref).key) && seen.add(buyable(f.ref).key)).slice(0, 4));
+        // From the foods in hand: only the one picked goes into the shared map, which redraws the list.
+        setFound(list.filter((f) => !isDish(f.sv) && !seen.has(keyOf(f)) && seen.add(keyOf(f))).slice(0, 4));
       }, () => {});
     }, 120);
     return () => {
@@ -203,7 +213,7 @@ function AddItem({ onText, onFood }: { onText: (text: string) => void; onFood: (
         <div class="chips">
           {found.map((f) => (
             <button key={f.ref} type="button" class="chip" onClick={() => (onFood(f), setText(''))}>
-              + {buyName(f.ref)}
+              + {buyName(f)}
             </button>
           ))}
         </div>
@@ -303,7 +313,9 @@ export default function ShoppingSheet() {
       async ([list, p, past, next]) => {
         const food = (e: Entry) => !supplementRefs.value.has(e.foodRef);
         const [r, n] = [past.filter(food), next.filter(food)];
-        await ensureFoods([...list.flatMap((i) => (i.foodRef ? [i.foodRef] : [])), ...r.map((e) => e.foodRef), ...n.map((e) => e.foodRef)]);
+        // A recipe shows as its ingredients in the checklists: their names are needed, not only the recipe's.
+        const eaten = expand([...r, ...n], new Map(recipes.value.map((x) => [x.ref, x])));
+        await ensureFoods([...list.flatMap((i) => (i.foodRef ? [i.foodRef] : [])), ...eaten.map((e) => e.foodRef)]);
         if (!live) return;
         setItems(list);
         setPrices(new Map(p.map((x) => [x.foodRef, x])));
@@ -316,22 +328,24 @@ export default function ShoppingSheet() {
 
   /**
    * Store, then show (on top of the latest list, so quick taps don't overwrite each other). A failed
-   * write shows nothing new and says so.
+   * write shows nothing new and says so; the result says whether it worked.
    */
   // Stable (no dependencies: they only use state setters), so lines don't re-render for nothing.
-  const save = useCallback(async (changed: ShopItem[], removed: string[] = []) => {
+  const save = useCallback(async (changed: ShopItem[], removed: string[] = []): Promise<boolean> => {
     try {
       await changeShopping(changed, removed);
     } catch {
       setStatus(tsh('shopSaveFailed'));
-      return;
+      return false;
     }
+    setStatus('');
     setItems((cur) => {
       const byId = new Map((cur ?? []).map((i) => [i.id, i]));
       for (const c of changed) byId.set(c.id, c);
       for (const id of removed) byId.delete(id);
       return [...byId.values()];
     });
+    return true;
   }, []);
 
   /** Remember what a food costs (kr/kg) for every line of it, now and later. */
@@ -366,11 +380,11 @@ export default function ShoppingSheet() {
   /** Store with a toast and Ångra (M58): the lines come back as they were, newer than the change for sync. */
   const saveUndo = useCallback(async (text: string, changed: ShopItem[], removed: string[] = []) => {
     const before = new Map(latest.current.map((i) => [i.id, i]));
-    await save(changed, removed);
-    showToast(text, () => {
+    if (!(await save(changed, removed))) return;
+    showToast(text, async () => {
       const now = Date.now();
       const back = [...changed.map((c) => c.id), ...removed].flatMap((id) => (before.has(id) ? [{ ...before.get(id)!, updatedAt: now }] : []));
-      return save(back, changed.filter((c) => !before.has(c.id)).map((c) => c.id));
+      await save(back, changed.filter((c) => !before.has(c.id)).map((c) => c.id));
     });
   }, [save]);
   const onSave = useCallback((c: ShopItem[], r?: string[]) => void (r?.length ? saveUndo(tsh('shopRemoved'), c, r) : save(c)), [save, saveUndo]);
@@ -396,7 +410,6 @@ export default function ShoppingSheet() {
       const fresh = changed.filter((c) => !items?.some((i) => i.id === c.id)).length;
       if (!room(fresh)) return;
       await saveUndo(tsh('shopAdded'), changed);
-      setStatus('');
     } finally {
       busy.current = false;
     }
