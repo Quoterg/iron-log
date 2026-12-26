@@ -127,7 +127,7 @@ export function MyFoods() {
             <li key={f.ref}>
               <button class="entry" onClick={() => open({ kind: 'editFood', ref: f.ref })}>
                 <span class="entry-name">{f.sv}</span>
-                <span class="num muted">{fmt(value(f.per100g, 'kcal'))} kcal / 100 g</span>
+                <span class="num muted">{f.supplement ? t('supplementBadge') : `${fmt(value(f.per100g, 'kcal'))} kcal / 100 g`}</span>
               </button>
             </li>
           ))}

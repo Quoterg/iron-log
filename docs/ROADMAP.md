@@ -543,7 +543,7 @@ held items (M18d, M19c, M22, M37) and "Later" items stay untouched until the own
   - No DB schema or sync changes; all in lazy `TemplateSheet.tsx`, `CopySheet.tsx`, `Settings.tsx`.
   - Tests: unit (template item update/add, selective `copyEntries`), e2e (create/edit a saved meal in
     Settings; copy a past meal to today with one item unticked), axe + 200 %.
-- [ ] **M55 Custom foods per portion, copy food to custom & remove custom measures (`FoodEditor.tsx`,
+- [x] **M55 Custom foods per portion, copy food to custom & remove custom measures (`FoodEditor.tsx`,
   `FoodDetail.tsx`)** — package labels often state nutrition per piece/portion rather than only per
   100 g, scanned products (`off:*`) with missing micronutrients can't be used as a starting point for
   an editable custom food, and a mistyped custom measure (`userServings`) can't be deleted.
