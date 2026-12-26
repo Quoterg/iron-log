@@ -209,22 +209,12 @@ export function t(key: keyof Dict): string {
 
 const LOCALES: Record<Lang, string> = { sv: 'sv-SE', en: 'en-GB' };
 
-/** BCP 47 locale for a language; falls back to English where the browser lacks it (Somali on older Android). */
-export function localeOf(l: Lang): string {
-  const want = LOCALES[l];
-  return Intl.NumberFormat.supportedLocalesOf([want]).length ? want : 'en-GB';
-}
-
-/** BCP 47 locale for dates and numbers. */
+/** BCP 47 locale for dates. */
+export const localeOf = (l: Lang): string => LOCALES[l];
 export const locale = (): string => localeOf(lang.value);
 
-const commaCache = new Map<Lang, boolean>();
 /** Whether a language writes decimals with a comma (1,5). */
-export function decimalCommaOf(l: Lang): boolean {
-  let c = commaCache.get(l);
-  if (c === undefined) commaCache.set(l, (c = new Intl.NumberFormat(localeOf(l)).format(1.5).includes(',')));
-  return c;
-}
+export const decimalCommaOf = (l: Lang): boolean => l === 'sv';
 
 /** Which food-data names to show (foods only have Swedish and English names). */
 export const dataLang = (): 'sv' | 'en' => dataLangOf(lang.value);
@@ -240,17 +230,19 @@ export function activityName(a: { id: string; sv: string; en: string }): string 
   return packs.get(lang.value)?.activities?.[a.id] ?? a[dataLang()];
 }
 
-const formatters = new Map<string, Intl.NumberFormat>();
-
-/** Locale-aware number formatting (decimal comma in Swedish). */
+/**
+ * Number formatting as Intl.NumberFormat does it for sv-SE and en-GB (i18n-fmt.test.ts compares them).
+ * By hand, since the browser loads its locale data at the first use of Intl: a third of the start's
+ * own time on a slow phone (M79).
+ */
 export function fmt(n: number, digits = 0): string {
-  const k = `${lang.value}:${digits}`;
-  let f = formatters.get(k);
-  if (!f) {
-    f = new Intl.NumberFormat(locale(), { maximumFractionDigits: digits });
-    formatters.set(k, f);
-  }
-  return f.format(n);
+  if (!Number.isFinite(n)) return String(n);
+  const abs = Math.abs(n);
+  // Shifted as decimal text, so 1.005 rounds as written (not as 1.00499… in binary).
+  const [int, dec] = (abs < 1e-6 ? '0' : String(+`${Math.round(+`${abs}e${digits}`)}e-${digits}`)).split('.');
+  const sv = lang.value === 'sv';
+  const out = int.replace(/\B(?=(\d{3})+$)/g, sv ? '\u00a0' : ',') + (dec ? (sv ? ',' : '.') + dec : '');
+  return n < 0 && out !== '0' ? (sv ? '\u2212' : '-') + out : out;
 }
 
 const UNIT_LABELS: Record<string, [sv: string, en: string]> = {

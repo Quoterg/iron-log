@@ -4,6 +4,9 @@
 //   "iron-log-assets" meta) is cached, so a cached page never lacks its code — offline, or after
 //   GitHub Pages replaced the files of the version still running. The app is told, and offers a
 //   restart. Only Iron Log's own page is stored (never a Wi-Fi login page). First visit: network.
+// - Where the browser can (Chrome 123+), the app page and its assets are read straight from the cache
+//   (routes, M79): a start doesn't wait for this worker to boot, which takes a slow phone longer than
+//   reading the page. The app then asks for the update check once it is running ("update?").
 // - Other pages (privacy, about): cache-first, updated in the background (HTML only).
 // - Hashed assets (/assets/*): cache-first, they never change.
 // - Food data: content-hashed files (data/*.<hash>.json) are cache-first — never re-downloaded;
@@ -24,6 +27,7 @@ const UPDATE_MARK = `${SCOPE}__update-ready`;
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
+  addRoutes(event);
   // The app page and what it needs to start, right away: offline from the first visit on (that
   // visit's page load happened before this worker was in control). The other screens' files follow
   // at the next start, in the background — a light first visit on a slow phone.
@@ -40,6 +44,24 @@ self.addEventListener('install', (event) => {
   );
 });
 
+/**
+ * Not in the cache: the browser goes to the network, as without a worker. A shortcut's page ("?add")
+ * has another address and comes through the fetch handler below.
+ */
+function addRoutes(event) {
+  try {
+    const { pathname } = new URL(SCOPE);
+    const source = { cacheName: CACHE };
+    const added = event.addRoutes?.([
+      { condition: { urlPattern: { pathname, search: '' }, requestMode: 'navigate' }, source },
+      { condition: { urlPattern: { pathname: `${pathname}assets/*` } }, source },
+    ]);
+    added?.catch(() => {});
+  } catch {
+    // An older browser, or an older form of the API: everything goes through the fetch handler.
+  }
+}
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
@@ -50,10 +72,12 @@ self.addEventListener('message', (event) => {
   // The app asks once it listens (a message sent before that would be lost).
   if (event.data?.type !== 'update?') return;
   event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((c) => c.match(UPDATE_MARK))
-      .then((m) => m && event.source?.postMessage({ type: 'update-ready' })),
+    caches.open(CACHE).then(async (c) => {
+      // Started through the fetch handler: it has looked, or is looking, for a newer version.
+      if (!event.data.routed) return (await c.match(UPDATE_MARK)) && event.source?.postMessage({ type: 'update-ready' });
+      const hit = await c.match(SCOPE, ANY);
+      if (hit) await update(c, await hit.text());
+    }).catch(() => {}),
   );
 });
 
@@ -92,7 +116,24 @@ async function cacheAssets(cache, html, entryOnly = false) {
     const href = new URL(a, SCOPE).href;
     if (!(await cache.match(href, ANY))) missing.push(href);
   }
-  if (missing.length) await cache.addAll(missing);
+  await Promise.all(missing.map(async (href) => {
+    const res = await fetch(href);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    await keep(cache, href, res);
+  }));
+}
+
+/**
+ * Stores a file without its `Vary`: the routes above can't be told to ignore it, and a server that
+ * varies by Origin would make them miss (this worker's own requests have none, a module's has one).
+ */
+function keep(cache, req, res) {
+  const headers = new Headers(res.headers);
+  headers.delete('vary');
+  // The body arrives decoded: these described the transfer.
+  headers.delete('content-encoding');
+  headers.delete('content-length');
+  return cache.put(req, new Response(res.body, { status: res.status, headers }));
 }
 
 /**
@@ -125,14 +166,15 @@ async function appPageCacheFirst(event, req) {
   // This start shows the newest page cached so far; read it before handing it out (a body can be
   // read only once).
   const oldText = await hit.clone().text();
-  event.waitUntil(
-    cache
-      .delete(UPDATE_MARK)
-      .then(() => fetch(SCOPE, { cache: 'no-cache' }))
-      .then((res) => (isHtml(res) ? storeAppPage(cache, res, oldText) : false))
-      .catch(() => {}),
-  );
+  event.waitUntil(update(cache, oldText).catch(() => {}));
   return hit;
+}
+
+/** The page now running is the cached one (`oldText`): fetch the newest, and tell the app if it differs. */
+async function update(cache, oldText) {
+  await cache.delete(UPDATE_MARK);
+  const res = await fetch(SCOPE, { cache: 'no-cache' });
+  if (isHtml(res)) await storeAppPage(cache, res, oldText);
 }
 
 async function pageCacheFirst(event, req) {
@@ -154,7 +196,7 @@ async function cacheFirst(req) {
   const hit = await cache.match(req, ANY);
   if (hit) return hit;
   const res = await fetch(req);
-  if (res.ok) cache.put(req, res.clone());
+  if (res.ok) keep(cache, req, res.clone()).catch(() => {});
   return res;
 }
 

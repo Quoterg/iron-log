@@ -38,6 +38,10 @@ test('pages served by the service worker (also offline) keep the policy without 
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload(); // now served through the service worker
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveCount(1);
+  // The app asks for its whole asset set once it runs (M79): offline from then on.
+  await expect
+    .poll(() => page.evaluate(async () => (await (await caches.open('iron-log-v2')).keys()).filter((r) => /(FoodSearch|foods\.worker)-.*\.js$|foods\.\w+\.json$/.test(r.url)).length), { timeout: 20_000 })
+    .toBe(3);
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveCount(1);

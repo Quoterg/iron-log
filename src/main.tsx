@@ -4,7 +4,8 @@ import { captureInstallPrompt } from './lib/install';
 import { warmUp } from './lib/foods';
 import { lang, lastLang, loadLang } from './lib/i18n';
 import { initNav, open, stack } from './nav';
-import { addWater, clock, date, enableUsual, loadDay, loadLibrary, loadServings, loadSettings, loadTemplates, loadUsage, settings, updateReady } from './state';
+import { addWater, clock, date, enableUsual, foods, loadDay, loadLibrary, loadServings, loadSettings, loadTemplates, loadUsage, settings, updateReady } from './state';
+import { startFoods } from './lib/start-foods';
 import { ensurePriceBook } from './lib/cost';
 import { getSettings, hasEntries, isoDate } from './lib/db';
 import { mealAt } from './lib/usual';
@@ -21,6 +22,7 @@ async function start() {
   // pack isn't a second round trip before first paint. If it can't load (offline before it was
   // ever cached), start anyway with the built-in strings.
   const early = loadLang(lastLang() ?? lang.value).catch(() => {});
+  foods.value = new Map(startFoods().map((f) => [f.ref, f]));
   performance.mark('il:start');
   await loadSettings();
   performance.mark('il:settings');
@@ -39,10 +41,20 @@ async function start() {
     Promise.race([dayShown, day]).catch((err) => console.error(err)),
   ]);
   document.documentElement.lang = lang.value;
-  render(<App />, document.getElementById('app')!);
+  // The snapshot shown so far (M79, lib/snapshot.ts) goes in the same frame as the app comes.
+  const root = document.getElementById('app') as HTMLElement & { ilTap?: [label: string, nth: number] };
+  root.textContent = '';
+  render(<App />, root);
   performance.mark('il:render'); // M39: measured by e2e/perf.spec.ts
   await day.catch(() => {}); // reported above
   performance.mark('il:day');
+  // A tap made on the snapshot is done now, on the same button (the nth with its words).
+  root.onclick = null;
+  if (root.ilTap) {
+    const [label, nth] = root.ilTap;
+    [...root.querySelectorAll('button')].filter((b) => (b.getAttribute('aria-label') || b.textContent) === label)[nth]?.click();
+  }
+  void import('./lib/snapshot').then((m) => m.keepSnapshot()).catch(() => {});
   runShortcut();
   showWhatsNew().catch(() => {}); // offline and not cached yet: next start
   // Back in the foreground: time-of-day suggestions follow the clock, and a new day shows today.
@@ -76,13 +88,15 @@ async function start() {
     }, 1500);
   });
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
-    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
     // Pages start from the cache (M39); a newer version fetched meanwhile is offered as a restart.
-    // Asked for once listening: the worker may have found it before this code ran.
     navigator.serviceWorker.addEventListener('message', (e) => {
       if ((e.data as { type?: string } | null)?.type === 'update-ready') updateReady.value = true;
     });
-    navigator.serviceWorker.controller?.postMessage({ type: 'update?' });
+    // Asked for once listening: the worker may have found it before this code ran, or not have been
+    // started at all (its routes, M79) and looks for one now.
+    void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    navigator.serviceWorker.controller?.postMessage({ type: 'update?', routed: nav?.workerStart === 0 });
   }
   // Ask the browser not to evict our local data (matters on iOS/low-storage devices).
   void navigator.storage?.persist?.();

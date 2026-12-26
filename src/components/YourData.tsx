@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BackupError, parseBackup, toCsv } from '../lib/backup';
+import { forgetSnapshot } from '../lib/snapshot';
 import { clearAll, exportAll, importAll, isoDate } from '../lib/db';
 import { download, saveBackup } from '../lib/export-backup';
 import { backupState, markBackedUp, markRestored, setBackupReminder } from '../state';
@@ -78,6 +79,7 @@ export function YourData() {
       const q = t('importConfirm').replace('{n}', String(data.entries.length)).replace('{f}', String(data.customFoods.length));
       if (!confirm(q)) return;
       await importAll(data);
+      forgetSnapshot(); // the next start shows what was restored, not the diary from before
       markRestored(); // a restore counts as a backup (review #104); this device's reminder state stays
       setMessage(t('importDone'));
       location.reload();
@@ -92,6 +94,7 @@ export function YourData() {
   const deleteAll = async () => {
     if (!confirm(t('deleteAllConfirm'))) return;
     await clearAll();
+    forgetSnapshot();
     location.reload();
   };
 
