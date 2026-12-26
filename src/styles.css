@@ -4,7 +4,7 @@
    plain rgba and the glows are gradients on one fixed layer: no blur filters, cheap on old GPUs. */
 :root {
   --bg: #eef1f8;
-  --glow: radial-gradient(circle at 0% 0%, rgba(43, 230, 190, 0.2), transparent 50%), radial-gradient(circle at 100% 10%, rgba(150, 110, 255, 0.14), transparent 50%);
+  --glow: linear-gradient(var(--bg), transparent 150px), radial-gradient(circle at 0% 0%, rgba(43, 230, 190, 0.2), transparent 50%), radial-gradient(circle at 100% 10%, rgba(150, 110, 255, 0.14), transparent 50%);
   --card: rgba(255, 255, 255, 0.82);
   --card-solid: #f8f9fc;
   --card-border: transparent;
@@ -12,7 +12,6 @@
   --btn: rgba(24, 32, 46, 0.06);
   --seg-on: #ffffff;
   --inner: #ffffff;
-  --bar: rgba(238, 241, 248, 0.92);
   --nav: #fcfdff;
   --text: #18202e;
   --muted: #4f596b;
@@ -39,7 +38,7 @@
 }
 :root[data-theme='night'] {
   --bg: #050912;
-  --glow: radial-gradient(circle at 0% 0%, rgba(43, 255, 207, 0.12), transparent 50%), radial-gradient(circle at 100% 10%, rgba(140, 90, 255, 0.14), transparent 50%);
+  --glow: linear-gradient(var(--bg), transparent 150px), radial-gradient(circle at 0% 0%, rgba(43, 255, 207, 0.12), transparent 50%), radial-gradient(circle at 100% 10%, rgba(140, 90, 255, 0.14), transparent 50%);
   --card: rgba(255, 255, 255, 0.05);
   --card-solid: #0d1320;
   --card-border: rgba(122, 247, 225, 0.1);
@@ -47,7 +46,6 @@
   --seg-on: rgba(43, 255, 207, 0.14);
   --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
   --inner: rgba(255, 255, 255, 0.04);
-  --bar: rgba(5, 9, 18, 0.92);
   --nav: #0d1320;
   --text: #e6fffa;
   --muted: #93bab3;
@@ -115,20 +113,21 @@ h3 { font-size: 1.05rem; margin-bottom: 12px; }
 
 .top {
   position: sticky; top: 0; z-index: 2;
-  background: var(--bar);
   padding: 4px 16px;
   min-height: 56px;
-  display: flex; align-items: center; justify-content: center;
-  border-bottom: 1px solid var(--line);
+  display: flex; align-items: center;
 }
-.top h1 { font-size: 1.35rem; }
+.top h1, .sheet-head h2, .page-head h2 { font-size: 1.35rem; }
+/* The headers are solid (nothing shows through) and carry on the page's own glow: the same picture, the
+   size of the screen, seen through a strip at its top. */
+.top, .sheet-head, .page-head { background: var(--glow) 0 0 / 100vw 100vh no-repeat, var(--bg); }
 main {
   max-width: 640px; margin: 0 auto;
   /* Room for the floating tab bar, which grows with the text size (labels wrap at 200 %). */
   padding: 12px 16px calc(6.5rem + 12px + env(safe-area-inset-bottom));
 }
 
-.datenav { display: flex; align-items: center; gap: 8px; }
+.datenav { display: flex; align-items: center; justify-content: space-between; flex: 1; max-width: 608px; margin: 0 auto; }
 .date {
   min-width: 140px; padding: 8px 12px;
   background: none; border: 0; font-weight: 600; font-size: 1.05rem;
@@ -169,7 +168,7 @@ main {
 .hero-left { margin: 8px 0 0; font-weight: 600; }
 .day-cost { margin: 2px 0 0; }
 .theme-label { margin: 0 0 6px; }
-.whatif { margin: 4px 0 12px; padding: 10px 12px; border-radius: 14px; background: var(--inner); border: 1px solid var(--line); }
+.whatif { margin: 14px 0 12px; padding: 10px 12px; border-radius: 14px; background: var(--inner); border: 1px solid var(--line); }
 .whatif h3 { margin: 0 0 4px; font-weight: 600; }
 .whatif-row { padding: 4px 0; }
 .whatif-track { position: relative; }
@@ -216,7 +215,7 @@ textarea { width: 100%; font: inherit; color: var(--text); resize: vertical; }
 .offer-links .chip { text-decoration: none; color: var(--accent); min-height: 40px; display: inline-flex; align-items: center; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 a { color: var(--accent); }
-input[type='checkbox'], input[type='radio'] { accent-color: var(--accent); }
+input[type='radio'] { accent-color: var(--accent); }
 .hero.over .fill { background: var(--over); }
 .fill { height: 100%; background: var(--muted); transform-origin: left; }
 .bar.ok .fill { background: var(--ok); }
@@ -236,7 +235,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--accent); }
 .meal-head h2 { flex: 1; }
 .meal-head .btn.icon { margin: -2px 0; }
 .meal, .tight { padding: 10px 10px 10px 16px; }
-.meal .entries, .meal .usual, .tight .entries { margin: 2px 6px 0 0; }
+.meal .entries, .tight .entries { margin: 2px 6px 0 0; }
+.meal .usual { margin: 8px 6px 4px 0; }
 .entries, .results { list-style: none; margin: 8px 0 0; padding: 0; }
 .entries li + li, .results li + li { border-top: 1px solid var(--line); }
 .entry, .result {
@@ -284,11 +284,9 @@ input[type='number'], input[type='text'], input[type='search'], select, textarea
 }
 .sheet-head .btn.icon, .page-head .btn.icon { color: var(--text); margin-left: -10px; }
 .sheet-head {
-  position: sticky; top: 0; background: var(--bg);
+  position: sticky; top: 0; z-index: 1;
   display: flex; align-items: center; gap: 6px; padding: 4px 16px; min-height: 56px;
-  border-bottom: 1px solid var(--line); z-index: 1;
 }
-.sheet-head h2 { font-size: 1.2rem; }
 
 .amount { padding: 16px; max-width: 640px; margin: 0 auto; }
 .amount label { display: block; color: var(--muted); }
@@ -449,7 +447,8 @@ table.data th, table.data td { text-align: left; padding: 4px 6px; border-bottom
 .weekdays legend { padding: 0; margin-bottom: 4px; }
 .update-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 16px 0; padding: 8px 12px; border-radius: 12px; background: var(--usual); border: 1px solid var(--usual-border); font-size: 0.9rem; } /* M39 */
 /* M42 calmer diary: meal actions behind the dots, one row for what isn't logged yet, day actions as links. */
-.meal-menu { margin: 2px 0 8px; }
+.meal-menu { gap: 8px; margin: 6px 6px 8px 0; }
+.meal-menu .link { padding: 6px 12px; min-height: 40px; border-radius: 999px; background: var(--btn); color: inherit; }
 .more-log .chips, .day-done { justify-content: center; margin: 0 0 12px; }
 .day-links { justify-content: center; margin: 4px 0 16px; }
 .food-price { margin: 10px 0; }
@@ -468,25 +467,43 @@ table.data th, table.data td { text-align: left; padding: 4px 6px; border-bottom
 .settings-menu .entry-name { display: flex; flex-direction: column; }
 .summary { display: block; font-weight: normal; }
 .feature + .feature { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
-.feature-more summary { color: var(--accent); cursor: pointer; min-height: 32px; }
+.feature-more summary { color: var(--accent); cursor: pointer; min-height: 32px; list-style: none; }
+.feature-more summary::-webkit-details-marker { display: none; }
+.feature .chips[role='group'] .chip { padding: 6px 4px; font-size: 0.85rem; }
+.settings-menu .entries { margin: 0; }
 .modes { border: 0; padding: 0; margin: 0 0 8px; }
 .check.mode { align-items: flex-start; }
 .check.mode input { margin-top: 2px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 4px 0 12px; }
+.page-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px; margin: -12px -16px 12px; padding: 4px 16px; min-height: 56px; }
 .page-head h2 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
 /* M64: the last action's message with "Ångra", above the tab bar. Above sheets too (z 10) since M75, where "+" logs and stays; it can lie over a form's lower part for its few seconds, and the form scrolls. */
 .toast-slot { position: fixed; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 11; max-width: 616px; margin: 0 auto; pointer-events: none; }
 .toast {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; pointer-events: auto;
-  border-radius: 16px; background: var(--card-solid); color: var(--text); border: 1px solid var(--usual-border); box-shadow: var(--card-shadow); font-size: 0.92rem;
+  border-radius: 14px; background: var(--text); color: var(--bg); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); font-size: 0.92rem;
 }
 .toast span { min-width: 0; overflow-wrap: anywhere; }
-.toast .btn { flex: none; }
+.toast .btn { flex: none; background: none; font-weight: 600; min-height: 44px; }
 .confirm-row { scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: var(--inner); border: 1px solid var(--line); font-size: 0.92rem; }
 .confirm-row .row { margin: 0; gap: 8px; }
 .backup-note { flex-wrap: wrap; }
 .backup-note .row { margin: 0; gap: 8px; }
 .backup-check { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; }
 .backup-check input { width: 22px; height: 22px; flex: none; }
+
+/* M81: the controls browsers draw their own way, in the app's shape. */
+input[type='checkbox'] {
+  -webkit-appearance: none; appearance: none; display: inline-grid; place-items: center; padding: 0; cursor: pointer;
+  border: 2px solid var(--muted); border-radius: 7px; background: none;
+}
+input[type='checkbox']::before { content: ''; width: 6px; height: 11px; margin-top: -3px; border: solid var(--accent-text); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) scale(0); transition: transform 120ms; }
+input[type='checkbox']:checked { background: var(--accent); border-color: var(--accent); }
+input[type='checkbox']:checked::before { transform: rotate(45deg); }
+input[type='checkbox']:disabled { opacity: 0.5; }
+select {
+  -webkit-appearance: none; appearance: none; padding-right: 34px; text-overflow: ellipsis;
+  background: linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 19px center / 5px 5px no-repeat, linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 14px center / 5px 5px no-repeat, var(--inner);
+}
+input:not([type='checkbox']):focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: -1px; }
