@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 // M39: the app page starts from the cache; a new version is fetched in the background, stored only
 // with its whole asset set, and offered as a restart. (Routes see the service worker's fetches:
@@ -111,4 +111,48 @@ test('offline after the first visit: the app still starts, and its screens open'
   await page.locator('.meal').first().getByRole('button', { name: /Lägg till/ }).click();
   await expect(page.getByPlaceholder(/Sök livsmedel/)).toBeVisible(); // a sheet, offline
   await context.setOffline(false);
+});
+
+/** The worker's own downloads fail, as on a flaky connection while it installs (not sw.js itself). */
+async function failWorkerDownloads(context: BrowserContext) {
+  await context.route('**/*', (route) => (route.request().serviceWorker() && !route.request().url().endsWith('/sw.js') ? route.fulfill({ status: 503, body: '' }) : route.fallback()));
+}
+const activated = (page: Page) => page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated' && !!navigator.serviceWorker.controller, null, { timeout: 15_000 });
+
+test('a first install that failed: the next visits fill the cache, then the app starts offline (review #117)', async ({ page, context }) => {
+  test.slow();
+  await failWorkerDownloads(context);
+  await page.goto('./');
+  await activated(page);
+  const cached = () => page.evaluate(async () => (await (await caches.open('iron-log-v2')).keys()).map((r) => new URL(r.url).pathname));
+  expect(await cached()).not.toContain('/'); // it did fail
+  await context.unrouteAll();
+  // An ordinary start (not a reload): the page is asked for by the route, which finds nothing.
+  await page.goto('about:blank');
+  await page.goto('./');
+  expect(await page.evaluate(() => navigator.serviceWorker.controller?.state)).toBe('activated'); // the same worker, not a new install
+  await expect.poll(() => page.evaluate(async () => !!(await (await caches.open('iron-log-v2')).match(new URL('./', location.href).href))), { timeout: 15_000 }).toBe(true);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('.meal').first()).toBeVisible();
+  await context.setOffline(false);
+});
+
+test('an app page from before the routes (it does not say how it started) still finds the new version (review #117)', async ({ page, context }) => {
+  test.slow();
+  await cachedStart(page);
+  // The old page's message, as #116 and earlier send it.
+  await page.addInitScript(() => {
+    const post = ServiceWorker.prototype.postMessage;
+    ServiceWorker.prototype.postMessage = function (m: { type?: string }) {
+      return post.call(this, m?.type === 'update?' ? { type: 'update?' } : m);
+    } as typeof post;
+  });
+  await context.route(isAppPage, async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()).replace('</body>', '<!-- v2 --></body>') });
+  });
+  await page.reload();
+  await expect(bar(page)).toBeVisible();
+  await context.unrouteAll();
 });
