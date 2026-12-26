@@ -60,11 +60,14 @@ test('logging a saved meal says what was added, with Undo (M64)', async ({ page 
   await page.getByRole('button', { name: 'Spara', exact: true }).click();
 
   await meal(page, 1).getByRole('button', { name: /Lägg till/ }).click();
-  await page.locator('.result', { hasText: 'Min frukost' }).click();
-  await expect(meal(page, 1).locator('.entry')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Lägg till Min frukost' }).click();
+  // Said at once, over the search (M75); undone from the diary or here.
   // 100 g oats 375 kcal + 50 g boiled egg ≈ 68 kcal.
   await expect(page.locator('.toast')).toHaveText(/Min frukost tillagd: 2 livsmedel, 4\d\d kcal/);
+  await expect(page.locator('.done-bar')).toContainText('Tillagt: 2 livsmedel');
   await page.locator('.toast').getByRole('button', { name: 'Ångra' }).click();
+  await expect(page.locator('.done-bar')).toHaveCount(0);
+  await page.goBack();
   await expect(meal(page, 1).locator('.entry')).toHaveCount(0);
   await expect(meal(page, 0).locator('.entry')).toHaveCount(2); // the breakfast it was saved from stays
 });

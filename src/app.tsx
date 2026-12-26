@@ -1,9 +1,12 @@
-import { addDays, isoDate } from './lib/db';
-import { locale, t } from './lib/i18n';
+import { Fragment } from 'preact';
+import { addDays, isoDate, MEALS } from './lib/db';
+import { t } from './lib/i18n';
+import { dayLabel } from './lib/day-label';
+import { mealAt } from './lib/usual';
 import { Diary } from './components/Diary';
 import { lazyView } from './lazy';
-import { closeAll, stack, top, type Screen } from './nav';
-import { date, loadDay, supplementRefs, toast, updateReady, view, type View } from './state';
+import { closeAll, open, stack, top, type Screen } from './nav';
+import { date, entries, loadDay, supplementRefs, toast, updateReady, view, type View } from './state';
 
 const TABS: View[] = ['diary', 'nutrients', 'body', 'settings'];
 
@@ -68,21 +71,29 @@ export function App() {
           {view.value === 'settings' && (page ? <settingsPageView.Lazy page={page} /> : <settingsView.Lazy />)}
         </main>
         <nav class="tabs">
-          {TABS.map((v) => (
-            <button
-              key={v}
-              class={view.value === v ? 'active' : ''}
-              // Start loading Settings on touch, before the click lands.
-              onPointerDown={PREFETCH[v]}
-              // Leaving a Settings page by its tab: its history steps go with it (M44). Tapping the
-              // Settings tab itself on a page does the same: back to the list, as tab bars do.
-              onClick={() => {
-                if (stack.value.some((s) => s.kind === 'settings')) closeAll();
-                view.value = v;
-              }}
-            >
-              {t(v)}
-            </button>
+          {TABS.map((v, i) => (
+            <Fragment key={v}>
+              {/* Logging food is what the app is for: one tap away on every tab (M75). */}
+              {i === 2 && (
+                <button class="add" aria-label={t('logFood')} onClick={() => open({ kind: 'search', meal: mealNow() })}>
+                  +
+                </button>
+              )}
+              <button
+                class={view.value === v ? 'active' : ''}
+                aria-label={t(v)}
+                // Start loading Settings on touch, before the click lands.
+                onPointerDown={PREFETCH[v]}
+                // Leaving a Settings page by its tab: its history steps go with it (M44). Tapping the
+                // Settings tab itself on a page does the same: back to the list, as tab bars do.
+                onClick={() => {
+                  if (stack.value.some((s) => s.kind === 'settings')) closeAll();
+                  view.value = v;
+                }}
+              >
+                {v === 'settings' ? <SettingsIcon /> : v === 'nutrients' ? t('nutrientsTab') : t(v)}
+              </button>
+            </Fragment>
           ))}
         </nav>
       </div>
@@ -98,6 +109,21 @@ export function App() {
   );
 }
 
+/** The meal "+" logs to: by the clock today, else the first one without food; the search can change it. */
+function mealNow() {
+  if (date.value === isoDate(new Date())) return mealAt(new Date());
+  return MEALS.find((m) => !entries.value.some((e) => e.meal === m)) ?? 'snack';
+}
+
+/** Sliders: "settings". */
+const SettingsIcon = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+    <path d="M4 7h9M18.5 7H20M4 17h1.5M11 17h9" />
+    <circle cx="15.8" cy="7" r="2.6" />
+    <circle cx="8.2" cy="17" r="2.6" />
+  </svg>
+);
+
 function ScreenView({ screen: s }: { screen: Screen }) {
   // replaceTop can turn an editor into a detail screen at the same depth: remount by kind.
   switch (s.kind) {
@@ -105,7 +131,7 @@ function ScreenView({ screen: s }: { screen: Screen }) {
       return <searchView.Lazy meal={s.meal} replaceEntryId={s.replaceEntryId} pickIngredient={s.pickIngredient} forTemplate={s.forTemplate} />;
     case 'food':
       return (
-        <foodView.Lazy foodRef={s.ref} meal={s.meal} entryId={s.entryId} ingredient={s.ingredient} ingredientIndex={s.ingredientIndex} forTemplate={s.forTemplate} />
+        <foodView.Lazy foodRef={s.ref} meal={s.meal} entryId={s.entryId} ingredient={s.ingredient} ingredientIndex={s.ingredientIndex} forTemplate={s.forTemplate} stay={s.stay} />
       );
     case 'editFood':
       // Supplements have per-unit values: never edit them as per-100 g foods.
@@ -163,19 +189,6 @@ function DateNav() {
       </button>
     </div>
   );
-}
-
-function dayLabel(d: string): string {
-  const today = isoDate(new Date());
-  if (d === today) return t('today');
-  if (d === addDays(today, -1)) return t('yesterday');
-  if (d === addDays(today, 1)) return t('tomorrow');
-  const [y, m, day] = d.split('-').map(Number);
-  return new Date(y, m - 1, day).toLocaleDateString(locale(), {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  });
 }
 
 /** The Settings page on the stack, the latest one (M44): another sheet may be open on top of it. */

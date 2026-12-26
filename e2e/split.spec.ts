@@ -103,11 +103,12 @@ test('part of a saved meal can be logged (M50): all ticked, untick what isn\'t e
   await page.getByRole('button', { name: 'Spara', exact: true }).click();
 
   await meal(page, 1).getByRole('button', { name: /Lägg till/ }).click();
-  await page.getByRole('button', { name: 'Välj delar' }).click();
+  await page.locator('.result', { hasText: 'Min frukost' }).click(); // the row opens its foods
   const add = page.getByRole('button', { name: 'Lägg till 2 av 2' });
   await expect(add).toBeVisible();
   await page.getByRole('checkbox', { name: /Mjölk/ }).uncheck();
   await page.getByRole('button', { name: 'Lägg till 1 av 2' }).click();
+  await page.getByRole('button', { name: 'Klar', exact: true }).click();
   await expect(meal(page, 1).locator('.entry')).toHaveCount(1);
   await expect(meal(page, 1).locator('.entry')).toContainText(/Havregryn.*60 g/);
 });

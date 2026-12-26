@@ -737,7 +737,7 @@ mjölk").
    before any other change and saves read the stored profile; `kcalTyped` + `profileUpdate` (a default
    2 000/2 500 target follows the profile — "Man" on the standard profile set 2 500 and nothing switched
    it); `rebuildUsage` after `importAll`; `fmtUnit`; the question scrolls above the tab bar.
-2. [x] **M72 Words people type** (PR pending) — everyday words that miss ("knäckebröd", "matbröd", "laxfilé" →
+2. [x] **M72 Words people type** (PR #107) — everyday words that miss ("knäckebröd", "matbröd", "laxfilé" →
    "Inga träffar"; the database says "Hårt bröd"): a small hand-written synonym map (~100–150 common
    grocery words, found by testing ordinary words against the index), applied in the search worker
    within its budget, unit-tested case by case. Short queries: "öl" must not list "Potatis höst kokt"
@@ -748,7 +748,7 @@ mjölk").
 4. [x] **M59 Body log** (Phase 11, with the walkthrough's specifics): rows in the table tap to edit or
    delete (Ångra) instead of re-entering a date with a blank weight; the change since the first entry
    or over the shown period; dates in the user's format, not ISO; the chart visible without scrolling.
-5. [ ] **M54 Saved meals** (Phase 11): edit a saved meal's amounts (and the rest of M54).
+5. [x] **M54 Saved meals** (Phase 11, PR #110): edit a saved meal's amounts (and the rest of M54).
 6. [ ] **M56 Recipes** (Phase 11): "Skapa recept av måltiden" in the meal menu (and the rest of M56);
    ingredient rows show kcal; plural or neutral forms for household units ("2 portioner", "2
    bullar"); the recipe's two red delete buttons separated and aligned so deleting the whole recipe
@@ -762,6 +762,26 @@ mjölk").
    biggest gap (calcium at 50 %). Prefer foods the user logs, then common groceries, with household
    portions; the largest gaps first; neutral, opt-in. "Mifflin–St Jeor, som tdeecalculator.net" →
    a plain sentence, details on tap.
+
+## Phase 14 — The daily loop (owner, 2026-12-26: "make it as good as you can") (M75–M77)
+
+From a third hands-on walkthrough (four weeks of seeded history, costs and suggestions on, 360 × 720,
+light and dark). The finding: the app does a lot, but logging food — done ten times a day — took a
+scroll and three taps per food. Order: M75, then the open Phase 11/13 milestones M58, M56, M74, M55,
+M60, M61 with this walkthrough's specifics, M76, and a release (M77). One PR each, stacked.
+
+- [x] **M75 Log in two taps** — "+" in the middle of the tab bar, on every tab, opens the search for
+  the meal of the hour (a past day: the first meal without food); the meal is changed with chips. In
+  every food list one rule: the row says an amount, "+" adds exactly that and stays for the next food
+  (Ångra in the toast, a bar with the sum and "Klar"), tapping the row opens it to change the amount.
+  This replaces "Välj flera" and "Välj delar" as modes. "Ofta till middag" first (lib/often.ts: the
+  last four weeks' entries of that meal, recent days and the same kind of day weigh more, at that
+  meal's usual amount); "Vanliga livsmedel" for someone new. The keyboard no longer opens over the
+  lists. Offal not logged before ranks after ordinary cuts ("kyckling" gave gizzard, liver and heart
+  before thigh). A usual two-food dinner: scroll + 7 taps → 4 taps with "Klar".
+- [ ] **M76 Kropp: weigh in at once** — weight first with the last value as a hint, today assumed; date,
+  fat % and waist behind "Fler mått"; the chart visible without scrolling (left over from M59).
+- [ ] **M77 Release 1.8.0** — version, "Nyheter" for Phases 9–14, twa-manifest.
 
 ## Later — ideas, not scheduled
 

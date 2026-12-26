@@ -11,7 +11,7 @@ async function logFood(page: Page, query: string, name: string) {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
-test('polish (M68): singular counts, results per 100 g, a useful no-match line, quick add starts at energy', async ({ page, context }) => {
+test('polish (M68): singular counts, results with their amount, a useful no-match line, quick add starts at energy', async ({ page, context }) => {
   await page.goto('./');
   await logFood(page, 'havregryn', 'Havregryn fullkorn');
   await logFood(page, 'ägg', 'Ägg kokt');
@@ -25,21 +25,10 @@ test('polish (M68): singular counts, results per 100 g, a useful no-match line, 
   await expect(page.locator('.settings-menu .entry', { hasText: 'Mina livsmedel, recept & måltider' })).toContainText('0 livsmedel · 0 recept · 1 måltid');
   await page.getByRole('button', { name: 'Dagbok', exact: true }).click();
 
-  // "Välj delar" lines up with the saved meal's name, not the screen edge.
   await meal(page, 1).getByRole('button', { name: /Lägg till/ }).click();
-  const name = await page.locator('.result', { hasText: 'Min frukost' }).locator('.entry-name').boundingBox();
-  const parts = await page.getByRole('button', { name: 'Välj delar' }).boundingBox();
-  const text = await page.getByRole('button', { name: 'Välj delar' }).evaluate((el) => {
-    const r = document.createRange();
-    r.selectNodeContents(el);
-    return r.getBoundingClientRect().x;
-  });
-  expect(parts!.x).toBeGreaterThanOrEqual(0);
-  expect(Math.abs(text - name!.x)).toBeLessThan(2);
-
-  // Results say their values are per 100 g.
+  // Results say the amount their values are for: what "+" adds (M75).
   await search(page).fill('kvarg');
-  await expect(page.getByRole('heading', { name: 'Per 100 g' })).toBeVisible();
+  await expect(page.locator('.result').first()).toContainText(/\d+ (g|dl|msk|st) · \d+ kcal/);
 
   // No match: something to try. Offline: the search still works, the barcode lookup is what needs a connection.
   await search(page).fill('xyzzy');

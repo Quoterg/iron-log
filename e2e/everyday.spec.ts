@@ -78,7 +78,7 @@ test('after restoring a backup, recent foods come from its diary (M71)', async (
   await tab(page, 'Dagbok');
   await meal(page, 0).getByRole('button', { name: /Lägg till/ }).click();
   await expect(page.getByRole('heading', { name: 'Senaste' })).toBeVisible();
-  const recent = page.locator('.results').last();
+  const recent = page.locator('h3:has-text("Senaste") + .results');
   await expect(recent).toContainText('Havregryn fullkorn');
   await expect(recent.locator('.result', { hasText: 'Banan' })).toContainText('2 st'); // slv:553, as logged
 });

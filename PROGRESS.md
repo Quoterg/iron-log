@@ -5,9 +5,9 @@ Keep entries short — this file is read at the start of every session.
 
 ## Next up
 
-**Phase 13 Everyday use, round 2** (owner/PM 2026-11-15, see ROADMAP): M71 bugs ✓ → M72 search words ✓ →
-M73 undo everywhere ✓ → M59 body log ✓ → M54 saved meals ✓ → M56 recipes → M58 shopping list → M74
-suggestions, one PR each, stacked while the previous one is open.
+**Phase 14 The daily loop** (owner, 2026-12-26, see ROADMAP): an interactive session is building
+M75 ✓ → M58 → M56 → M76 → M74 → M55 → M60 → M61 → M77 (release 1.8.0), one stacked PR each.
+**Weekly session: only fix reviews on open PRs while any of these is open — don't start one of them.**
 
 **Phase 12 Quality of life (M62–M69)**, owner-approved 2026-11-15 (see ROADMAP): all built and merged
 except M62 (#105, base retargeted to main after #97 merged; the reviewer's sweep merges it). #97 (M70,
@@ -28,6 +28,15 @@ than a local build — keep ≥ 0.5 KB margin. Strings of new screens go in lazy
 (strings-*.ts). Next biggest first-bundle parts: i18n.ts (Swedish strings, 6.4 KB), state.ts,
 db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (owner, 2026-10-11).
 **Phase 9 Simpler to use (M42–M46)** done 2026-11-05 (PRs #80–#84); consider a version PR (1.8.0) once merged. Only Swedish and English since M41c.
+
+## 2026-12-26 — M75 Log in two taps (interactive session)
+
+- Tab bar: Dagbok · Näring · **+** · Kropp · settings icon (accessible names unchanged). FoodSearch
+  rewritten around one rule per row (see ROADMAP); `lib/often.ts`, `lib/unusual.ts` (from suggest.ts,
+  now also a ranking penalty in food-index.ts), `lib/day-label.ts`. `addEntries` logs with a toast and
+  Ångra (use counts too); `stay` on the food screen returns to the search when several are added.
+- The toast is above sheets now (z-index), so Ångra is reachable in the search.
+- Tests: often.test.ts; multi.spec rewritten ("+", Ångra, stay, tab bar "+", newcomers, offal).
 
 ## 2026-12-21 — M54 Saved meals & selective copy (weekly session)
 

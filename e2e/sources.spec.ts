@@ -19,7 +19,6 @@ test('Swedish default searches Livsmedelsverket; USDA can be added and stays res
   await page.getByPlaceholder(/Sök livsmedel/).fill('bananas raw');
   const hit = page.locator('.result', { hasText: 'Bananas, raw' }).first();
   await expect(hit).toContainText('USDA');
-  await expect(hit).toContainText('89 kcal');
   await hit.click();
   await expect(page.getByText(/USDA FoodData Central/)).toBeVisible();
   await page.getByLabel('Mått', { exact: true }).selectOption('g');
