@@ -73,6 +73,9 @@ Accepted trade-offs and mitigations:
   only the frame). Deleting or importing data removes it. `lib/start-foods.ts` keeps the foods the diary
   names, so the first render doesn't wait for the food database. Nothing at start may use `Intl` (loading
   its locale data took a third of the start's own time): numbers go through `fmt`.
+- **Navigation (M80, `nav.ts`):** a history step per sheet and Settings page, and one for being on another
+  tab than the diary. `history.go` is asynchronous: what is opened before it lands gets its steps after
+  (`settling`). Change tabs with `goTab`, never by setting `view`. Movement is in `motion.ts`.
 - **Service worker routes (M79):** the app page and its entry script and style come from the cache without
   starting the worker (Chrome 123+); the page then asks it to look for an update. The other files stay
   with the fetch handler, see the note in sw.js.

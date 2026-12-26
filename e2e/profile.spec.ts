@@ -159,6 +159,8 @@ test('goal in the profile (M35): the automatic target is the need ± the pace, a
 
 test('settings from before M35 with a goal: the automatic target follows it once, with a notice', async ({ page }) => {
   await page.goto('./');
+  // The first start notes the version as seen; with the settings below already there it would show "Nyheter".
+  await page.waitForFunction(() => localStorage.getItem('iron-log-seen-version'));
   await page.evaluate(async () => {
     const req = indexedDB.open('iron-log');
     const db: IDBDatabase = await new Promise((ok, err) => ((req.onsuccess = () => ok(req.result)), (req.onerror = err)));
