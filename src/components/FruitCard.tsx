@@ -6,7 +6,6 @@ import { NUTRIENT_INDEX, NUTRIENTS, type Food } from '../lib/nutrients';
 import type { Gap } from '../lib/report';
 import { tf, type FruitKey } from '../lib/strings-fruit';
 import { fmtMonth } from '../lib/typical-prices';
-import { mealAt } from '../lib/usual';
 import { open } from '../nav';
 import { ensureFoods, foods, settings, targets } from '../state';
 
@@ -126,7 +125,7 @@ export default function FruitCard({ low, amounts, covered, embedded }: { low: Ga
               <ul class="entries">
                 {plan.items.map((i) => (
                   <li key={i.fruit.key}>
-                    <button class="result" onClick={() => open({ kind: 'food', ref: i.fruit.food, meal: mealAt(new Date()) })}>
+                    <button class="result" onClick={() => open({ kind: 'food', ref: i.fruit.food })}>
                       <span class="entry-name">{fruitName(i.fruit)}</span>
                       <span class="muted">
                         {tf('fruitAmount').replace('{count}', fmt(i.count)).replace('{unit}', unitLabel(i.fruit.unit[0], i.count)).replace('{grams}', fmt(i.grams))}

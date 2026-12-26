@@ -9,6 +9,7 @@ import { foodName, NUTRIENT_INDEX, value } from '../lib/nutrients';
 import { scale } from '../lib/totals';
 import { changedSince } from '../lib/recipes';
 import { back, backTo, closeAll, open } from '../nav';
+import { mealAt } from '../lib/usual';
 import { withItem } from '../lib/templates';
 import { entryVector } from '../lib/db';
 import {
@@ -18,6 +19,7 @@ import {
   entries,
   foods,
   deleteRecipe,
+  ensureFoods,
   recipeDraft,
   templateDraft,
   recipes,
@@ -48,7 +50,7 @@ const numText = (n: number) => String(n).replace('.', decimalComma() ? ',' : '.'
  * A food with all its nutrients for the chosen amount. Adds a new entry (`meal`)
  * or edits an existing one (`entryId`): amount, meal, date, or swap the food.
  */
-export default function FoodDetail(props: {
+interface Props {
   foodRef: string;
   meal?: Meal;
   entryId?: string;
@@ -61,7 +63,17 @@ export default function FoodDetail(props: {
   amount?: { grams: number; unit?: string; qty?: number };
   /** With `ingredient`: the amount is for a saved meal's item (M54), not a recipe's. */
   forTemplate?: boolean;
-}) {
+}
+
+/** Opened from a list of names only (a nutrient's richest foods), the food is fetched first. */
+export default function FoodDetail(props: Props) {
+  const ref = (props.entryId ? entries.value.find((e) => e.id === props.entryId)?.foodRef : undefined) ?? props.foodRef;
+  const known = foods.value.has(ref);
+  useEffect(() => void (known || ensureFoods([ref]).catch(() => {})), [ref, known]);
+  return known ? <Detail {...props} /> : <Sheet title="">{null}</Sheet>;
+}
+
+function Detail(props: Props) {
   const entry = props.entryId ? entries.value.find((e) => e.id === props.entryId) : undefined;
   const ref = entry?.foodRef ?? props.foodRef;
   const food = foods.value.get(ref);
@@ -82,12 +94,12 @@ export default function FoodDetail(props: {
   const [splitAsk, setSplitAsk] = useState(false);
   const [qtyText, setQtyText] = useState(numText(init.qty));
   const [adding, setAdding] = useState(false);
-  const [meal, setMeal] = useState<Meal>(entry?.meal ?? props.meal ?? 'breakfast');
+  const [meal, setMeal] = useState<Meal>(entry?.meal ?? props.meal ?? mealAt(new Date()));
   const [day, setDay] = useState(entry?.date ?? currentDate.value);
   // Synchronous guard: a double tap on a slow phone must not log the food twice.
   const busy = useRef(false);
 
-  if (!food) return <Sheet title="">{null}</Sheet>;
+  if (!food) return null; // FoodDetail waits for it
   const qty = parseNum(qtyText);
   const g = toGrams(unit, qty, servings);
   const valid = g > 0 && g < 100000;
@@ -219,8 +231,8 @@ export default function FoodDetail(props: {
             }}
           />
         )}
-        {/* A new entry's meal is chosen in the search and said in the title (M78); here an entry is moved. */}
-        {entry && (
+        {/* Chosen in the search, the meal is said in the title (M78); asked for here without one (a suggestion), or to move an entry. */}
+        {(entry || (!props.meal && !props.ingredient)) && (
           <div class="row">
             <label>
               {t('meal')}
@@ -232,15 +244,17 @@ export default function FoodDetail(props: {
                 ))}
               </select>
             </label>
-            <label>
-              {t('date')}
-              <input
-                type="date"
-                value={day}
-                required
-                onChange={(e) => setDay((e.currentTarget as HTMLInputElement).value || day)}
-              />
-            </label>
+            {entry && (
+              <label>
+                {t('date')}
+                <input
+                  type="date"
+                  value={day}
+                  required
+                  onChange={(e) => setDay((e.currentTarget as HTMLInputElement).value || day)}
+                />
+              </label>
+            )}
           </div>
         )}
         <p class="num preview">

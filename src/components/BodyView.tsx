@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { lastDays, movingAverage, series, type BodyEntry, type BodyMetric } from '../lib/body';
 import { isoDate } from '../lib/db';
 import { inputNum, locale, parseNum, t } from '../lib/i18n';
@@ -46,7 +46,7 @@ export default function BodyView() {
     <>
       <section class="card form" id="body-form">
         <h2 class="visually-hidden">{t('logBody')}</h2>
-        <BodyForm key={day} day={day} existing={existing} onDay={setDay} today={today} last={last?.value} more={open} onMore={() => setMore(true)} />
+        <BodyForm day={day} existing={existing} onDay={setDay} today={today} last={last?.value} more={open} onMore={() => setMore(true)} />
       </section>
 
       <div class="chips" role="group" aria-label={t('range')}>
@@ -96,18 +96,42 @@ interface FormProps {
   onMore: () => void;
 }
 
+/** A day's measurements as text for the fields. */
+const stored = (e?: BodyEntry): Record<BodyMetric, string> => ({
+  weightKg: e?.weightKg != null ? inputNum(e.weightKg) : '',
+  bodyFatPct: e?.bodyFatPct != null ? inputNum(e.bodyFatPct) : '',
+  waistCm: e?.waistCm != null ? inputNum(e.waistCm) : '',
+});
+
 function BodyForm({ day, existing, onDay, today, last, more, onMore }: FormProps) {
-  const [vals, setVals] = useState<Record<BodyMetric, string>>({
-    weightKg: existing?.weightKg != null ? inputNum(existing.weightKg) : '',
-    bodyFatPct: existing?.bodyFatPct != null ? inputNum(existing.bodyFatPct) : '',
-    waistCm: existing?.waistCm != null ? inputNum(existing.waistCm) : '',
-  });
+  const [vals, setVals] = useState(() => stored(existing));
   const [error, setError] = useState(false);
   const [saved, setSaved] = useState(false);
+  /** Typed and not saved: kept when another day is chosen after typing ("I forgot yesterday"). */
+  const typed = useRef(new Set<BodyMetric>());
+  const form = useRef<HTMLFormElement>(null);
+  const shown = useRef(day);
+  useLayoutEffect(() => {
+    if (shown.current === day) return;
+    shown.current = day;
+    const next = stored(existing);
+    for (const m of METRICS) {
+      if (next[m.key]) typed.current.delete(m.key); // the day has its own value
+      else if (typed.current.has(m.key)) next[m.key] = vals[m.key];
+    }
+    setVals(next);
+    setError(false);
+    setSaved(false);
+  }, [day]);
 
   const submit = async (e: Event) => {
     e.preventDefault();
     if (day > today) return setError(true);
+    // Nothing typed: the hint in the field is an earlier weight, not today's.
+    if (!existing && METRICS.every((m) => !vals[m.key].trim())) {
+      form.current?.querySelector<HTMLInputElement>('.weigh input')?.focus();
+      return setError(true);
+    }
     const entry: BodyEntry = { date: day, updatedAt: Date.now() };
     for (const m of METRICS) {
       const text = vals[m.key].trim();
@@ -118,6 +142,7 @@ function BodyForm({ day, existing, onDay, today, last, more, onMore }: FormProps
     }
     setError(false);
     await saveBody(entry);
+    typed.current.clear();
     setSaved(true);
   };
 
@@ -125,16 +150,13 @@ function BodyForm({ day, existing, onDay, today, last, more, onMore }: FormProps
   const remove = async () => {
     if (!existing) return;
     await saveBody({ date: day, updatedAt: Date.now() });
-    setVals({ weightKg: '', bodyFatPct: '', waistCm: '' });
+    setVals(stored());
+    typed.current.clear();
     setSaved(false);
     showToast(t('bodyDeleted').replace('{date}', new Date(day + 'T12:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })),
       async () => {
         await saveBody({ ...existing, updatedAt: Date.now() });
-        setVals({
-          weightKg: existing.weightKg != null ? inputNum(existing.weightKg) : '',
-          bodyFatPct: existing.bodyFatPct != null ? inputNum(existing.bodyFatPct) : '',
-          waistCm: existing.waistCm != null ? inputNum(existing.waistCm) : '',
-        });
+        setVals(stored(existing));
       },
     );
   };
@@ -149,6 +171,7 @@ function BodyForm({ day, existing, onDay, today, last, more, onMore }: FormProps
         placeholder={hint != null ? inputNum(hint) : undefined}
         onInput={(e) => {
           setSaved(false);
+          typed.current.add(m.key);
           setVals({ ...vals, [m.key]: (e.currentTarget as HTMLInputElement).value });
         }}
       />
@@ -156,7 +179,7 @@ function BodyForm({ day, existing, onDay, today, last, more, onMore }: FormProps
   );
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form ref={form} onSubmit={submit} noValidate>
       {more && (
         <>
           <label>

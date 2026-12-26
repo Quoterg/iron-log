@@ -110,3 +110,26 @@ test('today\'s weight takes one field and one button (M76); the last one is the 
   await page.getByRole('button', { name: 'Spara', exact: true }).click();
   await expect(page.locator('figure.chart circle.point')).toHaveCount(3);
 });
+
+test('an empty weight is not saved, and a typed one follows to another day (M78 review)', async ({ page }) => {
+  await page.goto('./');
+  await bodyTab(page);
+  await logWeight(page, daysAgo(2), '81,4');
+  await page.getByLabel('Datum').fill(daysAgo(0));
+  const kg = page.getByLabel('Vikt (kg)', { exact: true });
+  await expect(kg).toHaveValue(''); // saved: it doesn't follow
+  await expect(kg).toHaveAttribute('placeholder', '81,4');
+  await page.getByRole('button', { name: 'Spara', exact: true }).click();
+  await expect(page.getByText(/Kontrollera datum/)).toBeVisible();
+  await expect(page.getByText('Sparat', { exact: false })).toHaveCount(0);
+  await expect(kg).toBeFocused();
+
+  // Typed first, then the day it was for.
+  await kg.fill('80,9');
+  await page.getByRole('button', { name: 'Annat datum, fett eller midja' }).or(page.getByLabel('Datum')).first().click();
+  await page.getByLabel('Datum').fill(daysAgo(1));
+  await expect(kg).toHaveValue('80,9');
+  // A day with its own value shows that.
+  await page.getByLabel('Datum').fill(daysAgo(2));
+  await expect(kg).toHaveValue('81,4');
+});
