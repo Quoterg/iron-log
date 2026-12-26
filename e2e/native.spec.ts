@@ -114,6 +114,7 @@ test('a tab never opens at another page\'s place (review #118)', async ({ page }
   // Back from a page: the list as it was left.
   await tab(page, 'Inställningar').click();
   await expect(page.locator('.settings-menu')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(150); // the list as it was left, a frame later
   await page.evaluate(() => scrollTo(0, 120));
   await tapLast();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
