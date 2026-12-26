@@ -85,6 +85,36 @@ test('"+" in the tab bar (M75): from any tab, to the meal of the hour, with what
   await expect(meal(page, 0).locator('.entry')).toContainText(/Havregryn.*60 g/);
 });
 
+test('a row opens at the amount it shows (M75): the meal\'s own, not the usual over all meals', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-16T07:40:00'));
+  await page.goto('./');
+  const day = (n: number) => `2026-12-${String(16 - n).padStart(2, '0')}`;
+  // Oats: 60 g at breakfast, but mostly (and last) 200 g at dinner.
+  const entries = [1, 2, 3, 4, 5].flatMap((n) => [
+    ...(n <= 2 ? [{ id: `b${n}`, date: day(n), meal: 'breakfast', foodRef: 'slv:702', grams: 60, createdAt: 100 - n * 10 }] : []),
+    { id: `d${n}`, date: day(n), meal: 'dinner', foodRef: 'slv:702', grams: 200, createdAt: 105 - n * 10 },
+  ]);
+  await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
+  await page.locator('.settings-menu .entry', { hasText: 'Utseende, data & om' }).click();
+  page.on('dialog', (d) => d.accept());
+  const reloaded = page.waitForEvent('load', { timeout: 15_000 });
+  await page.getByLabel('Importera säkerhetskopia').setInputFiles({
+    name: 'h.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'iron-log-backup', version: 1, entries })),
+  });
+  await reloaded;
+  await meal(page, 0).getByRole('button', { name: /Lägg till/ }).click();
+  const often = page.locator('h3:has-text("Ofta till") + .results .result');
+  // By name the usual amount over all meals is 200 g: the two differ, so the row's must be handed on.
+  await page.getByPlaceholder(/Sök livsmedel/).fill('havregryn fullkorn');
+  await expect(page.locator('.result', { hasText: /^Havregryn fullkorn/ }).first()).toContainText('200 g');
+  await page.getByPlaceholder(/Sök livsmedel/).fill('');
+  await expect(often.first()).toContainText(/Havregryn.*60 g/);
+  await often.first().click();
+  await expect(page.getByLabel('Mängd', { exact: true })).toHaveValue('60');
+  await page.getByRole('button', { name: 'Lägg till', exact: true }).click();
+  await expect(meal(page, 0).locator('.entry')).toContainText(/Havregryn.*60 g/);
+});
+
 test('someone new gets everyday foods to start from; offal comes after ordinary cuts (M75)', async ({ page }) => {
   await page.goto('./');
   await meal(page, 0).getByRole('button', { name: /Lägg till/ }).click();

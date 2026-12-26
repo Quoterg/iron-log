@@ -11,6 +11,15 @@ const EN_NOT = /\bbeans?\b|orange|of palm|artichoke|custard-apple/i;
  * judged on their Swedish name (their English one is a loose translation), others on any name.
  */
 export function unusual(food: Food): boolean {
+  let u = known.get(food);
+  if (u === undefined) known.set(food, (u = judge(food)));
+  return u;
+}
+
+/** Asked for every food each time the index's ranking is updated; a food's names don't change. */
+const known = new WeakMap<Food, boolean>();
+
+function judge(food: Food): boolean {
   if (SV_ODD.test(food.sv)) return true;
   if (food.ref.startsWith('slv:')) return false;
   const name = `${food.sv} ${food.en ?? ''}`; // USDA foods have their English name in `sv`

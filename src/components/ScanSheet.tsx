@@ -11,7 +11,7 @@ type Camera = 'starting' | 'scanning' | 'noCamera';
 type Lookup = 'idle' | 'looking' | 'notFound' | 'noData' | 'network' | 'invalid';
 
 /** Scan (or type) a barcode → look it up → continue to the food screen. */
-export function ScanSheet({ meal }: { meal: Meal }) {
+export function ScanSheet({ meal, stay }: { meal: Meal; stay?: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   // Separate states: the camera starts asynchronously and must never overwrite a lookup result.
   const [camera, setCamera] = useState<Camera>('starting');
@@ -30,7 +30,7 @@ export function ScanSheet({ meal }: { meal: Meal }) {
     setStatus('looking');
     try {
       const food = await lookupBarcode(c);
-      replaceTop({ kind: 'food', ref: food.ref, meal });
+      replaceTop({ kind: 'food', ref: food.ref, meal, stay });
     } catch (err) {
       setStatus(err instanceof OffError ? err.kind : 'network');
     } finally {

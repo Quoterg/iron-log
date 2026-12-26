@@ -48,7 +48,10 @@ test('swapping the food of an entry keeps the grams and drops the measure', asyn
   await meal(page, 0).locator('.entry').click();
   await page.getByRole('button', { name: 'Byt livsmedel' }).click();
   await page.getByPlaceholder(/Sök livsmedel/).fill('banan');
-  await page.locator('.result', { hasText: /^Banan\d/ }).first().click();
+  // The row says what will be saved: the entry's 110 g, not the banana's usual "1 st".
+  const banana = page.locator('.result', { hasText: /^Banan\d/ }).first();
+  await expect(banana).toContainText('110 g');
+  await banana.click();
   await page.getByRole('button', { name: /Tillbaka/ }).click();
   await expect(meal(page, 0).locator('.entry')).toContainText(/Banan.*110 g/);
 });

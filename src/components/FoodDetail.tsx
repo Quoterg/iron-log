@@ -57,6 +57,8 @@ export default function FoodDetail(props: {
   ingredientIndex?: number;
   /** Adding several foods (M75): back to the search afterwards, not to the diary. */
   stay?: boolean;
+  /** The amount shown on the row that was tapped: it opens at that one, not another (M75). */
+  amount?: { grams: number; unit?: string; qty?: number };
   /** With `ingredient`: the amount is for a saved meal's item (M54), not a recipe's. */
   forTemplate?: boolean;
 }) {
@@ -67,13 +69,13 @@ export default function FoodDetail(props: {
   const used = usage.value.get(ref);
   const servings = food ? servingsFor(food, userServings.value.get(ref)) : [];
   // Start from the entry being edited, else the amount and measure used last time.
-  const editing =
-    props.ingredientIndex != null ? (props.forTemplate ? templateDraft.value : recipeDraft.value?.ingredients)?.[props.ingredientIndex] : undefined;
+  const given =
+    props.ingredientIndex != null ? (props.forTemplate ? templateDraft.value : recipeDraft.value?.ingredients)?.[props.ingredientIndex] : props.amount;
   const [init] = useState(() =>
-    editing
-      ? editing.unit && editing.qty
-        ? { unit: editing.unit, qty: editing.qty }
-        : { unit: 'g', qty: editing.grams }
+    given
+      ? given.unit && given.qty
+        ? { unit: given.unit, qty: given.qty }
+        : { unit: 'g', qty: given.grams }
       : initialAmount(servings, entry, used),
   );
   const [unit, setUnit] = useState(init.unit);

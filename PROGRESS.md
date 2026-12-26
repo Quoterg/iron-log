@@ -29,6 +29,12 @@ than a local build — keep ≥ 0.5 KB margin. Strings of new screens go in lazy
 db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (owner, 2026-10-11).
 **Phase 9 Simpler to use (M42–M46)** done 2026-11-05 (PRs #80–#84); consider a version PR (1.8.0) once merged. Only Swedish and English since M41c.
 
+## 2026-12-26 — M75 review fixes (after its merge)
+
+- A food opens at the amount its row showed (`amount` on the food screen); "Byt livsmedel" rows show the
+  entry's grams; the search's lists appear together; scanning returns to the search while adding several.
+- Tests: multi.spec (the meal's amount differs from the overall one), servings.spec (swap).
+
 ## 2026-12-26 — M75 Log in two taps (interactive session)
 
 - Tab bar: Dagbok · Näring · **+** · Kropp · settings icon (accessible names unchanged). FoodSearch
