@@ -165,6 +165,10 @@ test('a recipe from a logged meal, and from a pasted ingredient list (M56)', asy
   await expect(lines.nth(2)).toContainText('hittades inte');
   await expect(lines.nth(3)).toContainText('1 banan → 1 st');
   await lines.nth(3).getByRole('checkbox').uncheck();
+  // Correcting another line keeps what was unticked, and looks up only that line.
+  await page.getByLabel('En ingrediens per rad').fill('Gryta:\n400 g kycklingfilé\n3 dl kokosmjölk\n½ xyzzyplugh\n1 banan');
+  await expect(lines.nth(1)).toContainText('3 dl kokosmjölk');
+  await expect(lines.nth(3).getByRole('checkbox')).not.toBeChecked();
   await page.getByRole('button', { name: 'Lägg till 2 i receptet' }).click();
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(1)).toContainText(/^Kyckling.*400 g/);

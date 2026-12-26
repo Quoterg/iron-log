@@ -13,6 +13,12 @@ interface Found {
   amount?: PastedAmount;
 }
 
+async function find(line: PastedLine): Promise<Found> {
+  const hits = await Promise.all(line.queries.map((q) => searchFoods(q, lang.value, 'recipe:')));
+  const food = foodFor(line, [...new Map(hits.flat().map((f) => [f.ref, f])).values()]);
+  return food ? { line, food, amount: amountFor(line, servingsFor(food, userServings.value.get(food.ref))) } : { line };
+}
+
 /**
  * Paste a recipe's ingredient list (M56): each line is matched to a food as you type or paste, shown
  * with the amount it becomes, and only the ticked ones are added. All on the device.
@@ -20,7 +26,10 @@ interface Found {
 export function PasteIngredients({ onAdd }: { onAdd: (list: Ingredient[]) => void }) {
   const [text, setText] = useState('');
   const [found, setFound] = useState<Found[]>([]);
-  const [off, setOff] = useState<Set<number>>(new Set());
+  // By the line's text, so correcting one line keeps what was unticked on the others.
+  const [off, setOff] = useState<Set<string>>(new Set());
+  /** What each line became: an edit searches only the changed line. */
+  const known = useRef(new Map<string, Promise<Found>>());
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => box.current?.focus(), []);
 
@@ -28,15 +37,17 @@ export function PasteIngredients({ onAdd }: { onAdd: (list: Ingredient[]) => voi
     let live = true;
     const h = setTimeout(async () => {
       const list = await Promise.all(
-        parseIngredientLines(text).slice(0, 50).map(async (line): Promise<Found> => {
-          const hits = await Promise.all(line.queries.map((q) => searchFoods(q, lang.value, 'recipe:')));
-          const food = foodFor(line, [...new Map(hits.flat().map((f) => [f.ref, f])).values()]);
-          return food ? { line, food, amount: amountFor(line, servingsFor(food, userServings.value.get(food.ref))) } : { line };
+        parseIngredientLines(text).slice(0, 50).map((line) => {
+          let f = known.current.get(line.text);
+          if (!f) {
+            known.current.set(line.text, (f = find(line)));
+            f.catch(() => known.current.delete(line.text)); // tried again at the next edit
+          }
+          return f;
         }),
       ).catch(() => null);
       if (!live || !list) return;
       setFound(list);
-      setOff(new Set());
     }, 250);
     return () => {
       live = false;
@@ -44,7 +55,7 @@ export function PasteIngredients({ onAdd }: { onAdd: (list: Ingredient[]) => voi
     };
   }, [text]);
 
-  const chosen = found.filter((f, i) => f.food && !off.has(i));
+  const chosen = found.filter((f) => f.food && !off.has(f.line.text));
   return (
     <div class="paste">
       <label>
@@ -58,10 +69,10 @@ export function PasteIngredients({ onAdd }: { onAdd: (list: Ingredient[]) => voi
               <label class="shop-item">
                 <input
                   type="checkbox"
-                  checked={!off.has(i)}
+                  checked={!off.has(f.line.text)}
                   onChange={() => {
                     const next = new Set(off);
-                    if (!next.delete(i)) next.add(i);
+                    if (!next.delete(f.line.text)) next.add(f.line.text);
                     setOff(next);
                   }}
                 />
