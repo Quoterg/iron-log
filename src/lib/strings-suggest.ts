@@ -11,7 +11,7 @@ export const SV_SUGGEST = {
   suggestLoading: 'Letar efter förslag…',
   suggestNone: 'Inga tydliga förslag just nu.',
   gapLine: '{name}: i snitt {amount} av {target} {unit} per dag',
-  gapPortion: '{grams} g ger {pct} % av det som saknas',
+  gapPortion: '{amount} ger {pct} % av det som saknas',
   gapYouEat: 'du äter redan',
   suggestHide: 'Föreslå inte {name} igen',
   suggestUnhide: 'Visa dolda förslag igen ({n})',

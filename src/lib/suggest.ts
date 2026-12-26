@@ -9,6 +9,9 @@ import type { Target } from './targets';
 export interface GapFood {
   ref: string;
   portionG: number;
+  /** The portion as a measure ("2 st"), when it is one. */
+  unit?: string;
+  qty?: number;
   /** Share of the gap one portion covers (0–1, capped at 1). */
   covers: number;
   /** The user already eats it. */
@@ -18,49 +21,82 @@ export interface GapFood {
 export interface Candidate {
   food: Food;
   portionG: number;
+  unit?: string;
+  qty?: number;
   own: boolean;
 }
 
-/** Nutrient per kcal: how efficiently a food fills a gap (a few kcal minimum, so water-light foods don't win by default). */
-export function density(food: Food, i: number): number {
+/**
+ * How well a portion fills a gap (M74): what it gives, tempered by its energy. Per kcal alone, 50 g of
+ * spinach (1 mg iron) beat a plate of beans. The same score as in scripts/build-top.mjs.
+ */
+export function worth(food: Food, i: number, portionG: number): number {
   const v = food.per100g[i] ?? 0;
   const kcal = food.per100g[NUTRIENT_INDEX.kcal] ?? 0;
-  return v / Math.max(kcal, 20);
+  return (v * portionG) / ((kcal * portionG) / 100 + 100);
 }
 
 /**
  * Up to `limit` foods for a gap of `gap` (amount per day) in nutrient `key`: the user's own foods
- * first, then others; each ranked by nutrient per kcal; only foods whose usual portion covers at
- * least 10 % of the gap.
+ * first, then others; each ranked by `worth`; only foods whose usual portion covers at
+ * least 10 % of the gap. Foods in `used` (suggested for a larger gap already) are left out.
  */
-export function gapFoods(key: string, gap: number, candidates: Candidate[], limit = 3, opts: { pregnant?: boolean } = {}): GapFood[] {
+export function gapFoods(key: string, gap: number, candidates: Candidate[], limit = 3, opts: Care & { used?: Set<string> } = {}): GapFood[] {
   const i = NUTRIENT_INDEX[key];
   if (!(gap > 0) || i == null) return [];
   const seen = new Set<string>();
   const scored = candidates
-    .filter((c) => !seen.has(c.food.ref) && seen.add(c.food.ref) && suitable(c.food, opts))
-    .map((c) => ({ c, d: density(c.food, i), amount: ((c.food.per100g[i] ?? 0) * c.portionG) / 100 }))
+    .filter((c) => !opts.used?.has(c.food.ref) && !seen.has(c.food.ref) && seen.add(c.food.ref) && suitable(c.food, opts))
+    .map((c) => ({ c, d: worth(c.food, i, c.portionG), amount: ((c.food.per100g[i] ?? 0) * c.portionG) / 100 }))
     .filter((x) => x.amount >= gap * 0.1);
-  // The user's own foods first — but only those at least half as nutrient-dense as the best one, so a
-  // food they eat that barely helps doesn't push a much better one out.
+  // The user's own foods first — but only those that help: at least half as good as the best
+  // one, or a quarter as good and a third of the gap in their usual portion (M74). A pizza's bit of vitamin A
+  // pushes nothing out.
   const best = Math.max(0, ...scored.map((x) => x.d));
-  const first = (x: (typeof scored)[number]) => x.c.own && x.d >= best * 0.5;
+  const first = (x: (typeof scored)[number]) => x.c.own && (x.d >= best * 0.5 || (x.d >= best * 0.25 && x.amount >= gap / 3));
   // Few eat liver pâté or blood pudding for their vitamins: such foods come after the rest (M43),
   // unless the user already eats them.
   const odd = (x: (typeof scored)[number]) => !x.c.own && unusual(x.c.food);
   scored.sort((a, b) => Number(first(b)) - Number(first(a)) || Number(odd(a)) - Number(odd(b)) || b.d - a.d);
-  return scored.slice(0, limit).map(({ c, amount }) => ({ ref: c.food.ref, portionG: c.portionG, covers: Math.min(1, amount / gap), own: c.own }));
+  return scored.slice(0, limit).map(({ c, amount }) => ({ ref: c.food.ref, portionG: c.portionG, ...(c.unit && c.qty ? { unit: c.unit, qty: c.qty } : {}), covers: Math.min(1, amount / gap), own: c.own }));
 }
 
 export { unusual };
 
+/** Life situations with their own advice on food. */
+export interface Care {
+  pregnant?: boolean;
+  lactating?: boolean;
+}
+
 /**
- * Never suggested: drinks with alcohol, and during pregnancy liver products (Livsmedelsverket's
- * advice: too much vitamin A) — matched on both names, so USDA foods ("… liver …") are caught too.
+ * Never suggested: drinks with alcohol; and by Livsmedelsverket's advice (read 2026-12-26), matched on
+ * both names so USDA foods are caught too, also when it is a food the user eats:
+ * - pregnant: liver (vitamin A), and smoked or cured fish and mould cheese (listeria);
+ * - pregnant or breastfeeding: fish that may be high in dioxin, PCB or mercury (at most 2–3 times a
+ *   year). Herring from other waters, farmed trout and small halibut
+ *   are fine, but the names rarely say which.
+ * Erring on the side of leaving out: nothing is lost by suggesting something else.
  */
-export function suitable(food: Food, { pregnant = false }: { pregnant?: boolean } = {}): boolean {
+const LIVER = /lever|(^|[^o])liver/i; // not "oliver"
+const CURED = /(rökt|gravad|rimmad) (lax|makrill|sill|fisk)|smoked (salmon|fish)|(lax|makrill|sill|sik|röding|öring|fisk|ål|salmon|mackerel|fish|trout).*(rökt|gravad|rimmad|smoked|cured)|kaviar|caviar|brie|gorgonzola|camembert|mögelost|kittost|chèvre|taleggio/i;
+const POLLUTED = new RegExp(
+  [
+    'strömming|herring|vildlax|(lax|salmon).*(vild|wild)',
+    // Whole words, so "Havsabborre" and "m. lag" are not caught; \b doesn't know å, ä, ö
+    // (and lookbehind doesn't exist in Safari before 16.4).
+    '(^|[^a-zåäö])(sill|sik|röding|öring|ål|gädda|gös|abborre|lake|hälleflundra|havskatt|marulk|svärdfisk|haj|rocka)(?![a-zåäö])',
+    '(^|[^a-z])(eel|pike|pikeperch|zander|perch|burbot|halibut|trout|monkfish|wolffish|swordfish|shark)(?![a-z])',
+    'tonfisk(?!.*konserv)|tuna(?!.*canned)',
+  ].join('|'),
+  'i',
+);
+
+export function suitable(food: Food, { pregnant = false, lactating = false }: Care = {}): boolean {
   if ((food.per100g[NUTRIENT_INDEX.alcohol] ?? 0) > 0.5) return false;
-  return !(pregnant && /lever|liver/i.test(`${food.sv} ${food.en ?? ''}`));
+  const name = `${food.sv} ${food.en ?? ''}`;
+  if (pregnant && (LIVER.test(name) || CURED.test(name))) return false;
+  return !((pregnant || lactating) && POLLUTED.test(name));
 }
 
 /**

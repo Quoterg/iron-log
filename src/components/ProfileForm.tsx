@@ -333,7 +333,12 @@ export function EnergyTarget() {
         </p>
       )}
       {mode === 'profile' && goalKcal?.floored && <p class="small warn">{te('adaptiveFloored').replace('{kcal}', fmt(goalKcal.kcal))}</p>}
-      {mode === 'profile' && estimate && <p class="muted small">{p.bodyFatPct != null && p.weightKg ? t('formulaKatch') : t('formulaMifflin')}</p>}
+      {mode === 'profile' && estimate && (
+        <details class="muted small">
+          <summary>{t(p.bodyFatPct != null && p.weightKg ? 'formulaFrom' : 'formulaFromProfile')}</summary>
+          <p>{t(p.bodyFatPct != null && p.weightKg ? 'formulaKatch' : 'formulaMifflin')}</p>
+        </details>
+      )}
       <label class="check">
         <input
           type="checkbox"

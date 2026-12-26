@@ -1,0 +1,106 @@
+# Ordinary groceries for suggestions ("Vad du kan äta") and the "Per 100 kcal" list (M74), as they are
+# eaten, with a portion people take: "exact Livsmedelsverket name | grams", or "| 2 st" with one of the
+# food's own measures (data/units.json). "#" starts a comment. scripts/build-top.mjs stops on a name
+# or a measure that no longer exists. Not here: raw meat, flour, spices, offal, sweets, and
+# Baltic herring (strömming): Livsmedelsverket's limit for children, young people and those who are or
+# may become pregnant, or breastfeed, covers many users the app can't know about.
+
+# Vegetables and potatoes
+Morot | 1 st
+Tomat | 1 st
+Paprika röd | 1 st
+Avokado | 1 st
+Potatis kokt m. salt | 3 st
+Sötpotatis ugnsstekt m. olja salt | 150
+Broccoli kokt m. salt frysvara | 100
+Blomkål kokt m. salt | 100
+Brysselkål kokt | 100
+Vitkål | 100
+Rödkål | 75
+Grönkål | 50
+Spenat färsk | 75
+Gröna ärtor kokta m. salt frysvara | 100
+Gröna bönor frysvara | 100
+Champinjon stekt m. salt | 75
+Rödbeta kokt u. salt | 100
+Sparris grön kokt m. salt | 100
+Purjolök kokt m. salt | 75
+
+# Fruit and berries
+Apelsin | 1 st
+Banan | 1 st
+Äpple m. skal | 1 st
+Päron | 1 st
+Kiwi grön | 2 st
+Småcitrus clementin mandarin tangerin satsumas | 130
+Grapefrukt | 150
+Mango | 150
+Jordgubbar | 2 dl
+Hallon | 1 dl
+Blåbär | 1 dl
+Katrinplommon torkade | 40
+Aprikos torkad | 40
+
+# Beans and lentils
+Röda linser torkade kokta m. salt | 150
+Kikärtor konserv. u. lag | 2 dl
+Kidneybönor röda bönor konserv. u. lag | 125
+Svarta bönor konserv. u. lag | 125
+Vita bönor torkade kokta m. salt | 125
+Vita bönor m. tomatsås konserv. | 200
+Hummus kikärtsröra | 50
+Tofu fast | 100
+
+# Bread, grains and cereals
+Havregryn fullkorn | 2 dl
+Havregrynsgröt fullkorn | 1 portion
+Frukostflingor müsli flingblandning fullkorn m. frukt nötter | 1 portion
+Frukostflingor müsli fullkorn m. frukt | 1 portion
+Hårt bröd fullkorn råg fibrer ca 14% typ rutknäcke | 2 st
+Bröd fullkorn råg fibrer ca 7% | 2 skiva
+Bröd fullkorn råg osötat fibrer ca 5% | 2 skiva
+Ris råris kokt m. salt | 1 portion
+Pasta kokt m. salt fullkorn>50% | 1 portion
+Bulgur kokt u. salt fullkorn | 150
+Matvete kokt m. salt | 150
+
+# Dairy, eggs and plant drinks
+Mellanmjölk fett 1,5% berikad | 1 glas
+Lättmjölk fett 0,5% berikad | 1 glas
+Filmjölk fett 3% berikad | 2 dl
+Yoghurt naturell lätt fett 0,5% berikad | 2 dl
+Kvarg naturell fett 0,2% | 2 dl
+Färskost cottage cheese naturell fett 4% | 100
+Ost hårdost fett 17% | 3 skiva
+Ost hårdost fett 28% | 3 skiva
+Havredryck fett 1,5% berikad | 1 glas
+Sojadryck osötad berikad | 1 glas
+Ägg kokt | 2 st
+
+# Fish and seafood
+Lax stekt m. salt | 125
+Lax kallrökt | 50
+Makrill filé i tomatsås konserv. | 60
+Makrill filé varmrökt | 75
+Sill inlagd u. lag | 60
+Torsk filé kokt m. salt | 125
+Tonfisk i vatten konserv. avrunnen | 75
+Räka kokt | 75
+
+# Meat and poultry
+Kyckling bröstfilé färsk stekt u. skinn | 1 st
+Nöt färs fett 10% stekt m. salt | 100
+Nöt rostbiff tillagad ugnsrostad u. salt | 75
+Gris fläskfilé tillagad | 125
+Kalkon kokt | 100
+
+# Nuts, seeds and fats
+Cashewnötter rostade u. salt | 30
+Hasselnötter | 30
+Valnötter | 30
+Jordnötter rostade | 30
+Jordnötssmör | 1 msk
+Pumpafrö | 20
+Solrosfrö | 20
+Rapsolja | 1 msk
+Bordsmargarin fett 60% berikad typ Flora original | 2 smörgås

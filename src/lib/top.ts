@@ -4,8 +4,8 @@ import TOP from './top.json';
 
 /** [ref, Swedish name, English name, value per 100 g] */
 export type TopRow = [ref: string, sv: string, en: string | null, value: number];
-/** [ref, Swedish name, English name, value per 100 g, kcal per 100 g, household portion in g] */
-export type EverydayRow = [ref: string, sv: string, en: string | null, value: number, kcal: number, portionG: number];
+/** [ref, Swedish name, English name, value per 100 g, kcal per 100 g, portion in g, and as a measure (2 st)] */
+export type EverydayRow = [ref: string, sv: string, en: string | null, value: number, kcal: number, portionG: number, unit?: string, qty?: number];
 interface RowsFile<R> {
   sources: Record<string, Record<string, R[]>>;
 }

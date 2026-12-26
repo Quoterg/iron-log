@@ -772,11 +772,14 @@ mjölk").
    added until confirmed) instead of 30 lines; cooked/raw forms of one food merged where the data
    links them or the name is unambiguous ("Ägg kokt" + "Ägg rått" → Ägg); quantities in buyable terms
    where a package size is known; a custom food without a price says so. No recipe-to-shopping planner.
-8. [ ] **M74 Suggestions in everyday foods** (the opt-in gap/swap suggestions): they proposed raw
-   database items ("Vetemjöl fullkorn grahamsmjöl 60 g", "Äggula rå eko. 18 g") and skipped the
-   biggest gap (calcium at 50 %). Prefer foods the user logs, then common groceries, with household
-   portions; the largest gaps first; neutral, opt-in. "Mifflin–St Jeor, som tdeecalculator.net" →
-   a plain sentence, details on tap.
+8. [x] **M74 Suggestions in everyday foods** — for Livsmedelsverket's foods the candidates are a list of
+   ordinary groceries as they are eaten, with a portion people take (`data/groceries.txt`; the build
+   stops on a name that is gone). Before: every food with a household measure, so egg yolk, flour and
+   liver pâté won, and fish, beans, nuts and most vegetables, which have none, could never appear.
+   Ranked by what a portion gives, tempered by its energy, instead of per kcal; the user's own foods
+   first when they help. The three largest gaps with two foods each, no food twice; "2 st", "1 glas"
+   instead of grams, and the food opens at that amount. The energy estimate is explained in plain
+   words, with the formula's name on tap.
 
 ## Phase 14 — The daily loop (owner, 2026-12-26: "make it as good as you can") (M75–M78)
 

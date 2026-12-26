@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
 import { NUTRIENT_INDEX, NUTRIENTS, type Food } from './nutrients';
-import { gapFoods, swapFor, swapTargets, SWAPS, unusual } from './suggest';
+import { gapFoods, suitable, swapFor, swapTargets, SWAPS, unusual, worth } from './suggest';
 import type { Target } from './targets';
 
 function food(ref: string, sv: string, values: Record<string, number>): Food {
@@ -19,14 +20,14 @@ describe('gap fixer', () => {
   const thyme = food('slv:3', 'Timjan torkad', { kcal: 276, iron: 124 });
   const oats = food('slv:4', 'Havregryn', { kcal: 375, iron: 4 });
 
-  it("ranks the user's own foods first (if at least half as dense as the best), then by nutrient per kcal", () => {
+  it("ranks the user's own foods first (if they help enough), then by what a portion gives", () => {
     const chickpeas = food('slv:5', 'Kikärtor kokta', { kcal: 120, iron: 2.9 });
     const out = gapFoods('iron', 6, [
       { food: lentils, portionG: 150, own: false },
       { food: chickpeas, portionG: 150, own: true },
       { food: oats, portionG: 40, own: true },
     ]);
-    // Chickpeas (own, 0.024 mg/kcal vs. best 0.029) first; oats (own, 0.011) ranks by density only.
+    // Chickpeas (own, nearly as good as the lentils) first; oats (own, a quarter of the gap) rank by what they give.
     expect(out.map((f) => f.ref)).toEqual(['slv:5', 'slv:1', 'slv:4']);
     expect(out[0]).toMatchObject({ own: true, portionG: 150 });
     expect(out[2].covers).toBeCloseTo(1.6 / 6);
@@ -79,6 +80,66 @@ describe('gap fixer', () => {
       named('usda:10', "Custard-apple, (bullock's-heart), raw", "Custard-apple, (bullock's-heart), raw"),
     ])
       expect(unusual(f), f.sv).toBe(false);
+  });
+
+  it('a food for one gap is not repeated for the next; the portion is said as its measure (M74)', () => {
+    const list = [{ food: spinach, portionG: 100, own: false }, { food: lentils, portionG: 85, unit: 'dl', qty: 1, own: false }];
+    const first = gapFoods('iron', 6, list, 1);
+    expect(first).toMatchObject([{ ref: 'slv:2' }]);
+    expect(gapFoods('iron', 6, list, 2, { used: new Set(['slv:2']) })).toMatchObject([{ ref: 'slv:1', unit: 'dl', qty: 1 }]);
+  });
+
+  it('a dish they eat with a little of it for a lot of energy does not come first (M74)', () => {
+    const pizza = food('slv:20', 'Pizza', { kcal: 267, vitA: 86 });
+    const carrot = food('slv:21', 'Morot', { kcal: 36, vitA: 862 });
+    const list = [{ food: pizza, portionG: 300, own: true }, { food: carrot, portionG: 70, own: false }];
+    expect(gapFoods('vitA', 495, list).map((f) => f.ref)).toEqual(['slv:21', 'slv:20']);
+  });
+
+  it('ordinary groceries for the usual shortfalls in the real data: nothing raw to cook with, no offal (M74)', () => {
+    const file = readdirSync('public/data').find((f) => f.startsWith('everyday.'))!;
+    const slv = (JSON.parse(readFileSync(`public/data/${file}`, 'utf8')) as { sources: Record<string, Record<string, [string, string, string | null, number, number, number][]>> }).sources.slv;
+    for (const [key, target] of [['vitA', 800], ['vitC', 95], ['vitD', 10], ['fibre', 25], ['calcium', 950], ['iron', 15], ['folate', 330], ['selenium', 75], ['iodine', 150], ['magnesium', 300], ['wholegrain', 90]] as const) {
+      const cands = slv[key].map(([ref, sv, , v, kcal, portionG]) => ({ food: food(ref, sv, { [key]: v, kcal }), portionG, own: false }));
+      const out = gapFoods(key, target / 2, cands, 2);
+      expect(out.length, key).toBe(2);
+      for (const c of cands) expect(c.food.sv, key).not.toMatch(/mjöl |Äggula|Äggvita|lever|blod| rå( |$)/i);
+      expect(out[0].covers, key).toBeGreaterThan(0.3); // worth suggesting
+    }
+  });
+
+  const rows = () => {
+    const file = readdirSync('public/data').find((f) => f.startsWith('everyday.'))!;
+    return (JSON.parse(readFileSync(`public/data/${file}`, 'utf8')) as { sources: Record<string, Record<string, [string, string, string | null, number, number, number][]>> }).sources.slv;
+  };
+
+  it('pregnant or breastfeeding: no fish with pollutants, and pregnant no liver, smoked or cured fish, also from their own foods (review #116)', () => {
+    const own = ['Strömming filé stekt m. salt', 'Sill inlagd u. lag', 'Lax vildfångad Sverige rå', 'Tonfisk stekt m. salt', 'Abborre rå', 'Abborre filé panerad stekt', 'Lake rå', 'Gös rå', 'Hälleflundra rå', 'Havskatt rå', 'Marulk rå', 'Öring Sverige rå', 'Fish, perch, mixed species, raw', 'Fish, burbot, raw', 'Fish, halibut, Greenland, raw'].map((n, i) => food(`slv:9${i}`, n, { kcal: 150, vitD: 8 }));
+    const cured = ['Lax kallrökt', 'Bagel m. rökt lax färskost sallad', 'Lax gravad', 'Makrill filé varmrökt', 'Leverpastej bredbar fett ca 24%', 'Dessertost brie'].map((n, i) => food(`slv:8${i}`, n, { kcal: 150, vitD: 8 }));
+    const fine = ['Lax stekt m. salt', 'Lax odlad Norge fjordlax rå', 'Tonfisk i vatten konserv. avrunnen', 'Torsk filé kokt m. salt', 'Makrill filé i tomatsås konserv.', 'Musik', 'Ägg kokt', 'Havsabborre rå', 'Sallad m. lag', 'Oliver svarta', 'Flaked oats'].map((n) => food('slv:70', n, {}));
+    for (const f of own) for (const who of [{ pregnant: true }, { lactating: true }]) expect(suitable(f, who), f.sv).toBe(false);
+    for (const f of cured) expect(suitable(f, { pregnant: true }), f.sv).toBe(false);
+    for (const f of [...own, ...cured]) expect(suitable(f), f.sv).toBe(true);
+    for (const f of fine) expect(suitable(f, { pregnant: true, lactating: true }), f.sv).toBe(true);
+    // The real data: nothing of the kind, for any nutrient; Baltic herring for nobody.
+    for (const [key, list] of Object.entries(rows())) {
+      expect(list.some((r) => /strömming/i.test(r[1])), key).toBe(false);
+      const cands = list.map(([ref, sv, , v, kcal, portionG]) => ({ food: food(ref, sv, { [key]: v, kcal }), portionG, own: false }));
+      for (const who of [{ pregnant: true }, { lactating: true }])
+        for (const g of gapFoods(key, 1e-6, cands, 99, who)) expect(cands.find((c) => c.food.ref === g.ref)!.food.sv, key).not.toMatch(who.pregnant ? /sill|rökt|gravad|lever/i : /sill|strömming/i);
+    }
+  });
+
+  it('the build ranks as `worth` does: the best foods for each nutrient are in the file (review #116)', () => {
+    const file = readdirSync('public/data').find((f) => f.startsWith('foods.'))!;
+    const all = (JSON.parse(readFileSync(`public/data/${file}`, 'utf8')) as { foods: [string, string, string | null, ...(number | null)[]][] }).foods;
+    const slv = rows();
+    const portion = new Map(Object.values(slv).flat().map((r) => [r[0], r[5]]));
+    for (const key of ['vitA', 'vitC', 'vitD', 'fibre', 'calcium', 'iron', 'folate', 'selenium', 'potassium']) {
+      const i = NUTRIENT_INDEX[key];
+      const best = all.filter((r) => portion.has(r[0])).map((r) => ({ ref: r[0], w: worth({ ref: r[0], sv: r[1], en: r[2], per100g: r.slice(3) as (number | null)[] }, i, portion.get(r[0])!) })).sort((a, b) => b.w - a.w).slice(0, 5);
+      for (const b of best) expect(slv[key].some((r) => r[0] === b.ref), `${key} ${b.ref}`).toBe(true);
+    }
   });
 
   it('skips foods whose usual portion covers under 10 % of the gap (spices), and caps coverage', () => {

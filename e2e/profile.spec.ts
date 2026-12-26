@@ -68,6 +68,9 @@ test('profile drives energy and NNR targets (age band, pregnancy)', async ({ pag
   await auto.check();
   // Sedentary by default (like tdeecalculator.net): Mifflin BMR 1324.25 × 1.2 = 1589.
   await expect(kcal).toHaveValue('1589');
+  // In plain words; the formula's name on tap (M74).
+  await expect(page.getByText(/Mifflin–St Jeor/)).toBeHidden();
+  await page.getByText('Räknat på din ålder, längd, vikt och aktivitet.').click();
   await expect(page.getByText(/Mifflin–St Jeor/)).toBeVisible();
 
   // Body fat % switches to Katch–McArdle: (370 + 21.6 × 60.4 × 0.75) × 1.2 = 1618.
@@ -78,7 +81,7 @@ test('profile drives energy and NNR targets (age band, pregnancy)', async ({ pag
   await page.getByLabel('Aktivitetsnivå').selectOption('1.55');
   await expect(link).toContainText('2 090 kcal');
   await link.click();
-  await expect(page.getByText(/Katch–McArdle \(fettfri massa\)/)).toBeVisible();
+  await expect(page.getByText('Räknat på din vikt, fettprocent och aktivitet.')).toBeVisible();
   await page.getByRole('button', { name: /^‹ / }).click();
   // Back from the energy page opened by its link: the profile page again.
   await setField(page, 'Fettprocent (valfritt)', '');
