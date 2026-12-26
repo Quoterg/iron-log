@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { t } from '../lib/i18n';
 import type { SettingsPageKind } from '../nav';
 import { AdaptiveEnergy } from './AdaptiveEnergy';
@@ -21,8 +22,8 @@ export default function SettingsPage({ page }: { page: SettingsPageKind }) {
   return (
     <>
       <header class="page-head">
-        <button class="btn small" onClick={back}>
-          ‹ {below?.kind === 'settings' ? t(TITLE[below.page]) : t('settings')}
+        <button class="btn icon quiet" aria-label={`${t('back')}: ${below?.kind === 'settings' ? t(TITLE[below.page]) : t('settings')}`} onClick={back}>
+          <Icon name="back" />
         </button>
         <h2>{t(TITLE[page])}</h2>
       </header>

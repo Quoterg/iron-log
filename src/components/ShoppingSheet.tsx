@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { Component } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { addDays, changeShopping, deletePrice, entriesBetween, isoDate, listPrices, listShopping, newId, putPrice, type Entry } from '../lib/db';
@@ -73,7 +74,7 @@ interface LineProps {
   onClearPrice: (foodRef: string) => void;
 }
 
-/** One line: tick, name, amount and cost; "⋯" opens the rest (amount, price, remove). */
+/** One line: tick, name, amount and cost; the dots open the rest (amount, price, remove). */
 function Line(props: LineProps) {
   const { item: i, name, units, cost } = props;
   const [editing, setEditing] = useState(false);
@@ -108,8 +109,8 @@ function Line(props: LineProps) {
             {props.share != null && cost && ` · ${fmt(props.share * 100)} %`}
           </span>
         </label>
-        <button type="button" class="btn small more" aria-label={tsh('shopEdit').replace('{name}', name)} aria-expanded={editing} onClick={() => setEditing(!editing)}>
-          ⋯
+        <button type="button" class="btn icon quiet" aria-label={tsh('shopEdit').replace('{name}', name)} aria-expanded={editing} onClick={() => setEditing(!editing)}>
+          <Icon name="more" size={20} />
         </button>
       </div>
       {props.offers && props.offers.length > 0 && (
@@ -594,7 +595,7 @@ export default function ShoppingSheet() {
                   <span class="entry-name">{m.name}</span>
                 </span>
                 <button type="button" class="btn small" aria-label={`${tsh('shopAdd')}: ${m.name}`} onClick={() => void add(m.items)}>
-                  +
+                  <Icon name="plus" size={22} />
                 </button>
               </li>
             ))}
@@ -608,7 +609,7 @@ export default function ShoppingSheet() {
                   <span class="entry-name">{r.name}</span>
                 </span>
                 <button type="button" class="btn small" aria-label={`${tsh('shopAdd')}: ${r.name}`} onClick={() => void add(r.ingredients.map((i) => ({ foodRef: i.foodRef, grams: i.grams })))}>
-                  +
+                  <Icon name="plus" size={22} />
                 </button>
               </li>
             ))}

@@ -101,13 +101,13 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   },
   'copy day': async (page) => {
     await SCREENS['edit entry'](page);
-    await dialog(page).getByRole('button', { name: /‹/ }).click();
+    await dialog(page).getByRole('button', { name: /^(Tillbaka|Back)/ }).click();
     await page.getByRole('button', { name: 'Kopiera hela dagen' }).click();
     await expect(dialog(page)).toBeVisible();
   },
   'save a meal': async (page) => {
     await SCREENS['edit entry'](page);
-    await dialog(page).getByRole('button', { name: /‹/ }).click();
+    await dialog(page).getByRole('button', { name: /^(Tillbaka|Back)/ }).click();
     await page.locator('.meal').first().getByRole('button', { name: /^Fler val för/ }).click();
     await page.locator('.meal').first().getByRole('button', { name: 'Spara som måltid' }).click();
     await expect(dialog(page).getByLabel('Namn', { exact: true })).not.toHaveValue('');

@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import type { ComponentChildren } from 'preact';
 import { fmt, type Lang, lang, LANGS, t } from '../lib/i18n';
 import { NUTRIENT_INDEX, value } from '../lib/nutrients';
@@ -78,9 +79,7 @@ export default function Settings() {
                   {title}
                   <span class="muted small summary">{summary}</span>
                 </span>
-                <span class="muted" aria-hidden="true">
-                  ›
-                </span>
+                <Icon name="right" size={20} />
               </button>
             </li>
           ))}
@@ -166,7 +165,7 @@ export function MyRecipes() {
                 aria-label={`${t('remove')} ${r.name}`}
                 onClick={() => void deleteRecipe(r.ref)}
               >
-                ×
+                <Icon name="close" size={18} />
               </button>
             </li>
           ))}

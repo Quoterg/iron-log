@@ -3,8 +3,8 @@ import { addDays, entriesBetween, isoDate, recentLoggedDates, type Entry } from 
 import { fmt, nutrientName, t } from '../lib/i18n';
 import { NUTRIENT_INDEX, NUTRIENTS } from '../lib/nutrients';
 import { averagePerDay, coverage, dailyTotals, gaps, knownNutrients, MIN_COVERAGE, streak, type Gap } from '../lib/report';
-import { open } from '../nav';
-import { date, dayTotals, view, ensureFoods, entries as dayEntries, foods, periodCache, recipes, settings, supplementRefs, targets } from '../state';
+import { goTab, open } from '../nav';
+import { date, dayTotals, ensureFoods, entries as dayEntries, foods, periodCache, recipes, settings, supplementRefs, targets } from '../state';
 import { ensurePriceBook, priceBook } from '../lib/cost';
 import { lazyView } from '../lazy';
 import { NutrientGroups } from './NutrientGroups';
@@ -97,7 +97,7 @@ export default function Nutrients() {
       {empty && (
         <section class="card">
           <p>{t(period === 1 ? 'nutrientsEmptyDay' : 'nutrientsEmptyPeriod')}</p>
-          <button class="btn" onClick={() => (view.value = 'diary')}>
+          <button class="btn" onClick={() => goTab('diary')}>
             {t('toDiary')}
           </button>
         </section>
@@ -155,7 +155,7 @@ export default function Nutrients() {
       {settings.value.profile.standard ? (
         <p class="muted small">
           {t('standardNote')}{' '}
-          <button class="link inline" onClick={() => ((view.value = 'settings'), open({ kind: 'settings', page: 'profile' }))}>
+          <button class="link inline" onClick={() => (goTab('settings'), open({ kind: 'settings', page: 'profile' }))}>
             {t('standardSet')}
           </button>
         </p>

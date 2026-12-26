@@ -20,7 +20,7 @@ test('export a backup, delete everything, import it back; export CSV', async ({ 
   await page.getByRole('button', { name: 'Spara' }).click();
 
   // Export JSON.
-  await page.getByRole('button', { name: /^‹ / }).click();
+  await page.getByRole('button', { name: /^(Tillbaka|Back)/ }).click();
   await page.locator('.settings-menu .entry', { hasText: 'Utseende, data & om' }).click();
   const [backup] = await Promise.all([
     page.waitForEvent('download'),
@@ -49,7 +49,7 @@ test('export a backup, delete everything, import it back; export CSV', async ({ 
   await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
   await page.locator('.settings-menu .entry', { hasText: 'Mina livsmedel, recept & måltider' }).click();
   await expect(page.getByText(/inga egna livsmedel/)).toBeVisible();
-  await page.getByRole('button', { name: /^‹ / }).click();
+  await page.getByRole('button', { name: /^(Tillbaka|Back)/ }).click();
   await page.locator('.settings-menu .entry', { hasText: 'Utseende, data & om' }).click();
   await page.getByLabel('Importera säkerhetskopia').setInputFiles(backupPath);
   await page.waitForLoadState('load');

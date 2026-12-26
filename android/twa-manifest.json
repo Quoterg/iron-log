@@ -11,7 +11,7 @@
   "navigationDividerColor": "#EEF1F8",
   "navigationDividerColorDark": "#050912",
   "backgroundColor": "#050912",
-  "splashScreenFadeOutDuration": 300,
+  "splashScreenFadeOutDuration": 120,
   "enableNotifications": false,
   "startUrl": "/iron-log/",
   "iconUrl": "https://quoterg.github.io/iron-log/icon-512.png",

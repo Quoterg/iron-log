@@ -56,7 +56,7 @@ test('profile drives energy and NNR targets (age band, pregnancy)', async ({ pag
 
   // Automatic energy needs age, weight and height; weight takes a decimal comma.
   await expect(auto).toBeDisabled();
-  await page.getByRole('button', { name: /^‹ / }).click();
+  await page.getByRole('button', { name: /^(Tillbaka|Back)/ }).click();
   await page.locator('.settings-menu .entry', { hasText: 'Profil & mål' }).click();
   // No sex is assumed (M65): the formula needs one.
   await page.getByLabel('Kön').selectOption('female');
@@ -74,7 +74,7 @@ test('profile drives energy and NNR targets (age band, pregnancy)', async ({ pag
   await expect(page.getByText(/Mifflin–St Jeor/)).toBeVisible();
 
   // Body fat % switches to Katch–McArdle: (370 + 21.6 × 60.4 × 0.75) × 1.2 = 1618.
-  await page.getByRole('button', { name: /^‹ / }).click();
+  await page.getByRole('button', { name: /^(Tillbaka|Back)/ }).click();
   // Back from the energy page opened by its link: the profile page again.
   await setField(page, 'Fettprocent (valfritt)', '25');
   await expect(link).toContainText('1 618 kcal');
@@ -82,7 +82,7 @@ test('profile drives energy and NNR targets (age band, pregnancy)', async ({ pag
   await expect(link).toContainText('2 090 kcal');
   await link.click();
   await expect(page.getByText('Räknat på din vikt, fettprocent och aktivitet.')).toBeVisible();
-  await page.getByRole('button', { name: /^‹ / }).click();
+  await page.getByRole('button', { name: /^(Tillbaka|Back)/ }).click();
   // Back from the energy page opened by its link: the profile page again.
   await setField(page, 'Fettprocent (valfritt)', '');
   await page.getByLabel('Aktivitetsnivå').selectOption('1.2');
@@ -135,7 +135,7 @@ test('goal in the profile (M35): the automatic target is the need ± the pace, a
   await kcal.click();
   await page.getByLabel(/Räkna från profilen/).check();
   await expect(page.getByLabel('Energimål per dag (kcal)')).toHaveValue('2053'); // maintain: the need (BMR 1324 × 1.55)
-  await page.getByRole('button', { name: /^‹ / }).click();
+  await page.getByRole('button', { name: /^(Tillbaka|Back)/ }).click();
   // Back from the energy page opened by its link: the profile page again.
 
   const goal = page.getByRole('combobox', { name: 'Mål', exact: true });

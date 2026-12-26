@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Meal } from '../lib/db';
 import { amountText, fmt, fmtAmount, inputNum, lang, parseNum, t } from '../lib/i18n';
@@ -191,7 +192,7 @@ export default function RecipeEditor({ recipeRef, meal, from }: { recipeRef?: st
                   aria-label={`${t('remove')} ${f ? foodName(f, lang.value) : ''}`}
                   onClick={() => set({ ingredients: d.ingredients.filter((_, j) => j !== i) })}
                 >
-                  ×
+                  <Icon name="close" size={18} />
                 </button>
               </li>
             );

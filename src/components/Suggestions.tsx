@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { useEffect, useState } from 'preact/hooks';
 import { amountText, fmt, fmtAmount, lang, nutrientName } from '../lib/i18n';
 import { foodName, NUTRIENT_INDEX, NUTRIENTS, type Food } from '../lib/nutrients';
@@ -148,7 +149,7 @@ export default function Suggestions({ low, amounts, embedded }: { low: Gap[]; am
                       title={tg('suggestHide').replace('{name}', name(f.ref))}
                       onClick={() => void updateSettings({ suggestHidden: [...new Set([...(settings.value.suggestHidden ?? []), f.ref])].slice(-500) })}
                     >
-                      ×
+                      <Icon name="close" size={18} />
                     </button>
                   </li>
                 ))}

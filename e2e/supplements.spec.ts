@@ -55,7 +55,7 @@ test('create a daily supplement, tick it off, and see it in the nutrient totals'
   await supps.getByRole('button', { name: /D-vitamin/ }).click();
   await expect(page.getByRole('heading', { name: 'Ändra kosttillskott' })).toBeVisible();
   await expect(page.getByLabel('Vitamin D (µg)', { exact: true })).toHaveValue('10');
-  await page.getByRole('dialog').getByRole('button', { name: /‹/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^(Tillbaka|Back)/ }).click();
 
   // An as-needed supplement (0 per day) gets "+1" instead of a checkbox.
   await supps.getByRole('button', { name: 'Lägg till: Kosttillskott' }).click();
