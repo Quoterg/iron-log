@@ -823,7 +823,10 @@ Order: M79 → M80 → M81, then the rest of Phase 14 (M55, M60, M61, release M7
   the diary, then out; each tab keeps its place, and tapping the tab shown goes to its top; swipe sideways
   to change the day; no text selection by holding, no pull-to-reload; drawn icons instead of characters,
   and an icon with a label on every tab. The app's splash fades in 120 ms instead of 300 (needs the next APK).
-- [ ] **M81 Design pass** — every screen, light and dark.
+- [x] **M81 Design pass** — every screen, light and dark. Headers are solid, without a line, and carry on
+  the page's glow, which fades in below the status bar; titles to the left on every screen, one header on
+  Settings' pages instead of two; own checkboxes and select arrows; round plain buttons for remove; the
+  "Ångra" message as a dark snackbar (light at night); the meal's menu as chips.
 
 ## Later — ideas, not scheduled
 
