@@ -1,15 +1,17 @@
 /* Plain CSS, system fonts, no shadows-on-scroll or blur: cheap to paint on old GPUs. */
-/* Themes (M29): Dag = "Daylight", Natt = "Hologram". The theme boot script (src/csp.ts, inline in
+/* Themes (M29, calmer since M78: the glow only at the top, one accent, buttons as tints): Dag = "Daylight", Natt = "Hologram". The theme boot script (src/csp.ts, inline in
    index.html) sets data-theme before first paint: the saved choice, else the phone's setting. Glass is
    plain rgba and the glows are gradients on one fixed layer: no blur filters, cheap on old GPUs. */
 :root {
   --bg: #eef1f8;
-  --glow: radial-gradient(circle at 0% 18%, rgba(43, 230, 190, 0.3), transparent 45%), radial-gradient(circle at 100% 60%, rgba(150, 110, 255, 0.24), transparent 45%);
-  --card: rgba(255, 255, 255, 0.62);
+  --glow: radial-gradient(circle at 0% 0%, rgba(43, 230, 190, 0.2), transparent 50%), radial-gradient(circle at 100% 10%, rgba(150, 110, 255, 0.14), transparent 50%);
+  --card: rgba(255, 255, 255, 0.82);
   --card-solid: #f8f9fc;
-  --card-border: rgba(255, 255, 255, 0.95);
-  --card-shadow: 0 8px 28px rgba(24, 32, 46, 0.08);
-  --inner: rgba(255, 255, 255, 0.7);
+  --card-border: transparent;
+  --card-shadow: 0 1px 2px rgba(24, 32, 46, 0.05), 0 6px 18px rgba(24, 32, 46, 0.04);
+  --btn: rgba(24, 32, 46, 0.06);
+  --seg-on: #ffffff;
+  --inner: #ffffff;
   --bar: rgba(238, 241, 248, 0.92);
   --nav: rgba(255, 255, 255, 0.96);
   --text: #18202e;
@@ -17,10 +19,10 @@
   --line: rgba(24, 32, 46, 0.1);
   --accent: #0b6e63;
   --accent-text: #ffffff;
-  --primary: #18202e;
+  --primary: #0b6e63;
   --primary-text: #ffffff;
-  --active: #18202e;
-  --active-text: #ffffff;
+  --active: rgba(11, 110, 99, 0.12);
+  --active-text: #0a5f56;
   --usual: rgba(123, 92, 255, 0.12);
   --usual-border: rgba(123, 92, 255, 0.5);
   --grad: linear-gradient(90deg, #12b892, #7b5cff);
@@ -36,10 +38,12 @@
 }
 :root[data-theme='night'] {
   --bg: #050912;
-  --glow: radial-gradient(circle at 0% 18%, rgba(43, 255, 207, 0.16), transparent 45%), radial-gradient(circle at 100% 60%, rgba(140, 90, 255, 0.2), transparent 45%);
+  --glow: radial-gradient(circle at 0% 0%, rgba(43, 255, 207, 0.12), transparent 50%), radial-gradient(circle at 100% 10%, rgba(140, 90, 255, 0.14), transparent 50%);
   --card: rgba(255, 255, 255, 0.05);
   --card-solid: #0d1320;
-  --card-border: rgba(122, 247, 225, 0.22);
+  --card-border: rgba(122, 247, 225, 0.1);
+  --btn: rgba(255, 255, 255, 0.08);
+  --seg-on: rgba(43, 255, 207, 0.14);
   --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
   --inner: rgba(255, 255, 255, 0.04);
   --bar: rgba(5, 9, 18, 0.92);
@@ -125,13 +129,14 @@ main {
 .card > h2 { margin-bottom: 8px; }
 
 .btn {
-  border: 1px solid var(--card-border); background: var(--card);
+  border: 1px solid transparent; background: var(--btn);
   border-radius: 14px; padding: 10px 14px; min-height: 44px;
   cursor: pointer;
 }
 .btn.small { padding: 6px 10px; min-height: 36px; font-size: 0.9rem; }
 .suggest-gap .btn.small { min-width: 44px; min-height: 44px; }
-.btn.icon { width: 44px; padding: 0; font-size: 1.5rem; line-height: 1; }
+.btn.icon { flex: none; width: 44px; padding: 0; font-size: 1.4rem; line-height: 1; color: var(--accent); border-radius: 50%; }
+.btn.quiet { background: none; color: var(--muted); }
 .btn.primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); font-weight: 600; }
 .btn.primary:disabled { opacity: 0.5; }
 .btn.danger, .link.danger { color: var(--over); }
@@ -142,11 +147,11 @@ main {
 .bar-head b { font-weight: 600; min-width: 3.2em; display: inline-block; text-align: right; }
 .track { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; margin-top: 4px; }
 /* Energy on the diary: a big light number over a gradient bar. */
-.hero-head { display: flex; justify-content: space-between; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .hero-num { font-size: 3rem; font-weight: 200; line-height: 1.1; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .hero-num small { font-size: 1rem; font-weight: 400; letter-spacing: 0; color: var(--muted); }
 .hero .fill { background: var(--grad); }
-.hero-left { margin: 6px 0 0; font-size: 0.9rem; color: var(--muted); }
+.hero-left { margin: 8px 0 0; font-weight: 600; }
+.day-cost { margin: 2px 0 0; }
 .theme-label { margin: 0 0 6px; }
 .whatif { margin: 4px 0 12px; padding: 10px 12px; border-radius: 14px; background: var(--inner); border: 1px solid var(--line); }
 .whatif h3 { margin: 0 0 4px; font-weight: 600; }
@@ -202,9 +207,9 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--accent); }
 .bar.over .fill { background: var(--over); }
 .bar.over b { color: var(--over); }
 
-.macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; }
+.macros { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; margin-top: 14px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .macro-gloss { margin: 8px 0 0; }
-.macro { display: flex; flex-direction: column; align-items: center; padding: 8px 4px 6px; border-bottom: 3px solid; border-radius: 14px; background: var(--inner); min-width: 0; }
+.macro { display: flex; flex-direction: column; padding-left: 10px; border-left: 3px solid; min-width: 0; }
 .m-protein { border-color: var(--protein); }
 .m-carbs { border-color: var(--carbs); }
 .m-fat { border-color: var(--fat); }
@@ -213,6 +218,9 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--accent); }
 
 .meal-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } /* wraps at large text sizes */
 .meal-head h2 { flex: 1; }
+.meal-head .btn.icon { margin: -2px 0; }
+.meal, .tight { padding: 10px 10px 10px 16px; }
+.meal .entries, .meal .usual, .tight .entries { margin: 2px 6px 0 0; }
 .entries, .results { list-style: none; margin: 8px 0 0; padding: 0; }
 .entries li + li, .results li + li { border-top: 1px solid var(--line); }
 .entry, .result {
@@ -222,7 +230,9 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--accent); }
 .result { flex-direction: column; gap: 2px; padding: 12px 16px; }
 .result .muted { font-size: 0.85rem; }
 .entry-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.usual { display: flex; align-items: center; gap: 8px; margin-top: 8px; border: 1px solid var(--usual-border); background: var(--usual); border-radius: 14px; padding: 0 0 0 12px; }
+.entry-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.entry-main .muted { white-space: nowrap; }
+.usual { display: flex; align-items: center; gap: 8px; margin-top: 8px; background: var(--usual); border-radius: 14px; padding: 0 0 0 12px; }
 .usual-log { display: flex; flex: 1; min-width: 0; gap: 10px; align-items: baseline; padding: 10px 0; background: none; border: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; }
 .entry-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; }
 .entry-edit .entry-name { flex-basis: 100%; }
@@ -237,7 +247,7 @@ input[type='number'], input[type='text'], input[type='search'], select, textarea
 .tabs {
   position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 12px; right: 12px; z-index: 2;
   max-width: 616px; margin: 0 auto; padding: 4px; display: flex; gap: 2px;
-  background: var(--nav); border: 1px solid var(--card-border); border-radius: 24px; box-shadow: var(--card-shadow);
+  background: var(--nav); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 6px 20px rgba(24, 32, 46, 0.1);
 }
 .tabs button {
   /* Sized by label (short ones leave room for "Näringsämnen", "Inställningar"). */
@@ -255,6 +265,7 @@ input[type='number'], input[type='text'], input[type='search'], select, textarea
   position: fixed; inset: 0; z-index: 10;
   background: var(--glow), var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch;
 }
+.sheet-head .btn { background: none; padding-left: 0; color: var(--accent); }
 .sheet-head {
   position: sticky; top: 0; background: var(--bg);
   display: flex; align-items: center; gap: 12px; padding: 8px 16px;
@@ -272,7 +283,7 @@ input[type='number'], input[type='text'], input[type='search'], select, textarea
 .serving-form input { width: 100%; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .chip {
-  border: 1px solid var(--card-border); background: var(--card); border-radius: 999px;
+  border: 1px solid transparent; background: var(--btn); border-radius: 999px;
   padding: 6px 12px; min-height: 36px; cursor: pointer;
 }
 .preview { margin: 8px 0 16px; }
@@ -282,9 +293,16 @@ input[type='number'], input[type='text'], input[type='search'], select, textarea
 .form label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; color: var(--muted); }
 .form select, .form input { color: var(--text); }
 
+/* The weigh-in (M76): the field and its button on one line. */
+.weigh { display: flex; gap: 12px; align-items: flex-end; }
+.weigh label { flex: 1; min-width: 0; margin: 0; }
+.weigh input { width: 100%; font-size: 1.2rem; min-height: 3.15rem; }
+.weigh .btn { min-height: 3.15rem; padding: 0 22px; }
+
 .pad { padding: 12px 16px; max-width: 640px; margin: 0 auto; }
 .pad > h3 { margin: 8px 0 12px; }
 .btn.wide { display: block; width: 100%; margin-top: 12px; }
+.form .btn.wide + label { margin-top: 18px; }
 .badge {
   display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px;
   font-size: 0.75rem; font-weight: 600; vertical-align: middle;
@@ -311,8 +329,8 @@ input[type='number'], input[type='text'], input[type='search'], select, textarea
 /* A food and its "+" (M75): the row opens it, "+" adds the amount shown. */
 .food-row { display: flex; align-items: center; padding-right: 12px; }
 .food-row .result { flex: 1; min-width: 0; padding-right: 8px; }
-.add-btn { flex: none; width: 44px; padding: 0; font-size: 1.25rem; line-height: 1; }
-.add-btn.on { color: var(--accent); border-color: var(--accent); font-size: 1rem; }
+.add-btn { flex: none; width: 44px; padding: 0; font-size: 1.25rem; line-height: 1; border-radius: 50%; color: var(--accent); }
+.add-btn.on { background: var(--active); color: var(--active-text); font-size: 1rem; }
 .done-bar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
 .field span { font-size: 0.85rem; }
 .field input { width: 100%; }
@@ -320,7 +338,7 @@ input[type='number'], input[type='text'], input[type='search'], select, textarea
 .error-text { color: var(--over); margin: -8px 0 12px; font-size: 0.9rem; }
 input[type='date'] { border: 1px solid var(--line); border-radius: 12px; background: var(--inner); padding: 10px 12px; min-height: 44px; }
 
-.list-title { margin: 16px 16px 0; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.list-title { margin: 18px 16px 0; font-size: 0.95rem; color: var(--muted); }
 .title-row { display: flex; align-items: flex-start; gap: 8px; }
 .title-row h3 { flex: 1; }
 .fav.on { color: var(--carbs); border-color: var(--carbs); }
@@ -397,9 +415,13 @@ table.data th, table.data td { text-align: left; padding: 4px 6px; border-bottom
 }
 .chip.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 /* Choices of one (period, range, theme): a segmented control. */
-.chips[role='group'] { gap: 2px; padding: 4px; border-radius: 16px; background: var(--card); border: 1px solid var(--card-border); }
+.chips[role='group'] { gap: 2px; padding: 4px; border-radius: 16px; background: var(--btn); }
 .chips[role='group'] .chip { flex: 1 1 auto; border: 0; border-radius: 12px; background: none; color: var(--muted); }
-.chips[role='group'] .chip.on { background: var(--active); color: var(--active-text); }
+.chips[role='group'] .chip.on { background: var(--seg-on); color: var(--active-text); }
+/* The day's mark is said once a day, if at all: text, not a control that asks for attention. */
+.chips.day-done { padding: 0; background: none; font-size: 0.9rem; }
+.chips.day-done .chip { flex: 0 1 auto; }
+.chips.day-done .chip.on { background: var(--active); }
 
 .entry-static { cursor: default; }
 .supp-check { width: 1.5rem; height: 1.5rem; margin: 0 .5rem 0 0; flex: none; accent-color: var(--accent); }
@@ -410,18 +432,20 @@ table.data th, table.data td { text-align: left; padding: 4px 6px; border-bottom
 .update-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 16px 0; padding: 8px 12px; border-radius: 12px; background: var(--usual); border: 1px solid var(--usual-border); font-size: 0.9rem; } /* M39 */
 /* M42 calmer diary: meal actions behind ⋯, one row for what isn't logged yet, day actions as links. */
 .meal-menu { margin: 2px 0 8px; }
-.more-log { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.more-log .chips { margin: 0; }
+.more-log .chips, .day-done { justify-content: center; margin: 0 0 12px; }
 .day-links { justify-content: center; margin: 4px 0 16px; }
 .food-price { margin: 10px 0; }
 .meal-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .meal-title h2 { flex: none; }
 /* M43: nutrient groups fold away behind a status line. */
-.group summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; cursor: pointer; list-style: none; }
+.group + .group { border-top: 1px solid var(--line); }
+.groups { padding-top: 4px; padding-bottom: 4px; }
+.groups:empty { display: none; }
+.group details[open] { padding-bottom: 8px; }
+.group summary { padding: 12px 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; cursor: pointer; list-style: none; }
 .group summary::-webkit-details-marker { display: none; }
-.group summary h2::before { content: "▸ "; color: var(--accent); }
+.group summary h2::before { content: "▸ "; color: var(--muted); }
 .group details[open] summary h2::before { content: "▾ "; }
-.group details[open] summary { margin-bottom: 8px; }
 /* M44 settings: entries with a summary, features one line each, the energy target as one choice. */
 .settings-menu .entry-name { display: flex; flex-direction: column; }
 .summary { display: block; font-weight: normal; }

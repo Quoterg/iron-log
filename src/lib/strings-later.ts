@@ -225,6 +225,7 @@ export const SV_LATER = {
   libMealsOne: '{n} måltid',
   settingsDataSummary: 'synk, säkerhetskopia',
   readMore: 'Läs mer',
+  bodyMore: 'Annat datum, fett eller midja',
   pasteIngredients: 'Klistra in ingredienser',
   pasteLabel: 'En ingrediens per rad',
   pastePlaceholder: '400 g kycklingfilé\n2 dl kokosmjölk\n1 gul lök',

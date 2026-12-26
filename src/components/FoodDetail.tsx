@@ -205,7 +205,7 @@ export default function FoodDetail(props: {
                   {q === 0.5 ? '½' : q} {unitLabel(unit, q)}
                 </button>
               ))}
-          <button type="button" class="chip" onClick={() => setAdding(!adding)}>
+          <button type="button" class="link" aria-expanded={adding} onClick={() => setAdding(!adding)}>
             {t('addServing')}
           </button>
         </div>
@@ -219,18 +219,19 @@ export default function FoodDetail(props: {
             }}
           />
         )}
-        <div class="row" hidden={props.ingredient}>
-          <label>
-            {t('meal')}
-            <select value={meal} onChange={(e) => setMeal((e.currentTarget as HTMLSelectElement).value as Meal)}>
-              {MEALS.map((m) => (
-                <option key={m} value={m}>
-                  {t(m)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {entry && (
+        {/* A new entry's meal is chosen in the search and said in the title (M78); here an entry is moved. */}
+        {entry && (
+          <div class="row">
+            <label>
+              {t('meal')}
+              <select value={meal} onChange={(e) => setMeal((e.currentTarget as HTMLSelectElement).value as Meal)}>
+                {MEALS.map((m) => (
+                  <option key={m} value={m}>
+                    {t(m)}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label>
               {t('date')}
               <input
@@ -240,8 +241,8 @@ export default function FoodDetail(props: {
                 onChange={(e) => setDay((e.currentTarget as HTMLInputElement).value || day)}
               />
             </label>
-          )}
-        </div>
+          </div>
+        )}
         <p class="num preview">
           {unit !== GRAMS && valid && `≈ ${fmtAmount(g)} g · `}
           {fmt(amounts[NUTRIENT_INDEX.kcal])} kcal · {fmt(value(per100g, 'kcal'))} kcal / 100 g

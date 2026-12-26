@@ -178,13 +178,13 @@ function DateNav() {
   const d = date.value;
   return (
     <div class="datenav">
-      <button class="btn icon" aria-label={t('prevDay')} onClick={() => void loadDay(addDays(d, -1))}>
+      <button class="btn icon quiet" aria-label={t('prevDay')} onClick={() => void loadDay(addDays(d, -1))}>
         ‹
       </button>
       <button class="date" onClick={() => void loadDay(isoDate(new Date()))}>
         {dayLabel(d)}
       </button>
-      <button class="btn icon" aria-label={t('nextDay')} onClick={() => void loadDay(addDays(d, 1))}>
+      <button class="btn icon quiet" aria-label={t('nextDay')} onClick={() => void loadDay(addDays(d, 1))}>
         ›
       </button>
     </div>

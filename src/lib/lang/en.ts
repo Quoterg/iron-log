@@ -311,6 +311,7 @@ const strings: Dict = {
   libMealsOne: '{n} meal',
   settingsDataSummary: 'sync, backup',
   readMore: 'Read more',
+  bodyMore: 'Another date, body fat or waist',
   mealToRecipe: 'Create recipe',
   toastDeleted: 'Removed: {name}',
   pasteIngredients: 'Paste ingredients',

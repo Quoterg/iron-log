@@ -28,6 +28,7 @@ export default function BodyView() {
     return () => document.removeEventListener('visibilitychange', refresh);
   }, []);
   const [day, setDay] = useState(today);
+  const [more, setMore] = useState(false);
   const [range, setRange] = useState<number | null>(90);
   const log = bodyLog.value;
   // Series and trends depend only on the log; range chips just re-slice them.
@@ -38,11 +39,14 @@ export default function BodyView() {
   if (!log) return <p class="muted center">{t('loading')}</p>;
 
   const existing = log.find((e) => e.date === day);
+  // Weight first (M76): the date and the other measures on request, or when they are what is being edited.
+  const open = more || day !== today || existing?.bodyFatPct != null || existing?.waistCm != null;
+  const last = all[0].all[all[0].all.length - 1];
   return (
     <>
       <section class="card form" id="body-form">
-        <h2>{t('logBody')}</h2>
-        <BodyForm key={day} day={day} existing={existing} onDay={setDay} today={today} />
+        <h2 class="visually-hidden">{t('logBody')}</h2>
+        <BodyForm key={day} day={day} existing={existing} onDay={setDay} today={today} last={last?.value} more={open} onMore={() => setMore(true)} />
       </section>
 
       <div class="chips" role="group" aria-label={t('range')}>
@@ -80,7 +84,19 @@ export default function BodyView() {
   );
 }
 
-function BodyForm({ day, existing, onDay, today }: { day: string; existing?: BodyEntry; onDay: (d: string) => void; today: string }) {
+interface FormProps {
+  day: string;
+  existing?: BodyEntry;
+  onDay: (d: string) => void;
+  today: string;
+  /** The latest weight, as a hint in the empty field. */
+  last?: number;
+  /** Show the date, body fat and waist too. */
+  more: boolean;
+  onMore: () => void;
+}
+
+function BodyForm({ day, existing, onDay, today, last, more, onMore }: FormProps) {
   const [vals, setVals] = useState<Record<BodyMetric, string>>({
     weightKg: existing?.weightKg != null ? inputNum(existing.weightKg) : '',
     bodyFatPct: existing?.bodyFatPct != null ? inputNum(existing.bodyFatPct) : '',
@@ -123,35 +139,48 @@ function BodyForm({ day, existing, onDay, today }: { day: string; existing?: Bod
     );
   };
 
+  const field = (m: (typeof METRICS)[number], hint?: number) => (
+    <label key={m.key}>
+      {t(m.label)} ({m.unit})
+      <input
+        type="text"
+        inputMode="decimal"
+        value={vals[m.key]}
+        placeholder={hint != null ? inputNum(hint) : undefined}
+        onInput={(e) => {
+          setSaved(false);
+          setVals({ ...vals, [m.key]: (e.currentTarget as HTMLInputElement).value });
+        }}
+      />
+    </label>
+  );
+
   return (
     <form onSubmit={submit} noValidate>
-      <label>
-        {t('date')}
-        <input type="date" value={day} max={today} onChange={(e) => onDay((e.currentTarget as HTMLInputElement).value || today)} />
-      </label>
-      <div class="grid2">
-        {METRICS.map((m) => (
-          <label key={m.key}>
-            {t(m.label)} ({m.unit})
-            <input
-              type="text"
-              inputMode="decimal"
-              value={vals[m.key]}
-              onInput={(e) => {
-                setSaved(false);
-                setVals({ ...vals, [m.key]: (e.currentTarget as HTMLInputElement).value });
-              }}
-            />
+      {more && (
+        <>
+          <label>
+            {t('date')}
+            <input type="date" value={day} max={today} onChange={(e) => onDay((e.currentTarget as HTMLInputElement).value || today)} />
           </label>
-        ))}
-      </div>
-      {error && <p class="error-text">{t('bodyInvalid')}</p>}
-      <div class="actions">
+          <div class="grid2">{METRICS.slice(1).map((m) => field(m))}</div>
+        </>
+      )}
+      <div class="weigh">
+        {field(METRICS[0], last)}
         <button type="submit" class="btn primary">
           {t('save')}
         </button>
+      </div>
+      {error && <p class="error-text">{t('bodyInvalid')}</p>}
+      <div class="links">
+        {!more && (
+          <button type="button" class="link" onClick={onMore}>
+            {t('bodyMore')}
+          </button>
+        )}
         {existing && (
-          <button type="button" class="btn danger" onClick={remove}>
+          <button type="button" class="link danger" onClick={remove}>
             {t('bodyDelete')}
           </button>
         )}

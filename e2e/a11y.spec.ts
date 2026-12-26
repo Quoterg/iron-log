@@ -130,6 +130,9 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   'body log with chart': async (page) => {
     await tab(page, 'Kropp');
     for (const [days, kg] of [[3, '80'], [1, '79,4']] as const) {
+      await expect(page.getByLabel('Vikt (kg)', { exact: true })).toBeVisible();
+      const more = page.getByRole('button', { name: 'Annat datum, fett eller midja' });
+      if (await more.isVisible()) await more.click();
       await page.getByLabel('Datum').fill(localDate(days));
       await page.getByLabel('Vikt (kg)', { exact: true }).fill(kg);
       await page.getByRole('button', { name: 'Spara', exact: true }).click();

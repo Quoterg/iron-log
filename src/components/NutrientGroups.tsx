@@ -93,7 +93,7 @@ export function NutrientGroups(props: { amounts: number[]; known?: boolean[]; on
           .map((x) => words[x.kind].replace('{n}', String(x.n)).replace('{m}', String(x.m)))
           .join(' · ');
     return (
-      <section class="card group" key={title}>
+      <section class="group" key={title}>
         <details>
           <summary>
             <h2>{t(title)}</h2>
@@ -105,9 +105,18 @@ export function NutrientGroups(props: { amounts: number[]; known?: boolean[]; on
       </section>
     );
   });
+  // Näringsämnen: the macros in their card, then every folded group as a line in one more (M78).
+  const [macros, ...groups] = cards;
   return (
     <>
-      {cards}
+      {compact ? (
+        <>
+          {macros}
+          <div class="card groups">{groups}</div>
+        </>
+      ) : (
+        cards
+      )}
       {compact && missing.length > 0 && <p class="muted small">{t('noDataNutrients').replace('{list}', missing.join(', '))}</p>}
     </>
   );
