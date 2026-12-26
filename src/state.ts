@@ -895,6 +895,20 @@ export async function addServing(ref: string, s: Serving): Promise<void> {
   await db.putServings({ foodRef: ref, servings: list });
 }
 
+/** Remove a measure of the user's own (M55); entries logged with it keep their grams. */
+export async function removeServing(ref: string, name: string): Promise<void> {
+  const before = userServings.value.get(ref) ?? [];
+  const set = async (list: Serving[]) => {
+    const map = new Map(userServings.value);
+    if (list.length) map.set(ref, list);
+    else map.delete(ref);
+    userServings.value = map;
+    await (list.length ? db.putServings({ foodRef: ref, servings: list }) : db.deleteServings(ref));
+  };
+  await set(before.filter((s) => s.name !== name));
+  showToast(t('toastDeleted').replace('{name}', name), () => set(before));
+}
+
 // --- Recipes ---
 
 export type RecipeDraft = Pick<Recipe, 'name' | 'ingredients' | 'servings' | 'cookedWeightG'> & { ref?: string };
@@ -1012,6 +1026,12 @@ export async function addActivity(type: string, met: number, minutes: number): P
   if (date.value === a.date && !dayActivities.value.some((x) => x.id === a.id)) {
     dayActivities.value = [...dayActivities.value, a];
   }
+}
+
+/** A logged activity was corrected (M60): same id and day. */
+export async function updateActivity(a: Activity): Promise<void> {
+  dayActivities.value = dayActivities.value.map((x) => (x.id === a.id ? a : x));
+  await db.putActivity(a);
 }
 
 /** Removes an activity; returns it so "Ångra" can put it back (M73). */
