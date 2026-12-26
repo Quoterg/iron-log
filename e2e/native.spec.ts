@@ -168,3 +168,20 @@ test('after a reload on a tab, the first back leaves the app (review #118)', asy
   await page.goBack();
   expect(page.url()).toBe('about:blank');
 });
+
+test('a reload just as a sheet opens never leaves the app (M80 fix)', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('.meal').first()).toBeVisible();
+  // What the browser is left with then: the app's first step, with the sheet's state.
+  await page.evaluate(() => history.replaceState({ depth: 1, tab: false }, ''));
+  await page.reload();
+  await expect(page.locator('.meal').first()).toBeVisible();
+  await page.waitForTimeout(500); // a step back would have landed
+  expect(page.url()).toContain('localhost');
+  await expect(page.locator('.meal').first()).toBeVisible();
+  // And its steps work as after any start.
+  await page.locator('.meal').first().getByRole('button', { name: /Lägg till/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
