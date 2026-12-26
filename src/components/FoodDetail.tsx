@@ -24,9 +24,11 @@ import {
   templateDraft,
   recipes,
   removeEntry,
+  removeServing,
   restoreEntries,
   showToast,
   splitEntry,
+  supplementRefs,
   toggleFavourite,
   updateEntry,
   settings,
@@ -220,6 +222,20 @@ function Detail(props: Props) {
           <button type="button" class="link" aria-expanded={adding} onClick={() => setAdding(!adding)}>
             {t('addServing')}
           </button>
+          {userServings.value.get(ref)?.some((s) => s.name === unit) && (
+            <button
+              type="button"
+              class="link"
+              onClick={() => {
+                // The same weight, in grams.
+                setQtyText(numText(valid ? g : 100));
+                setUnit(GRAMS);
+                void removeServing(ref, unit);
+              }}
+            >
+              {t('removeServing')}
+            </button>
+          )}
         </div>
         {adding && (
           <ServingForm
@@ -259,7 +275,9 @@ function Detail(props: Props) {
         )}
         <p class="num preview">
           {unit !== GRAMS && valid && `≈ ${fmtAmount(g)} g · `}
-          {fmt(amounts[NUTRIENT_INDEX.kcal])} kcal · {fmt(value(per100g, 'kcal'))} kcal / 100 g
+          {fmt(amounts[NUTRIENT_INDEX.kcal])} kcal
+          {/* A tablet has no "per 100 g". */}
+          {!supplementRefs.value.has(ref) && ` · ${fmt(value(per100g, 'kcal'))} kcal / 100 g`}
         </p>
         {/* The button before the preview (M67): reachable on a small phone without scrolling past it. */}
         <div class="actions">
@@ -293,6 +311,12 @@ function Detail(props: Props) {
         {isCustom && (
           <button type="button" class="btn wide" onClick={() => open({ kind: 'editFood', ref })}>
             {t('editFood')}
+          </button>
+        )}
+        {/* A food to correct or complete (M55): most of all scanned products, which lack most vitamins. */}
+        {!isCustom && !entry && !props.ingredient && !ref.startsWith('recipe:') && (
+          <button type="button" class="btn wide" onClick={() => open({ kind: 'editFood', from: ref, meal })}>
+            {t('copyToCustom')}
           </button>
         )}
         {/* One meal's version of a recipe (M50): its ingredients, each then changed like any entry. */}

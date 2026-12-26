@@ -56,9 +56,12 @@ export function App() {
     <>
       {/* Stays rendered under the full-screen sheet so its scroll position survives. */}
       <div aria-hidden={sheet}>
-        <header class="top">
-          {view.value === 'settings' || view.value === 'body' ? <h1>{t(view.value)}</h1> : <DateNav />}
-        </header>
+        {/* A Settings page has its own header, with the way back. */}
+        {!page && (
+          <header class="top">
+            {view.value === 'settings' || view.value === 'body' ? <h1>{t(view.value)}</h1> : <DateNav />}
+          </header>
+        )}
         {updateReady.value && (
           <p class="update-bar" role="status">
             <span>{t('updateReady')}</span>
@@ -131,7 +134,7 @@ function ScreenView({ screen: s }: { screen: Screen }) {
     case 'editFood':
       // Supplements have per-unit values: never edit them as per-100 g foods.
       if (s.ref && supplementRefs.value.has(s.ref)) return <supplementView.Lazy foodRef={s.ref} />;
-      return <foodEditorView.Lazy foodRef={s.ref} name={s.name} meal={s.meal} />;
+      return <foodEditorView.Lazy foodRef={s.ref} from={s.from} name={s.name} meal={s.meal} />;
     case 'copy':
       return <copyView.Lazy meal={s.meal} />;
     case 'scan':
