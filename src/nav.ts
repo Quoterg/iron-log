@@ -144,6 +144,13 @@ export function closeAll(): void {
   go(stack.value.length);
 }
 
+/** What is used of the Navigation API (Chrome 102+), which TypeScript doesn't describe yet. */
+interface Navigation {
+  entries(): { key: string }[];
+  currentEntry: { index: number } | null;
+  traverseTo(key: string): { committed: Promise<unknown>; finished: Promise<unknown> };
+}
+
 export function initNav(): void {
   history.scrollRestoration = 'manual'; // places are kept here, by tab; the browser's are by step
   window.addEventListener('popstate', (e: PopStateEvent) => {
@@ -168,8 +175,16 @@ export function initNav(): void {
   });
   // Reloaded on a tab or in a sheet: the app starts on the diary, so the steps to there are undone.
   const { depth = 0, tab = false } = (history.state as Step | null) ?? {};
-  if (depth || tab) {
-    undoSteps(depth + (tab ? 1 : 0));
+  const steps = depth + (tab ? 1 : 0);
+  // To that very step by its key, never "n steps back": reloaded just as a sheet opens, Chrome's own count
+  // is one off (the page can't tell), and counting would leave the app. Without the Navigation API, or if the
+  // step isn't there, the steps are kept: a back press there does nothing visible.
+  const nav = (window as { navigation?: Navigation }).navigation;
+  const first = steps ? nav?.entries()[nav.currentEntry!.index - steps] : undefined;
+  if (first) {
+    settling = true;
+    const done = nav!.traverseTo(first.key);
+    for (const p of [done.committed, done.finished]) p.catch(() => {});
     setTimeout(() => (settling = false), 1000); // should those steps be gone: never stuck waiting
   } else history.replaceState({ depth: 0 }, '');
 }

@@ -53,6 +53,11 @@ db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (
 
 - styles.css only, but for the header of Settings' pages (app.tsx) and button classes. `--bar` is gone; `--glow`
   starts with a fade from `--bg`, and headers draw the same glow at 100vw × 100vh so it lines up.
+## 2026-12-27 — Fix to M80: a reload could leave the app (interactive session)
+
+- Reloaded within some 20 ms of a sheet opening, Chrome's step count is one off, and `history.go(-1)` at the
+  start went out of the app. `initNav` now goes to the exact step (`navigation.traverseTo(key)`). Found by CI
+  as a blank page in profile.spec; a stress script: 53 of 272 reloads before, 0 of 482 after.
 
 ## 2026-12-26 — M80 Native Android feel (interactive session)
 
