@@ -661,7 +661,7 @@ held items (M18d, M19c, M22, M37) and "Later" items stay untouched until the own
   - Tests: unit (`updateActivity` recalculating `kcal` and stamping `meta`, recent-activity
     deduplication), e2e (log an activity → tap it in the diary → change minutes → `burnedToday` and
     energy target update; tap a recent-activity chip), axe + 200 %.
-- [ ] **M61 Update check on resume & library search (`public/sw.js`, `src/main.tsx`,
+- [x] **M61 Update check on resume & library search (`public/sw.js`, `src/main.tsx`,
   `Settings.tsx`)** — an installed PWA/TWA is resumed rather than reloaded, so `sw.js` currently only
   discovers a new version on cold start (fixed in sister app Iron Notes, `0271315`), and `Settings →
   Mina livsmedel, recept & måltider` becomes a long unsearchable scroll once the library grows.

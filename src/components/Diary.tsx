@@ -92,7 +92,7 @@ export function Diary() {
         backupReminder.value && !backupState.value.backupReminderOff && <BackupCard />
       )}
       <section class="card summary">
-        <Bar label={t('energy')} amount={g('kcal')} unit="kcal" target={tg.kcal} hero />
+        <Bar label={t('energy')} amount={g('kcal')} unit="kcal" target={tg.kcal} hero past={date.value < isoDate(new Date())} />
         {settings.value.addBurnedToTarget && burnedToday.value > 0 && (
           <p class="muted small">{t('targetInclActivity').replace('{kcal}', fmt(burnedToday.value))}</p>
         )}

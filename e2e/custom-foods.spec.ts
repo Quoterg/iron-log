@@ -57,8 +57,7 @@ test('create a custom food, log it, edit the entry and the food, then delete the
   // Delete from Settings → gone from search, but the diary entry still shows it.
   await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
   await page.locator('.settings-menu .entry', { hasText: 'Mina livsmedel, recept & måltider' }).click();
-  page.once('dialog', (d) => d.accept());
-  await page.getByRole('button', { name: /Mitt proteinpulver/ }).click();
+  await page.getByRole('button', { name: /^Mitt proteinpulver/ }).click();
   await page.getByRole('button', { name: 'Ta bort' }).click();
   await expect(page.getByText(/inga egna livsmedel/)).toBeVisible();
   await page.getByRole('button', { name: 'Dagbok', exact: true }).click();
@@ -171,4 +170,41 @@ test('an own food from a database food, and removing a measure (M55)', async ({ 
     return new Promise((ok) => (all.onsuccess = () => ok(JSON.stringify(all.result))));
   });
   expect(stored).not.toContain('min skål');
+});
+
+test('the library: a filter once there are many, and removing right in the list (M61)', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('.meal').first()).toBeVisible();
+  const library = async () => {
+    await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
+    await page.locator('.settings-menu .entry', { hasText: 'Mina livsmedel, recept & måltider' }).click();
+  };
+  const filter = page.getByPlaceholder('Sök bland dina');
+  await library();
+  await expect(page.getByRole('heading', { name: 'Mina livsmedel', exact: true })).toBeVisible();
+  await expect(filter).toHaveCount(0); // nothing to search in
+  await page.evaluate(async () => {
+    const req = indexedDB.open('iron-log');
+    const db: IDBDatabase = await new Promise((ok, err) => ((req.onsuccess = () => ok(req.result)), (req.onerror = err)));
+    const tx = db.transaction(['customFoods', 'templates'], 'readwrite');
+    for (let i = 0; i < 8; i++) tx.objectStore('customFoods').put({ ref: `custom:${i}`, sv: `Köttbullar ${i}`, en: null, per100g: [200], createdAt: i, updatedAt: i });
+    tx.objectStore('templates').put({ id: 't', name: 'Söndagsfrukost', items: [], createdAt: 1, updatedAt: 1 });
+    await new Promise((ok) => (tx.oncomplete = ok));
+  });
+  await page.reload();
+  await expect(page.locator('.meal').first()).toBeVisible();
+  await library();
+  await filter.fill('SONDAG');
+  await expect(page.locator('.entries .entry')).toHaveText([/Söndagsfrukost/]);
+  await expect(page.getByRole('heading', { name: 'Mina livsmedel', exact: true })).toHaveCount(0);
+  await filter.fill('finns inte');
+  await expect(page.getByText('Inga träffar')).toBeVisible();
+  await filter.fill('bullar 3');
+  await page.getByRole('button', { name: 'Ta bort Köttbullar 3' }).click();
+  await expect(page.getByText('Borttaget: Köttbullar 3')).toBeVisible();
+  // Down to eight: the filter goes, and the rest shows.
+  await expect(filter).toHaveCount(0);
+  await expect(page.locator('.entries .entry')).toHaveCount(8);
+  await page.getByRole('button', { name: 'Ångra' }).click();
+  await expect(page.locator('.entries .entry')).toHaveText([/Köttbullar 3/]); // filtered as it was
 });

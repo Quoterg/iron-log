@@ -225,6 +225,7 @@ export const SV_LATER = {
   settingsEnergy: 'Energimål',
   settingsFeatures: 'Funktioner',
   settingsLibrary: 'Mina livsmedel, recept & måltider',
+  libraryFilter: 'Sök bland dina',
   settingsData: 'Utseende, data & om',
   ageYears: '{n} år',
   featuresOn: '{n} av {m} på',

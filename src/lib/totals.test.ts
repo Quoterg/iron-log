@@ -8,6 +8,8 @@ describe('what is left of the day (M63)', () => {
     // fmt groups thousands with a no-break space in Swedish.
     expect(leftText(1618.4, 'kcal').replace(/\s/g, ' ')).toBe('1 618 kcal kvar');
     expect(leftText(0, 'kcal')).toBe('0 kcal kvar');
+    expect(leftText(612, 'kcal', true)).toBe('612 kcal under målet');
+    expect(leftText(-50, 'kcal', true)).toBe('50 kcal över målet');
   });
 
   it('says how far over the target, without a minus sign', () => {

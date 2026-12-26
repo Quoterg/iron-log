@@ -513,3 +513,4 @@ select {
   background: linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 19px center / 5px 5px no-repeat, linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 14px center / 5px 5px no-repeat, var(--inner);
 }
 input:not([type='checkbox'], [type='radio']):focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: -1px; }
+.library-filter { display: block; width: 100%; margin-bottom: 12px; }
