@@ -76,10 +76,15 @@ self.addEventListener('message', (event) => {
   if (event.data?.type !== 'update?') return;
   event.waitUntil(
     caches.open(CACHE).then(async (c) => {
-      // Started through the fetch handler: it has looked, or is looking, for a newer version.
-      if (!event.data.routed) return (await c.match(UPDATE_MARK)) && event.source?.postMessage({ type: 'update-ready' });
+      // (A page that came by a route is the cached page itself: a mark is from before it started.)
+      if (!event.data.routed && (await c.match(UPDATE_MARK))) return event.source?.postMessage({ type: 'update-ready' });
+      // Look for a newer version, unless the page says it came through the fetch handler, which has
+      // looked. A page from before the routes says nothing, and may well have come by a route: without
+      // this it would stay on its version for good if this worker's own first look failed (review #117).
+      if (event.data.routed === false) return;
       const hit = await c.match(SCOPE, ANY);
-      if (hit) await update(c, await hit.text());
+      // Nothing cached (the install's downloads failed): this fills the cache.
+      await update(c, hit ? await hit.text() : null);
     }).catch(() => {}),
   );
 });
@@ -173,7 +178,7 @@ async function appPageCacheFirst(event, req) {
   return hit;
 }
 
-/** The page now running is the cached one (`oldText`): fetch the newest, and tell the app if it differs. */
+/** Fetch the newest page, and tell the app if it differs from the cached one (`oldText`; null: none). */
 async function update(cache, oldText) {
   await cache.delete(UPDATE_MARK);
   const res = await fetch(SCOPE, { cache: 'no-cache' });

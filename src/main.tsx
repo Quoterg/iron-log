@@ -47,6 +47,8 @@ async function start() {
   // here on taps reach the app itself, so they are no longer kept.
   if (root.onclick) root.textContent = '';
   root.onclick = null;
+  // The user's own next tap goes before one made on the snapshot.
+  root.addEventListener('click', () => (root.ilTap = undefined), { capture: true, once: true });
   render(<App />, root);
   performance.mark('il:render'); // M39: measured by e2e/perf.spec.ts
   await day.catch(() => {}); // reported above
@@ -54,7 +56,7 @@ async function start() {
   // A tap made on the snapshot is done now, on the same button (the nth with its words).
   if (root.ilTap) {
     const [label, nth] = root.ilTap;
-    [...root.querySelectorAll('button')].filter((b) => (b.getAttribute('aria-label') || b.textContent) === label)[nth]?.click();
+    [...root.querySelectorAll<HTMLElement>('button,input')].filter((b) => (b.getAttribute('aria-label') || b.textContent) === label)[nth]?.click();
   }
   void import('./lib/snapshot').then((m) => m.keepSnapshot()).catch(() => {});
   runShortcut();

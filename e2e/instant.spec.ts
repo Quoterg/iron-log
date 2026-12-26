@@ -80,3 +80,28 @@ test('another day shows no old food; deleting all data leaves nothing to show', 
   await loaded;
   expect(await page.evaluate(() => (window as unknown as { kept: unknown }).kept)).toBeNull();
 });
+
+test('a supplement ticked before the app is there is logged when it is (review #117)', async ({ page }) => {
+  await logOats(page);
+  await page.evaluate(async () => {
+    const req = indexedDB.open('iron-log');
+    const db: IDBDatabase = await new Promise((ok, err) => ((req.onsuccess = () => ok(req.result)), (req.onerror = err)));
+    const tx = db.transaction('customFoods', 'readwrite');
+    tx.objectStore('customFoods').put({ ref: 'custom:d', sv: 'D-vitamin', en: null, per100g: [], createdAt: 1, updatedAt: 1, supplement: { unit: 'tablett', perDay: 1 } });
+    await new Promise((ok) => (tx.oncomplete = ok));
+    db.close();
+  });
+  await page.reload();
+  const box = page.locator('.supp-check');
+  await expect(box).toHaveCount(1);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('iron-log-snap')?.includes('supp-check'))).toBe(true);
+  await noWorker(page);
+  const release = await holdCode(page);
+  await page.reload({ waitUntil: 'commit' });
+  await expect(box).toBeVisible();
+  await box.click();
+  await expect(box).not.toBeChecked(); // nothing is logged yet, so nothing says so
+  release();
+  await expect(box).toBeChecked();
+  await page.context().unrouteAll();
+});

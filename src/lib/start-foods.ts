@@ -10,7 +10,7 @@ export const build = (): string => document.querySelector('script[type=module]')
 export function startFoods(): Food[] {
   try {
     const kept = JSON.parse(localStorage.getItem(FOODS_KEY) ?? 'null') as { v: string; foods: Food[] } | null;
-    return kept?.v === build() ? kept.foods : [];
+    return kept?.v === build() && Array.isArray(kept.foods) ? kept.foods : [];
   } catch {
     return []; // blocked or damaged: the worker has them
   }
