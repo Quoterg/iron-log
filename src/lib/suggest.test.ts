@@ -114,9 +114,9 @@ describe('gap fixer', () => {
   };
 
   it('pregnant or breastfeeding: no fish with pollutants, and pregnant no liver, smoked or cured fish, also from their own foods (review #116)', () => {
-    const own = ['Strömming filé stekt m. salt', 'Sill inlagd u. lag', 'Lax vildfångad Sverige rå', 'Tonfisk stekt m. salt'].map((n, i) => food(`slv:9${i}`, n, { kcal: 150, vitD: 8 }));
-    const cured = ['Lax kallrökt', 'Lax gravad', 'Makrill filé varmrökt', 'Leverpastej bredbar fett ca 24%', 'Dessertost brie'].map((n, i) => food(`slv:8${i}`, n, { kcal: 150, vitD: 8 }));
-    const fine = ['Lax stekt m. salt', 'Lax odlad Norge fjordlax rå', 'Tonfisk i vatten konserv. avrunnen', 'Torsk filé kokt m. salt', 'Makrill filé i tomatsås konserv.', 'Musik', 'Ägg kokt'].map((n) => food('slv:70', n, {}));
+    const own = ['Strömming filé stekt m. salt', 'Sill inlagd u. lag', 'Lax vildfångad Sverige rå', 'Tonfisk stekt m. salt', 'Abborre rå', 'Abborre filé panerad stekt', 'Lake rå', 'Gös rå', 'Hälleflundra rå', 'Havskatt rå', 'Marulk rå', 'Öring Sverige rå', 'Fish, perch, mixed species, raw', 'Fish, burbot, raw', 'Fish, halibut, Greenland, raw'].map((n, i) => food(`slv:9${i}`, n, { kcal: 150, vitD: 8 }));
+    const cured = ['Lax kallrökt', 'Bagel m. rökt lax färskost sallad', 'Lax gravad', 'Makrill filé varmrökt', 'Leverpastej bredbar fett ca 24%', 'Dessertost brie'].map((n, i) => food(`slv:8${i}`, n, { kcal: 150, vitD: 8 }));
+    const fine = ['Lax stekt m. salt', 'Lax odlad Norge fjordlax rå', 'Tonfisk i vatten konserv. avrunnen', 'Torsk filé kokt m. salt', 'Makrill filé i tomatsås konserv.', 'Musik', 'Ägg kokt', 'Havsabborre rå', 'Sallad m. lag', 'Oliver svarta', 'Flaked oats'].map((n) => food('slv:70', n, {}));
     for (const f of own) for (const who of [{ pregnant: true }, { lactating: true }]) expect(suitable(f, who), f.sv).toBe(false);
     for (const f of cured) expect(suitable(f, { pregnant: true }), f.sv).toBe(false);
     for (const f of [...own, ...cured]) expect(suitable(f), f.sv).toBe(true);
