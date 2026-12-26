@@ -88,3 +88,82 @@ test('a swipe changes the day; scrolling, the edges and short moves do not', asy
   await swipe(280, 300, 120, 305);
   await expect(day).toHaveText('Idag');
 });
+
+test('a tab never opens at another page\'s place (review #118)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 420 });
+  // A slow phone: the step back lands after the new tab is drawn.
+  await page.addInitScript(() => {
+    const go = history.go.bind(history);
+    history.go = (n) => void setTimeout(() => go(n), 100);
+  });
+  await page.goto('./');
+  // Not Playwright's click, which first scrolls the list itself.
+  const tapLast = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.settings-menu .entry')].pop()!.click());
+  await tab(page, 'Inställningar').click();
+  await expect(page.locator('.settings-menu')).toBeVisible();
+  await page.evaluate(() => scrollTo(0, 150));
+  await page.waitForTimeout(300); // the browser notes the place
+  expect(await page.evaluate(() => scrollY)).toBe(150);
+  await tapLast();
+  await expect(page.locator('.page-head')).toBeVisible();
+  await page.waitForTimeout(300);
+  await tab(page, 'Näringsämnen').click();
+  await expect(page.getByRole('button', { name: '7 dagar' })).toBeVisible();
+  await page.waitForTimeout(300); // what the browser would restore comes late
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  // Back from a page: the list as it was left.
+  await tab(page, 'Inställningar').click();
+  await expect(page.locator('.settings-menu')).toBeVisible();
+  await page.evaluate(() => scrollTo(0, 120));
+  await tapLast();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(120);
+  // Closing a sheet doesn't move what is under it.
+  await tab(page, 'Logga mat').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => scrollY)).toBe(120);
+});
+
+test('a double tap goes one step back (review #118)', async ({ page }) => {
+  await page.goto('./');
+  await tab(page, 'Inställningar').click();
+  await page.locator('.settings-menu .entry').first().click();
+  await expect(page.locator('.page-head')).toBeVisible();
+  const twice = (selector: string) => page.evaluate((s) => { const b = document.querySelector<HTMLElement>(s)!; b.click(); b.click(); }, selector);
+  await twice('nav.tabs button:last-child');
+  await expect(page.locator('.settings-menu')).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(heading(page)).toHaveText('Inställningar');
+  await tab(page, 'Logga mat').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await twice('.sheet-head .btn');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.waitForTimeout(300);
+  await expect(heading(page)).toHaveText('Inställningar');
+  // Closing, and at once another tab.
+  await page.locator('.settings-menu .entry').first().click();
+  await expect(page.locator('.page-head')).toBeVisible();
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('.page-head .btn')!.click();
+    document.querySelector<HTMLElement>('nav.tabs button')!.click();
+  });
+  await expect(page.locator('.meal').first()).toBeVisible();
+  await expect.poll(() => depth(page)).toEqual({ depth: 0 });
+});
+
+test('after a reload on a tab, the first back leaves the app (review #118)', async ({ page }) => {
+  await page.goto('about:blank');
+  await page.goto('./');
+  await tab(page, 'Inställningar').click();
+  await page.locator('.settings-menu .entry').first().click();
+  await expect(page.locator('.page-head')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.meal').first()).toBeVisible();
+  await expect.poll(() => depth(page)).toEqual({ depth: 0 });
+  await page.goBack();
+  expect(page.url()).toBe('about:blank');
+});
