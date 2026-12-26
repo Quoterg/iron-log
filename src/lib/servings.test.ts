@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry, Usage } from './db';
 import type { Food } from './nutrients';
-import { AMOUNT_MEMORY, GRAMS, initialAmount, rememberAmount, servingsFor, toGrams, usualAmount, type LoggedAmount } from './servings';
+import { AMOUNT_MEMORY, currentAmount, GRAMS, initialAmount, rememberAmount, servingsFor, toGrams, usualAmount, type LoggedAmount } from './servings';
 
 const egg: Food = { ref: 'slv:1', sv: 'Ägg kokt', en: null, per100g: [], units: [{ name: 'st', g: 55 }] };
 const entry = (p: Partial<Entry>): Entry => ({ id: 'e', date: '2026-10-09', meal: 'lunch', foodRef: 'slv:1', grams: 110, createdAt: 1, ...p });
 const used = (p: Partial<Usage>): Usage => ({ foodRef: 'slv:1', count: 1, lastUsed: 5, lastGrams: 80, ...p });
 
 describe('servings', () => {
+  it('weighs a logged amount by the measures of today', () => {
+    const scoop = { grams: 60, unit: 'skopa', qty: 1 };
+    expect(currentAmount(scoop, [{ name: 'skopa', g: 50 }])).toEqual({ grams: 50, unit: 'skopa', qty: 1 }); // corrected since
+    expect(currentAmount(scoop, [])).toEqual({ grams: 60 }); // the measure is gone
+    expect(currentAmount({ grams: 80 }, [{ name: 'skopa', g: 50 }])).toEqual({ grams: 80 });
+  });
+
   it('merges built-in and user measures; user wins on name clash', () => {
     const s = servingsFor(egg, [{ name: 'st', g: 60 }, { name: 'min skål', g: 300 }]);
     expect(s).toEqual([{ name: 'st', g: 60 }, { name: 'min skål', g: 300 }]);

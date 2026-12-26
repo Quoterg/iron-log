@@ -131,7 +131,7 @@ function ScreenView({ screen: s }: { screen: Screen }) {
       return <searchView.Lazy meal={s.meal} replaceEntryId={s.replaceEntryId} pickIngredient={s.pickIngredient} forTemplate={s.forTemplate} />;
     case 'food':
       return (
-        <foodView.Lazy foodRef={s.ref} meal={s.meal} entryId={s.entryId} ingredient={s.ingredient} ingredientIndex={s.ingredientIndex} forTemplate={s.forTemplate} stay={s.stay} />
+        <foodView.Lazy foodRef={s.ref} meal={s.meal} entryId={s.entryId} ingredient={s.ingredient} ingredientIndex={s.ingredientIndex} forTemplate={s.forTemplate} stay={s.stay} amount={s.amount} />
       );
     case 'editFood':
       // Supplements have per-unit values: never edit them as per-100 g foods.
@@ -140,7 +140,7 @@ function ScreenView({ screen: s }: { screen: Screen }) {
     case 'copy':
       return <copyView.Lazy meal={s.meal} />;
     case 'scan':
-      return <scanView.Lazy meal={s.meal} />;
+      return <scanView.Lazy meal={s.meal} stay={s.stay} />;
     case 'targets':
       return <targetEditorView.Lazy />;
     case 'recipe':

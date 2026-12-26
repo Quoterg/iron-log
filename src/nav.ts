@@ -6,14 +6,14 @@ import type { Meal } from './lib/db';
 export type Screen =
   /** Search to add a food to a meal, or to swap the food of an existing entry. */
   | { kind: 'search'; meal: Meal; replaceEntryId?: string; pickIngredient?: boolean; forTemplate?: boolean }
-  /** Food detail: add a new entry (meal set; `stay` returns to the search after), or edit an existing one (entryId set). */
-  | { kind: 'food'; ref: string; meal?: Meal; entryId?: string; ingredient?: boolean; ingredientIndex?: number; forTemplate?: boolean; stay?: boolean }
+  /** Food detail: add a new entry (meal set; `stay` returns to the search after; `amount` is what the row showed), or edit an existing one (entryId set). */
+  | { kind: 'food'; ref: string; meal?: Meal; entryId?: string; ingredient?: boolean; ingredientIndex?: number; forTemplate?: boolean; stay?: boolean; amount?: { grams: number; unit?: string; qty?: number } }
   /** Create (no ref) or edit a custom food. `meal` continues to adding it afterwards. */
   | { kind: 'editFood'; ref?: string; name?: string; meal?: Meal }
   /** Copy the shown day's entries (or one meal's) to another date/meal. */
   | { kind: 'copy'; meal?: Meal }
   /** Scan or type a barcode, then continue to the food screen for `meal`. */
-  | { kind: 'scan'; meal: Meal }
+  | { kind: 'scan'; meal: Meal; stay?: boolean }
   /** Adjust macro preset and per-nutrient targets. */
   | { kind: 'targets' }
   /** Create (no ref) or edit a recipe. `meal` continues to logging it afterwards. */

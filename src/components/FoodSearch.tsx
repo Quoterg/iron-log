@@ -5,9 +5,9 @@ import { searchFoods, unavailableSources } from '../lib/foods';
 import { fmt, fmtAmount, lang, t, unitLabel } from '../lib/i18n';
 import { foodName, NUTRIENT_INDEX, value, type Food } from '../lib/nutrients';
 import { back, backTo, closeAll, open, replaceTop } from '../nav';
-import { OFTEN_DAYS, oftenAt, STARTERS } from '../lib/often';
+import { OFTEN_DAYS, oftenAt, STARTERS, type OftenFood } from '../lib/often';
 import { addEntries, date, ensureFoods, entries, favourites, foods, logTemplate, offFoods, quickRefs, recent, recipeDraft, supplementRefs, templateDraft, templates, templateUse, updateEntry, usage, userServings, type Amount } from '../state';
-import { GRAMS, initialAmount, servingsFor, toGrams } from '../lib/servings';
+import { currentAmount, GRAMS, initialAmount, servingsFor, toGrams } from '../lib/servings';
 import { sortTemplates, withItem, type MealTemplate } from '../lib/templates';
 import type { Usage } from '../lib/db';
 import { Sheet } from './Sheet';
@@ -55,11 +55,16 @@ export default function FoodSearch(props: { meal: Meal; replaceEntryId?: string;
     return () => void (live = false);
   }, []);
   // What was in the meal when the search opened stays out; what is added now stays in view, ticked.
-  const often = useMemo(() => {
-    if (!history) return [];
-    const there = new Set(entries.value.filter((e) => e.meal === meal && before.has(e.id)).map((e) => e.foodRef));
-    return oftenAt(history, meal, date.value, (r) => there.has(r) || supplementRefs.value.has(r) || quickRefs.value.has(r));
-  }, [history, meal]);
+  // For every meal at once, so that switching meal has its foods at hand.
+  const oftenBy = useMemo(() => {
+    const by = {} as Record<Meal, OftenFood[]>;
+    for (const m of MEALS) {
+      const there = new Set(entries.value.filter((e) => e.meal === m && before.has(e.id)).map((e) => e.foodRef));
+      by[m] = history ? oftenAt(history, m, date.value, (r) => there.has(r) || supplementRefs.value.has(r) || quickRefs.value.has(r)) : [];
+    }
+    return by;
+  }, [history]);
+  const often = oftenBy[meal];
   const isOften = new Set(often.map((o) => o.ref));
   const listed = (u: Usage) => !isOften.has(u.foodRef) && !(pickIngredient && u.foodRef.startsWith('recipe:'));
   // In the order they had when the search opened: "+" must not move the rows under the finger. A food
@@ -75,10 +80,14 @@ export default function FoodSearch(props: { meal: Meal; replaceEntryId?: string;
     [templates.value, templateUse.value, lang.value],
   );
   // Saved meals show only before typing: resolve their foods only then.
-  const refs = [...often.map((o) => o.ref), ...favs.map((u) => u.foodRef), ...recents.map((u) => u.foodRef), ...starters, ...(query.trim() ? [] : saved.flatMap((m) => m.items.map((i) => i.foodRef)))];
+  const refs = [...MEALS.flatMap((m) => oftenBy[m].map((o) => o.ref)), ...favs.map((u) => u.foodRef), ...recents.map((u) => u.foodRef), ...starters, ...(query.trim() ? [] : saved.flatMap((m) => m.items.map((i) => i.foodRef)))];
+  // The lists appear together, once their foods are known: "Ofta till …" coming in above the others
+  // would move a row away under the finger, and "+" logs at once.
+  const [ready, setReady] = useState(!logging);
   useEffect(() => {
-    void ensureFoods(refs);
-  }, [refs.join()]);
+    const show = () => history && setReady(true);
+    ensureFoods(refs).then(show, show);
+  }, [refs.join(), history]);
 
   // Debounce lightly: search is fast, but avoid queueing work on every keypress on slow phones.
   useEffect(() => {
@@ -105,19 +114,19 @@ export default function FoodSearch(props: { meal: Meal; replaceEntryId?: string;
   // Ingredients can't be recipes (the worker already excludes them; quick lists are filtered here).
   const allowed = (f: Food) => !(pickIngredient && f.ref.startsWith('recipe:'));
 
-  const pick = (f: Food) => {
+  const pick = (f: Food, amount: Amount) => {
     // Copying the whole map re-runs everything that reads it: only when the food is new (M54).
     if (foods.value.get(f.ref) !== f) foods.value = new Map(foods.value).set(f.ref, f);
     if (forTemplate) {
-      open({ kind: 'food', ref: f.ref, ingredient: true, forTemplate: true });
+      open({ kind: 'food', ref: f.ref, ingredient: true, forTemplate: true, amount });
     } else if (pickIngredient) {
-      open({ kind: 'food', ref: f.ref, ingredient: true });
+      open({ kind: 'food', ref: f.ref, ingredient: true, amount });
     } else if (replaceEntryId) {
       void updateEntry(replaceEntryId, { foodRef: f.ref });
       back();
     } else {
       // Already adding several: the food screen returns here, not to the diary.
-      open({ kind: 'food', ref: f.ref, meal, stay: added.length > 0 });
+      open({ kind: 'food', ref: f.ref, meal, stay: added.length > 0, amount });
     }
   };
 
@@ -144,7 +153,9 @@ export default function FoodSearch(props: { meal: Meal; replaceEntryId?: string;
   const inMeal = new Set(
     forTemplate ? templateDraft.value?.map((i) => i.foodRef) : pickIngredient ? recipeDraft.value?.ingredients.map((i) => i.foodRef) : added.map((e) => e.foodRef),
   );
-  const ctx: Ctx = { pick, add: replaceEntryId ? undefined : add, inMeal };
+  // Swapping the food keeps the entry's grams, so that is what every row shows.
+  const swapped = replaceEntryId ? entries.value.find((e) => e.id === replaceEntryId) : undefined;
+  const ctx: Ctx = { pick, add: replaceEntryId ? undefined : add, inMeal, fixed: swapped && { grams: swapped.grams } };
   const addedKcal = added.reduce((s, e) => s + ((entryVector(e, foods.value)?.[NUTRIENT_INDEX.kcal] ?? 0) * e.grams) / 100, 0);
   const n = logging ? added.length : drafted;
   // A past or coming day is said in the title: "+" on another tab logs to the day last shown.
@@ -163,7 +174,7 @@ export default function FoodSearch(props: { meal: Meal; replaceEntryId?: string;
           onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)}
         />
         {logging && (
-          <button class="btn" aria-label={t('scanBarcode')} onClick={() => open({ kind: 'scan', meal })}>
+          <button class="btn" aria-label={t('scanBarcode')} onClick={() => open({ kind: 'scan', meal, stay: added.length > 0 })}>
             <Barcode />
           </button>
         )}
@@ -194,7 +205,7 @@ export default function FoodSearch(props: { meal: Meal; replaceEntryId?: string;
       )}
       {results ? (
         <ul class="results">{results.filter(allowed).map((f) => row(f, ctx))}</ul>
-      ) : query.trim() ? null : (
+      ) : query.trim() || !ready ? null : (
         <>
           <FoodList title={t(`often_${meal}`)} items={often} ctx={ctx} />
           <SavedMeals list={saved} meal={meal} />
@@ -352,9 +363,11 @@ function ScannedList({ ctx }: { ctx: Ctx }) {
 
 /** What the rows can do: open the food, add it at the shown amount, and which are in the meal already. */
 interface Ctx {
-  pick: (f: Food) => void;
+  pick: (f: Food, amount: Amount) => void;
   add?: (f: Food, amount: Amount) => Promise<void>;
   inMeal: Set<string>;
+  /** The same amount on every row (swapping an entry's food). */
+  fixed?: Amount;
 }
 
 const amountText = (a: Amount) => (a.unit && a.qty ? `${fmtAmount(a.qty)} ${unitLabel(a.unit)}` : `${fmtAmount(a.grams)} g`);
@@ -388,15 +401,16 @@ function FoodList({ title, items, ctx }: { title: string; items: { ref: string; 
   );
 }
 
-function row(f: Food, { pick, add, inMeal }: Ctx, given?: Amount) {
+function row(f: Food, { pick, add, inMeal, fixed }: Ctx, given?: Amount) {
   // The amount it opens at (M67), as usually logged, else its first measure or 100 g: what "+" adds.
-  const amount = given ?? usualAmountOf(f);
+  // A meal's own amount is from its entries: weighed by the food's measures as they are now.
+  const amount = fixed ?? (given ? currentAmount(given, servingsFor(f, userServings.value.get(f.ref))) : usualAmountOf(f));
   const per = (key: string) => (value(f.per100g, key) * amount.grams) / 100;
   const name = foodName(f, lang.value);
   const there = inMeal.has(f.ref);
   return (
     <li key={f.ref} class="food-row">
-      <button class="result" onClick={() => pick(f)}>
+      <button class="result" onClick={() => pick(f, amount)}>
         <span class="entry-name">
           {name}
           {f.ref.startsWith('custom:') && (

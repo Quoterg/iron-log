@@ -417,7 +417,7 @@ table.data th, table.data td { text-align: left; padding: 4px 6px; border-bottom
 .page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 4px 0 12px; }
 .page-head h2 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
-/* M64: the last action's message with "Ångra", above the tab bar; under sheets (z 10), so it never covers a form's buttons. */
+/* M64: the last action's message with "Ångra", above the tab bar. Above sheets too (z 10) since M75, where "+" logs and stays; it can lie over a form's lower part for its few seconds, and the form scrolls. */
 .toast-slot { position: fixed; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 11; max-width: 616px; margin: 0 auto; pointer-events: none; }
 .toast {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; pointer-events: auto;
