@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Meal } from '../lib/db';
-import { fmt, fmtAmount, inputNum, lang, parseNum, t, unitLabel } from '../lib/i18n';
-import { foodName, NUTRIENT_INDEX } from '../lib/nutrients';
-import { recipeNutrition } from '../lib/recipes';
+import { amountText, fmt, fmtAmount, inputNum, lang, parseNum, t } from '../lib/i18n';
+import { foodName, NUTRIENT_INDEX, value } from '../lib/nutrients';
+import { recipeNutrition, splitRecipe, type Ingredient } from '../lib/recipes';
 import { scale } from '../lib/totals';
 import { back, open, replaceTop } from '../nav';
-import { deleteRecipe, ensureFoods, foods, recipeDraft, recipes, saveRecipe, type RecipeDraft } from '../state';
+import { deleteRecipe, ensureFoods, entries, foods, quickRefs, recipeDraft, recipes, saveRecipe, supplementRefs, type RecipeDraft } from '../state';
+import { PasteIngredients } from './PasteIngredients';
 import { NutrientGroups } from './NutrientGroups';
 import { Sheet } from './Sheet';
 
@@ -30,17 +31,30 @@ function stash(key: string, draft: RecipeDraft | null) {
   }
 }
 
+/** A logged meal as ingredients: its foods, a recipe among them split, no supplements or quick entries. */
+function ingredientsOf(meal: Meal): Ingredient[] {
+  return entries.value
+    .filter((e) => e.meal === meal && !supplementRefs.value.has(e.foodRef) && !quickRefs.value.has(e.foodRef))
+    .flatMap((e) => {
+      const r = recipes.value.find((x) => x.ref === e.foodRef);
+      if (r) return splitRecipe(e.grams, r);
+      return [{ foodRef: e.foodRef, grams: e.grams, ...(e.unit && e.qty ? { unit: e.unit, qty: e.qty } : {}) }];
+    });
+}
+
 /**
  * Create (no ref) or edit a recipe. The draft lives in `recipeDraft` so that adding an
  * ingredient (search → food screen in ingredient mode) can append to it and come back here.
+ * `from`: a new recipe of the foods logged in that meal (M56), a logged recipe as its ingredients.
  */
-export default function RecipeEditor({ recipeRef, meal }: { recipeRef?: string; meal?: Meal }) {
+export default function RecipeEditor({ recipeRef, meal, from }: { recipeRef?: string; meal?: Meal; from?: Meal }) {
   const existing = recipeRef ? recipes.value.find((r) => r.ref === recipeRef) : undefined;
   const key = recipeRef ?? 'new';
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [servingsError, setServingsError] = useState(false);
   const [stashed, setStashed] = useState<RecipeDraft | null>(null);
+  const [pasting, setPasting] = useState(false);
   const initial = useRef('');
   const saved = useRef(false);
 
@@ -49,7 +63,7 @@ export default function RecipeEditor({ recipeRef, meal }: { recipeRef?: string; 
   useEffect(() => {
     const fresh: RecipeDraft = existing
       ? { ref: existing.ref, name: existing.name, ingredients: existing.ingredients, servings: existing.servings, cookedWeightG: existing.cookedWeightG }
-      : { name: '', ingredients: [], servings: 1 };
+      : { name: '', ingredients: from ? ingredientsOf(from) : [], servings: 1 };
     recipeDraft.value = fresh;
     initial.current = JSON.stringify(fresh);
     setStashed(loadStashed(key));
@@ -166,8 +180,10 @@ export default function RecipeEditor({ recipeRef, meal }: { recipeRef?: string; 
                   onClick={() => open({ kind: 'food', ref: ing.foodRef, ingredient: true, ingredientIndex: i })}
                 >
                   <span class="entry-name">{f ? foodName(f, lang.value) : '…'}</span>
+                  {/* With its energy (M56): "200 dl" of lentils shows itself. */}
                   <span class="num muted">
-                    {ing.unit && ing.qty ? `${fmtAmount(ing.qty)} ${unitLabel(ing.unit)}` : `${fmtAmount(ing.grams)} g`}
+                    {amountText(ing)}
+                    {f && ` · ${fmt((value(f.per100g, 'kcal') * ing.grams) / 100)} kcal`}
                   </span>
                 </button>
                 <button
@@ -184,6 +200,18 @@ export default function RecipeEditor({ recipeRef, meal }: { recipeRef?: string; 
         <button class="btn wide" onClick={() => open({ kind: 'search', meal: 'breakfast', pickIngredient: true })}>
           + {t('addIngredient')}
         </button>
+        {pasting ? (
+          <PasteIngredients
+            onAdd={(list) => {
+              set({ ingredients: [...d.ingredients, ...list] });
+              setPasting(false);
+            }}
+          />
+        ) : (
+          <button type="button" class="btn wide" onClick={() => setPasting(true)}>
+            {t('pasteIngredients')}
+          </button>
+        )}
 
         <label>
           {t('cookedWeight')}
@@ -223,17 +251,20 @@ export default function RecipeEditor({ recipeRef, meal }: { recipeRef?: string; 
           <button class="btn primary" disabled={busy || missing} onClick={() => void save()}>
             {t('save')}
           </button>
+        </div>
+        {/* On its own, away from "Spara" and the ingredients' "×" (M56); Ångra in the toast. */}
+        <div class="links">
           {existing && !existing.deleted && (
             <button
-              class="btn danger"
+              type="button"
+              class="link danger"
               onClick={async () => {
-                if (!confirm(t('confirmDeleteRecipe'))) return;
                 saved.current = true;
                 await deleteRecipe(existing.ref);
                 back();
               }}
             >
-              {t('remove')}
+              {t('deleteRecipe')}
             </button>
           )}
         </div>

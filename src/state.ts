@@ -511,10 +511,14 @@ export async function addQuickEntry(meal: Meal, v: QuickValues): Promise<void> {
 export async function deleteCustomFood(ref: string): Promise<void> {
   const f = customFoods.value.find((x) => x.ref === ref);
   if (!f) return;
-  const next = { ...f, deleted: true, updatedAt: Date.now() };
-  customFoods.value = customFoods.value.map((x) => (x.ref === ref ? next : x));
-  syncCustomFoods();
-  await db.putCustomFood(next);
+  const put = async (x: CustomFood) => {
+    customFoods.value = customFoods.value.map((y) => (y.ref === ref ? x : y));
+    syncCustomFoods();
+    await db.putCustomFood(x);
+  };
+  await put({ ...f, deleted: true, updatedAt: Date.now() });
+  // It leaves the search, not the diary; Ångra instead of a question first (M56).
+  showToast(t('toastDeleted').replace('{name}', f.sv), () => put({ ...f, updatedAt: Date.now() }));
 }
 
 // --- Usage: recent, frequent, favourites ---
@@ -641,8 +645,16 @@ export async function saveTemplate(input: { id?: string; name: string; items: Me
 }
 
 export async function deleteTemplate(id: string): Promise<void> {
-  templates.value = templates.value.filter((m) => m.id !== id);
+  const m = templates.value.find((x) => x.id === id);
+  templates.value = templates.value.filter((x) => x.id !== id);
   await db.deleteTemplate(id);
+  if (m) {
+    showToast(t('toastDeleted').replace('{name}', m.name), async () => {
+      const back = { ...m, updatedAt: Date.now() };
+      templates.value = [...templates.value, back];
+      await db.putTemplate(back);
+    });
+  }
 }
 
 /**
@@ -929,9 +941,13 @@ export async function deleteRecipe(ref: string): Promise<void> {
   const r = recipes.value.find((x) => x.ref === ref);
   if (!r) return;
   const next = { ...r, deleted: true, updatedAt: Date.now() };
-  recipes.value = recipes.value.map((x) => (x.ref === ref ? next : x));
-  syncCustomFoods();
-  await db.putRecipe(next);
+  const put = async (x: StoredRecipe) => {
+    recipes.value = recipes.value.map((y) => (y.ref === ref ? x : y));
+    syncCustomFoods();
+    await db.putRecipe(x);
+  };
+  await put(next);
+  showToast(t('toastDeleted').replace('{name}', r.name), () => put({ ...r, updatedAt: Date.now() }));
 }
 
 // --- Body log ---

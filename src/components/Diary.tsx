@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { lazyView } from '../lazy';
 import { ensurePriceBook, priceBook, type Cost } from '../lib/cost';
 import { entryVector, isoDate, MEALS, type Entry } from '../lib/db';
-import { activityName, fmt, fmtAmount, lang, nutrientName, t, unitLabel } from '../lib/i18n';
+import { activityName, amountText, fmt, fmtAmount, lang, nutrientName, t, unitLabel } from '../lib/i18n';
 import { foodName, NUTRIENT_INDEX, NUTRIENTS, value } from '../lib/nutrients';
 import { energySplit } from '../lib/totals';
 import { open } from '../nav';
@@ -155,6 +155,9 @@ export function Diary() {
                 <button class="link" onClick={() => (setMenu(null), open({ kind: 'template', meal }))}>
                   {t('saveAsMeal')}
                 </button>
+                <button class="link" onClick={() => (setMenu(null), open({ kind: 'recipe', from: meal }))}>
+                  {t('mealToRecipe')}
+                </button>
                 {/* The whole meal at once (M41) instead of one entry at a time; asked in place (M64). */}
                 <button class="link" onClick={() => (setMenu(null), (clearingShown = null), setClearing(meal))}>
                   {t('clearMeal')}
@@ -208,7 +211,7 @@ export function Diary() {
                     <button class="entry" onClick={() => open({ kind: 'food', ref: e.foodRef, entryId: e.id })}>
                       <span class="entry-name">{name(e.foodRef)}</span>
                       <span class="num muted">
-                        {e.unit && e.qty ? `${fmtAmount(e.qty)} ${unitLabel(e.unit)}` : `${fmtAmount(e.grams)} g`}
+                        {amountText(e)}
                       </span>
                       <span class="num">{fmt(entryKcal(e))} kcal</span>
                     </button>
@@ -468,7 +471,7 @@ function SupplementCard() {
                 </button>
                 {taken.length > 0 && (
                   <button class="btn small num" onClick={() => open({ kind: 'food', ref: f.ref, entryId: taken[taken.length - 1].id })}>
-                    {fmtAmount(qty)} {unitLabel(s.unit)}
+                    {fmtAmount(qty)} {unitLabel(s.unit, qty)}
                   </button>
                 )}
                 {s.perDay === 0 && (

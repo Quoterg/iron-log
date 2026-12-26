@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { addDays, isoDate, MEALS, type Meal } from '../lib/db';
-import { fmt, fmtAmount, lang, t, unitLabel } from '../lib/i18n';
+import { amountText, fmt, lang, t } from '../lib/i18n';
 import { foodName, value } from '../lib/nutrients';
 import { closeAll } from '../nav';
 import { copyEntries, date, ensureFoods, entries, foods, loadDay } from '../state';
@@ -46,7 +46,7 @@ export function CopySheet({ meal }: { meal?: Meal }) {
                 <label class="entry">
                   <input type="checkbox" checked={!off.has(e.id)} onChange={() => toggle(e.id)} />
                   <span class="entry-name">{f ? foodName(f, lang.value) : '…'}</span>
-                  <span class="num muted">{e.unit && e.qty ? `${fmtAmount(e.qty)} ${unitLabel(e.unit)}` : `${fmtAmount(e.grams)} g`}</span>
+                  <span class="num muted">{amountText(e)}</span>
                 </label>
               </li>
             );

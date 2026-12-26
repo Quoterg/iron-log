@@ -102,7 +102,9 @@ test('an unsaved draft can be restored or discarded; ingredients cannot be recip
 });
 
 test('a recipe can be deleted from the list in Settings and from its food screen (M41); logged days keep it', async ({ page }) => {
-  page.on('dialog', (d) => d.accept());
+  page.on('dialog', () => {
+    throw new Error('no browser dialogs');
+  });
   await page.goto('./');
   const create = async (name: string) => {
     await settingsTab(page);
@@ -119,6 +121,11 @@ test('a recipe can be deleted from the list in Settings and from its food screen
   // From the list: the × next to it, no need to open the editor.
   await page.getByRole('button', { name: 'Ta bort Gröt A' }).click();
   await expect(page.locator('.entry', { hasText: 'Gröt A' })).toHaveCount(0);
+  // Nothing is asked first (M56): Ångra brings it back.
+  await page.locator('.toast', { hasText: 'Borttaget: Gröt A' }).getByRole('button', { name: 'Ångra' }).click();
+  await expect(page.locator('.entry', { hasText: 'Gröt A' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ta bort Gröt A' }).click();
+  await expect(page.locator('.entry', { hasText: 'Gröt A' })).toHaveCount(0);
   await expect(page.locator('.entry', { hasText: 'Gröt B' })).toBeVisible();
 
   // Log Gröt B, then delete the recipe from its food screen: gone from search, still in the diary.
@@ -133,4 +140,40 @@ test('a recipe can be deleted from the list in Settings and from its food screen
   await meal(page, 1).getByRole('button', { name: /Lägg till/ }).click();
   await page.getByPlaceholder(/Sök livsmedel/).fill('gröt b');
   await expect(page.locator('.result', { hasText: 'Gröt B' })).toHaveCount(0);
+});
+
+test('a recipe from a logged meal, and from a pasted ingredient list (M56)', async ({ page }) => {
+  await page.goto('./');
+  await meal(page, 2).getByRole('button', { name: /Lägg till/ }).click();
+  await page.getByPlaceholder(/Sök livsmedel/).fill('ägg kokt');
+  await page.locator('.result', { hasText: /^Ägg kokt/ }).first().click();
+  await page.getByLabel('Mängd', { exact: true }).fill('2');
+  await page.getByRole('button', { name: 'Lägg till', exact: true }).click();
+  await meal(page, 2).getByRole('button', { name: /^Fler val för/ }).click();
+  await meal(page, 2).getByRole('button', { name: 'Skapa recept' }).click();
+  const rows = page.locator('.ingredient');
+  await expect(rows).toHaveCount(1);
+  // Each ingredient with its energy, so a wrong unit shows.
+  await expect(rows.first()).toContainText(/Ägg kokt.*2 st · 1\d\d kcal/);
+
+  // Pasted: understood line by line, shown before anything is added.
+  await page.getByRole('button', { name: 'Klistra in ingredienser' }).click();
+  await page.getByLabel('En ingrediens per rad').fill('Gryta:\n400 g kycklingfilé\n2 dl kokosmjölk\n½ xyzzyplugh\n1 banan');
+  const lines = page.locator('.paste li');
+  await expect(lines).toHaveCount(4);
+  await expect(lines.nth(0)).toContainText('400 g kycklingfilé → 400 g');
+  await expect(lines.nth(2)).toContainText('hittades inte');
+  await expect(lines.nth(3)).toContainText('1 banan → 1 st');
+  await lines.nth(3).getByRole('checkbox').uncheck();
+  await page.getByRole('button', { name: 'Lägg till 2 i receptet' }).click();
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(1)).toContainText(/^Kyckling.*400 g/);
+  await page.getByLabel('Namn', { exact: true }).fill('Äggryta');
+  await page.getByRole('button', { name: 'Spara', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // The meal is as it was; the recipe can be logged.
+  await expect(meal(page, 2).locator('.entry')).toHaveCount(1);
+  await meal(page, 0).getByRole('button', { name: /Lägg till/ }).click();
+  await page.getByPlaceholder(/Sök livsmedel/).fill('äggryta');
+  await expect(page.locator('.result', { hasText: 'Äggryta' })).toContainText('1 portion');
 });

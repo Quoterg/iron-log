@@ -95,7 +95,6 @@ export function FoodEditor(props: { foodRef?: string; name?: string; meal?: Meal
               type="button"
               class="btn danger"
               onClick={async () => {
-                if (!confirm(t('confirmDeleteFood'))) return;
                 await deleteCustomFood(existing.ref);
                 back();
               }}

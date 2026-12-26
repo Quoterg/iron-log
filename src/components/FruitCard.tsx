@@ -129,7 +129,7 @@ export default function FruitCard({ low, amounts, covered, embedded }: { low: Ga
                     <button class="result" onClick={() => open({ kind: 'food', ref: i.fruit.food, meal: mealAt(new Date()) })}>
                       <span class="entry-name">{fruitName(i.fruit)}</span>
                       <span class="muted">
-                        {tf('fruitAmount').replace('{count}', fmt(i.count)).replace('{unit}', unitLabel(i.fruit.unit[0])).replace('{grams}', fmt(i.grams))}
+                        {tf('fruitAmount').replace('{count}', fmt(i.count)).replace('{unit}', unitLabel(i.fruit.unit[0], i.count)).replace('{grams}', fmt(i.grams))}
                         {' · '}
                         {originText(i.fruit, month)}
                       </span>

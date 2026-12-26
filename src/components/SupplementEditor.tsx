@@ -192,7 +192,6 @@ export default function SupplementEditor(props: { foodRef?: string }) {
               type="button"
               class="btn danger"
               onClick={async () => {
-                if (!confirm(t('confirmDeleteFood'))) return;
                 await deleteCustomFood(existing.ref);
                 back();
               }}

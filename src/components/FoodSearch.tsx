@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { addDays, entriesBetween, entryVector, isoDate, MEALS, type Entry, type Meal } from '../lib/db';
 import { dayLabel } from '../lib/day-label';
 import { searchFoods, unavailableSources } from '../lib/foods';
-import { fmt, fmtAmount, lang, t, unitLabel } from '../lib/i18n';
+import { amountText, fmt, lang, t } from '../lib/i18n';
 import { foodName, NUTRIENT_INDEX, value, type Food } from '../lib/nutrients';
 import { back, backTo, closeAll, open, replaceTop } from '../nav';
 import { OFTEN_DAYS, oftenAt, STARTERS, type OftenFood } from '../lib/often';
@@ -303,7 +303,7 @@ function SavedMeals({ list, meal }: { list: MealTemplate[]; meal: Meal }) {
                       />
                       <span>
                         {f ? foodName(f, lang.value) : '…'}{' '}
-                        <span class="muted small">{i.unit && i.qty ? `${fmtAmount(i.qty)} ${unitLabel(i.unit)}` : `${fmtAmount(i.grams)} g`}</span>
+                        <span class="muted small">{amountText(i)}</span>
                       </span>
                     </label>
                   );
@@ -369,8 +369,6 @@ interface Ctx {
   /** The same amount on every row (swapping an entry's food). */
   fixed?: Amount;
 }
-
-const amountText = (a: Amount) => (a.unit && a.qty ? `${fmtAmount(a.qty)} ${unitLabel(a.unit)}` : `${fmtAmount(a.grams)} g`);
 
 const Barcode = () => (
   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" aria-hidden="true">

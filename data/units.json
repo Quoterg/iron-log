@@ -31,7 +31,7 @@
     { "match": "^(Vispgrädde|Matlagningsgrädde|Gräddfil|Crème fraiche|Creme fraiche)", "units": [["msk", 15], ["dl", 100]] },
     { "match": "^Kvarg", "units": [["dl", 110], ["msk", 17]] },
 
-    { "match": "^Havregryn", "units": [["dl", 35], ["msk", 6]] },
+    { "match": "^Havregryn( |$)", "units": [["dl", 35], ["msk", 6]] },
     { "match": "^Havregrynsgröt|^Gröt", "units": [["portion", 250], ["dl", 100]] },
     { "match": "^Frukostflingor", "units": [["dl", 40], ["portion", 50]] },
     { "match": "^Ris .*okokt", "units": [["dl", 85]] },
