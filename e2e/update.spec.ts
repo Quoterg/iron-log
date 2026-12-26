@@ -156,3 +156,28 @@ test('an app page from before the routes (it does not say how it started) still 
   await expect(bar(page)).toBeVisible();
   await context.unrouteAll();
 });
+
+test('an installed app is resumed, not started: a new version is found then too (M61)', async ({ page, context }) => {
+  test.slow();
+  await cachedStart(page);
+  let asked = 0;
+  await context.route(isAppPage, async (route) => {
+    asked++;
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()).replace('</body>', '<!-- v2 --></body>') });
+  });
+  const resume = (minutes: number) =>
+    page.evaluate((ms) => {
+      const now = Date.now.bind(Date);
+      Date.now = () => now() + ms;
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, minutes * 60_000);
+  await resume(5);
+  await page.waitForTimeout(700);
+  expect(asked).toBe(0); // back from another app a moment later: nothing is fetched
+  await resume(30);
+  await expect(bar(page)).toBeVisible();
+  await bar(page).getByRole('button', { name: 'Starta om' }).click();
+  await expect.poll(() => page.content()).toContain('<!-- v2 -->');
+  await context.unrouteAll({ behavior: 'ignoreErrors' }); // the restarted page may be looking for a version right now
+});

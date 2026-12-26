@@ -10,8 +10,8 @@ export type Screen =
   | { kind: 'search'; meal: Meal; replaceEntryId?: string; pickIngredient?: boolean; forTemplate?: boolean }
   /** Food detail: add a new entry (`meal` when already chosen, else it is asked for; `stay` returns to the search after; `amount` is what the row showed), or edit an existing one (entryId set). */
   | { kind: 'food'; ref: string; meal?: Meal; entryId?: string; ingredient?: boolean; ingredientIndex?: number; forTemplate?: boolean; stay?: boolean; amount?: { grams: number; unit?: string; qty?: number } }
-  /** Create (no ref) or edit a custom food. `meal` continues to adding it afterwards. */
-  | { kind: 'editFood'; ref?: string; name?: string; meal?: Meal }
+  /** Create (no ref) or edit a custom food. `meal` continues to adding it afterwards; `from` starts with that food's values (M55). */
+  | { kind: 'editFood'; ref?: string; from?: string; name?: string; meal?: Meal }
   /** Copy the shown day's entries (or one meal's) to another date/meal. */
   | { kind: 'copy'; meal?: Meal }
   /** Scan or type a barcode, then continue to the food screen for `meal`. */
@@ -23,7 +23,8 @@ export type Screen =
   /** Top foods for one nutrient over a date range. */
   | { kind: 'contributors'; key: string; from: string; to: string }
   /** Log exercise for the selected day. */
-  | { kind: 'activity' }
+  /** Log an activity, or change the logged one with `id` (M60). */
+  | { kind: 'activity'; id?: string }
   /** Create or edit a supplement. */
   | { kind: 'supplement'; ref?: string }
   /** Sync with another of the user's devices. */

@@ -543,7 +543,7 @@ held items (M18d, M19c, M22, M37) and "Later" items stay untouched until the own
   - No DB schema or sync changes; all in lazy `TemplateSheet.tsx`, `CopySheet.tsx`, `Settings.tsx`.
   - Tests: unit (template item update/add, selective `copyEntries`), e2e (create/edit a saved meal in
     Settings; copy a past meal to today with one item unticked), axe + 200 %.
-- [ ] **M55 Custom foods per portion, copy food to custom & remove custom measures (`FoodEditor.tsx`,
+- [x] **M55 Custom foods per portion, copy food to custom & remove custom measures (`FoodEditor.tsx`,
   `FoodDetail.tsx`)** — package labels often state nutrition per piece/portion rather than only per
   100 g, scanned products (`off:*`) with missing micronutrients can't be used as a starting point for
   an editable custom food, and a mistyped custom measure (`userServings`) can't be deleted.
@@ -648,7 +648,7 @@ held items (M18d, M19c, M22, M37) and "Later" items stay untouched until the own
   - Tests: unit (window trend delta and weekly rate across irregular weigh-ins, profile weight
     fallback after deleting latest entry), e2e (tap a table row → edit or delete the weigh-in → chart
     and profile update), axe + 200 %.
-- [ ] **M60 Activity log editing & recent-activity chips (`ActivitySheet.tsx`, `Diary.tsx`,
+- [x] **M60 Activity log editing & recent-activity chips (`ActivitySheet.tsx`, `Diary.tsx`,
   `state.ts`)** — logged activities in `ActivityCard` are static (`span.entry-static`) so fixing the
   duration requires deleting and re-adding, and `ActivitySheet` always resets to walking 30 min.
   - **Edit a logged activity**: in `Diary.tsx` (`ActivityCard`), make each activity row a button
@@ -661,7 +661,7 @@ held items (M18d, M19c, M22, M37) and "Later" items stay untouched until the own
   - Tests: unit (`updateActivity` recalculating `kcal` and stamping `meta`, recent-activity
     deduplication), e2e (log an activity → tap it in the diary → change minutes → `burnedToday` and
     energy target update; tap a recent-activity chip), axe + 200 %.
-- [ ] **M61 Update check on resume & library search (`public/sw.js`, `src/main.tsx`,
+- [x] **M61 Update check on resume & library search (`public/sw.js`, `src/main.tsx`,
   `Settings.tsx`)** — an installed PWA/TWA is resumed rather than reloaded, so `sw.js` currently only
   discovers a new version on cold start (fixed in sister app Iron Notes, `0271315`), and `Settings →
   Mina livsmedel, recept & måltider` becomes a long unsearchable scroll once the library grows.
@@ -823,7 +823,10 @@ Order: M79 → M80 → M81, then the rest of Phase 14 (M55, M60, M61, release M7
   the diary, then out; each tab keeps its place, and tapping the tab shown goes to its top; swipe sideways
   to change the day; no text selection by holding, no pull-to-reload; drawn icons instead of characters,
   and an icon with a label on every tab. The app's splash fades in 120 ms instead of 300 (needs the next APK).
-- [ ] **M81 Design pass** — every screen, light and dark.
+- [x] **M81 Design pass** — every screen, light and dark. Headers are solid, without a line, and carry on
+  the page's glow, which fades in below the status bar; titles to the left on every screen, one header on
+  Settings' pages instead of two; own checkboxes and select arrows; round plain buttons for remove; the
+  "Ångra" message as a dark snackbar (light at night); the meal's menu as chips.
 
 ## Later — ideas, not scheduled
 

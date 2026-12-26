@@ -56,7 +56,7 @@ test('export a backup, delete everything, import it back; export CSV', async ({ 
   await expect(meal(page, 0).locator('.entry')).toContainText(/Havregryn/);
   await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
   await page.locator('.settings-menu .entry', { hasText: 'Mina livsmedel, recept & måltider' }).click();
-  await expect(page.getByRole('button', { name: /Min smoothie/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Min smoothie/ })).toBeVisible();
 });
 
 test('a broken backup file is rejected without importing anything', async ({ page }) => {

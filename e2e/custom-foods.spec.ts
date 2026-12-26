@@ -57,8 +57,7 @@ test('create a custom food, log it, edit the entry and the food, then delete the
   // Delete from Settings → gone from search, but the diary entry still shows it.
   await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
   await page.locator('.settings-menu .entry', { hasText: 'Mina livsmedel, recept & måltider' }).click();
-  page.once('dialog', (d) => d.accept());
-  await page.getByRole('button', { name: /Mitt proteinpulver/ }).click();
+  await page.getByRole('button', { name: /^Mitt proteinpulver/ }).click();
   await page.getByRole('button', { name: 'Ta bort' }).click();
   await expect(page.getByText(/inga egna livsmedel/)).toBeVisible();
   await page.getByRole('button', { name: 'Dagbok', exact: true }).click();
@@ -98,4 +97,114 @@ test('food detail shows all nutrients for the chosen amount and the data source'
   await expect(page.getByText(/Näringsvärden för vald mängd \(50 g\)/)).toBeVisible();
   await expect(page.getByText('Järn')).toBeVisible();
   await expect(page.getByText(/Livsmedelsverkets livsmedelsdatabas/)).toBeVisible();
+});
+
+const kcal = (page: Page) => page.getByLabel('Energi (kcal)', { exact: true });
+const protein = (page: Page) => page.getByLabel('Protein (g)', { exact: true });
+
+test('a label per portion (M55): typed as it says, stored per 100 g, logged as a portion', async ({ page }) => {
+  await page.goto('./');
+  await meal(page, 0).getByRole('button', { name: /Lägg till/ }).click();
+  await page.getByPlaceholder(/Sök livsmedel/).fill('Min bar');
+  await page.getByRole('button', { name: /Skapa eget livsmedel/ }).click();
+  await kcal(page).fill('90'); // typed before noticing that the label is per portion: stays as typed
+  await page.getByRole('button', { name: 'Per portion' }).click();
+  await expect(kcal(page)).toHaveValue('90');
+  await expect(page.locator('p.muted', { hasText: 'Fyll i vad portionen väger' })).toBeVisible();
+  await protein(page).fill('4,5');
+  // Without the weight nothing can be converted, and it says so.
+  await page.getByRole('button', { name: 'Spara' }).click();
+  await expect(page.locator('.error-text', { hasText: 'Fyll i vad portionen väger' })).toBeVisible();
+  await page.getByLabel('Portionens vikt (g)').fill('30');
+  await page.getByRole('button', { name: 'Per 100 g' }).click();
+  await expect(kcal(page)).toHaveValue('300');
+  await page.getByRole('button', { name: 'Per portion' }).click();
+  await expect(protein(page)).toHaveValue('4,5');
+  await page.getByRole('button', { name: 'Spara' }).click();
+  // On to logging, with the portion as its measure.
+  await expect(page.getByRole('heading', { name: /Min bar/ })).toBeVisible();
+  await expect(page.locator('.preview')).toContainText('300 kcal / 100 g');
+  await page.getByLabel('Mått').selectOption('portion');
+  await expect(page.locator('.preview')).toContainText('90 kcal');
+  await page.getByRole('button', { name: 'Lägg till', exact: true }).click();
+  await expect(meal(page, 0).locator('.entry')).toContainText('90 kcal');
+});
+
+test('an own food from a database food, and removing a measure (M55)', async ({ page }) => {
+  await page.goto('./');
+  await meal(page, 0).getByRole('button', { name: /Lägg till/ }).click();
+  await page.getByPlaceholder(/Sök livsmedel/).fill('havregryn');
+  await page.getByRole('dialog').locator('.result', { hasText: 'Havregryn fullkorn' }).first().click();
+  await page.getByRole('button', { name: 'Skapa eget utifrån detta' }).click();
+  await expect(page.getByLabel('Namn', { exact: true })).toHaveValue('Havregryn fullkorn');
+  const was = await protein(page).inputValue();
+  await kcal(page).fill('400');
+  await page.getByRole('button', { name: 'Spara' }).click();
+  await expect(page.getByRole('heading', { name: /Havregryn fullkorn/ })).toContainText('Eget');
+  const top = page.locator('#app > :not([hidden]) > .sheet'); // the database food is still open under it
+  await expect(top.locator('.preview')).toContainText('400 kcal / 100 g');
+  await page.getByRole('button', { name: 'Redigera livsmedel' }).click();
+  await expect(protein(page)).toHaveValue(was); // untouched values are kept
+  await page.goBack();
+
+  await top.getByRole('button', { name: '+ Eget mått' }).click();
+  await top.getByLabel('Namn på måttet').fill('min skål');
+  await top.getByLabel('Vikt (g)', { exact: true }).fill('45');
+  await top.locator('.serving-form').getByRole('button', { name: 'Spara' }).click();
+  await expect(top.getByLabel('Mått')).toHaveValue('min skål');
+  const options = top.getByLabel('Mått').locator('option', { hasText: 'min skål' });
+  await top.getByRole('button', { name: 'Ta bort måttet' }).click();
+  await expect(options).toHaveCount(0);
+  await expect(top.getByLabel('Mängd')).toHaveValue('45'); // the same weight, in grams
+  await page.getByRole('button', { name: 'Ångra' }).click();
+  await expect(options).toHaveCount(1);
+  await top.getByLabel('Mått').selectOption('min skål');
+  await top.getByRole('button', { name: 'Ta bort måttet' }).click();
+  await expect(options).toHaveCount(0);
+  await page.reload();
+  // Gone for good, unlike the measures the copy brought with it.
+  const stored = await page.evaluate(async () => {
+    const req = indexedDB.open('iron-log');
+    const db: IDBDatabase = await new Promise((ok, err) => ((req.onsuccess = () => ok(req.result)), (req.onerror = err)));
+    const all = db.transaction('servings').objectStore('servings').getAll();
+    return new Promise((ok) => (all.onsuccess = () => ok(JSON.stringify(all.result))));
+  });
+  expect(stored).not.toContain('min skål');
+});
+
+test('the library: a filter once there are many, and removing right in the list (M61)', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('.meal').first()).toBeVisible();
+  const library = async () => {
+    await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
+    await page.locator('.settings-menu .entry', { hasText: 'Mina livsmedel, recept & måltider' }).click();
+  };
+  const filter = page.getByPlaceholder('Sök bland dina');
+  await library();
+  await expect(page.getByRole('heading', { name: 'Mina livsmedel', exact: true })).toBeVisible();
+  await expect(filter).toHaveCount(0); // nothing to search in
+  await page.evaluate(async () => {
+    const req = indexedDB.open('iron-log');
+    const db: IDBDatabase = await new Promise((ok, err) => ((req.onsuccess = () => ok(req.result)), (req.onerror = err)));
+    const tx = db.transaction(['customFoods', 'templates'], 'readwrite');
+    for (let i = 0; i < 8; i++) tx.objectStore('customFoods').put({ ref: `custom:${i}`, sv: `Köttbullar ${i}`, en: null, per100g: [200], createdAt: i, updatedAt: i });
+    tx.objectStore('templates').put({ id: 't', name: 'Söndagsfrukost', items: [], createdAt: 1, updatedAt: 1 });
+    await new Promise((ok) => (tx.oncomplete = ok));
+  });
+  await page.reload();
+  await expect(page.locator('.meal').first()).toBeVisible();
+  await library();
+  await filter.fill('SONDAG');
+  await expect(page.locator('.entries .entry')).toHaveText([/Söndagsfrukost/]);
+  await expect(page.getByRole('heading', { name: 'Mina livsmedel', exact: true })).toHaveCount(0);
+  await filter.fill('finns inte');
+  await expect(page.getByText('Inga träffar')).toBeVisible();
+  await filter.fill('bullar 3');
+  await page.getByRole('button', { name: 'Ta bort Köttbullar 3' }).click();
+  await expect(page.getByText('Borttaget: Köttbullar 3')).toBeVisible();
+  // Down to eight: the filter goes, and the rest shows.
+  await expect(filter).toHaveCount(0);
+  await expect(page.locator('.entries .entry')).toHaveCount(8);
+  await page.getByRole('button', { name: 'Ångra' }).click();
+  await expect(page.locator('.entries .entry')).toHaveText([/Köttbullar 3/]); // filtered as it was
 });

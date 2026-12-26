@@ -92,7 +92,7 @@ export function Diary() {
         backupReminder.value && !backupState.value.backupReminderOff && <BackupCard />
       )}
       <section class="card summary">
-        <Bar label={t('energy')} amount={g('kcal')} unit="kcal" target={tg.kcal} hero />
+        <Bar label={t('energy')} amount={g('kcal')} unit="kcal" target={tg.kcal} hero past={date.value < isoDate(new Date())} />
         {settings.value.addBurnedToTarget && burnedToday.value > 0 && (
           <p class="muted small">{t('targetInclActivity').replace('{kcal}', fmt(burnedToday.value))}</p>
         )}
@@ -348,7 +348,7 @@ function EnergyNote({ now }: { now: Date }) {
         </button>
         {why && <energyWhy.Lazy change={c} />}
       </span>
-      <button class="btn small" aria-label={t('notNow')} title={t('notNow')} onClick={() => void updateSettings({ energyChange: { ...c, seen: true } })}>
+      <button class="btn icon quiet" aria-label={t('notNow')} title={t('notNow')} onClick={() => void updateSettings({ energyChange: { ...c, seen: true } })}>
         <Icon name="close" size={18} />
       </button>
     </section>
@@ -384,12 +384,12 @@ function ActivityCard() {
             const name = types ? (type ? activityName(type) : a.type) : '…';
             return (
               <li key={a.id} class="ingredient">
-                <span class="entry entry-static">
+                <button class="entry" onClick={() => open({ kind: 'activity', id: a.id })}>
                   <span class="entry-name">{name}</span>
                   <span class="num muted">{fmt(a.minutes)} min</span>
                   <span class="num">{fmt(a.kcal)} kcal</span>
-                </span>
-                <button class="btn small" aria-label={`${t('remove')} ${name}`} onClick={async () => {
+                </button>
+                <button class="btn icon quiet" aria-label={`${t('remove')} ${name}`} onClick={async () => {
                     const gone = await removeActivity(a.id);
                     if (gone) showToast(t('toastActivityRemoved').replace('{name}', name), () => restoreActivity(gone));
                   }}
