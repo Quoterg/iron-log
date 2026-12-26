@@ -53,7 +53,7 @@ test('a target nobody typed follows the profile once it is filled; a typed one s
   const kcal = page.getByLabel('Energimål per dag (kcal)');
   await kcal.fill('2300');
   await kcal.blur();
-  await page.getByRole('button', { name: /^‹ / }).click();
+  await page.getByRole('button', { name: /^(Tillbaka|Back)/ }).click();
   await page.getByLabel('Vikt (kg)', { exact: true }).fill('85');
   await page.getByLabel('Vikt (kg)', { exact: true }).blur();
   await expect(link).toContainText('2 300 kcal');

@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { addDays, entriesBetween, entryVector, isoDate, MEALS, type Entry, type Meal } from '../lib/db';
 import { dayLabel } from '../lib/day-label';
@@ -282,7 +283,7 @@ function SavedMeals({ list, meal }: { list: MealTemplate[]; meal: Meal }) {
                 </span>
               </button>
               <button class="btn add-btn" aria-label={t('addNamed').replace('{name}', m.name)} onClick={() => void log(m)}>
-                +
+                <Icon name="plus" size={22} />
               </button>
             </div>
             {/* Some of a saved meal (M50): all ticked, untick what isn't eaten this time. */}
@@ -349,7 +350,7 @@ function ScannedList({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <button class="link list-title" aria-expanded={shown > 0} onClick={() => setShown(shown ? 0 : SCANNED_PAGE)}>
-        {shown ? '▾' : '▸'} {t('scannedFoods').replace('{n}', String(list.length))}
+        <Icon name={shown ? 'down' : 'right'} size={18} /> {t('scannedFoods').replace('{n}', String(list.length))}
       </button>
       {shown > 0 && <ul class="results">{sorted.slice(0, shown).map((f) => row(foods.value.get(f.ref) ?? f, ctx))}</ul>}
       {shown > 0 && sorted.length > shown && (
@@ -424,7 +425,7 @@ function row(f: Food, { pick, add, inMeal, fixed }: Ctx, given?: Amount) {
       </button>
       {add && (
         <button class={there ? 'btn add-btn on' : 'btn add-btn'} aria-label={t('addNamed').replace('{name}', `${name}, ${amountText(amount)}`)} onClick={() => void add(f, amount)}>
-          {there ? '✓' : '+'}
+          <Icon name={there ? 'check' : 'plus'} size={22} />
         </button>
       )}
     </li>

@@ -1,11 +1,14 @@
 import { Fragment } from 'preact';
+import { useEffect } from 'preact/hooks';
 import { addDays, isoDate, MEALS } from './lib/db';
 import { t } from './lib/i18n';
 import { dayLabel } from './lib/day-label';
 import { mealAt } from './lib/usual';
 import { Diary } from './components/Diary';
 import { lazyView } from './lazy';
-import { closeAll, open, stack, top, type Screen } from './nav';
+import { Icon } from './components/Icon';
+import { goTab, open, opened, stack, top, type Screen } from './nav';
+import { onSwipe, slideIn } from './motion';
 import { date, entries, loadDay, supplementRefs, toast, updateReady, view, type View } from './state';
 
 const TABS: View[] = ['diary', 'nutrients', 'body', 'settings'];
@@ -48,6 +51,7 @@ export function App() {
   // A Settings page (M44) is shown in the tab itself, not as a sheet over it.
   const sheet = top.value && top.value.kind !== 'settings';
   const page = settingsShown();
+  useEffect(() => onSwipe((d) => view.value === 'diary' && !stack.value.length && step(d)), []);
   return (
     <>
       {/* Stays rendered under the full-screen sheet so its scroll position survives. */}
@@ -76,7 +80,7 @@ export function App() {
               {/* Logging food is what the app is for: one tap away on every tab (M75). */}
               {i === 2 && (
                 <button class="add" aria-label={t('logFood')} onClick={() => open({ kind: 'search', meal: mealNow() })}>
-                  +
+                  <Icon name="plus" size={26} />
                 </button>
               )}
               <button
@@ -86,12 +90,12 @@ export function App() {
                 onPointerDown={PREFETCH[v]}
                 // Leaving a Settings page by its tab: its history steps go with it (M44). Tapping the
                 // Settings tab itself on a page does the same: back to the list, as tab bars do.
-                onClick={() => {
-                  if (stack.value.some((s) => s.kind === 'settings')) closeAll();
-                  view.value = v;
-                }}
+                onClick={() => goTab(v)}
               >
-                {v === 'settings' ? <SettingsIcon /> : v === 'nutrients' ? t('nutrientsTab') : t(v)}
+                <span class="tab-icon">
+                  <Icon name={v} />
+                </span>
+                {v === 'nutrients' ? t('nutrientsTab') : t(v)}
               </button>
             </Fragment>
           ))}
@@ -101,7 +105,7 @@ export function App() {
           restores it as it was, e.g. the search query and results. */}
       <Toast />
       {stack.value.map((screen, i) => (
-        <div key={i} hidden={i !== stack.value.length - 1}>
+        <div key={i} class={opened.value === i ? 'opened' : undefined} hidden={i !== stack.value.length - 1}>
           <ScreenView screen={screen} />
         </div>
       ))}
@@ -114,15 +118,6 @@ function mealNow() {
   if (date.value === isoDate(new Date())) return mealAt(new Date());
   return MEALS.find((m) => !entries.value.some((e) => e.meal === m)) ?? 'snack';
 }
-
-/** Sliders: "settings". */
-const SettingsIcon = () => (
-  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-    <path d="M4 7h9M18.5 7H20M4 17h1.5M11 17h9" />
-    <circle cx="15.8" cy="7" r="2.6" />
-    <circle cx="8.2" cy="17" r="2.6" />
-  </svg>
-);
 
 function ScreenView({ screen: s }: { screen: Screen }) {
   // replaceTop can turn an editor into a detail screen at the same depth: remount by kind.
@@ -174,18 +169,23 @@ function ScreenView({ screen: s }: { screen: Screen }) {
   }
 }
 
+/** The day before or after, coming in from its side. */
+function step(days: 1 | -1) {
+  void loadDay(addDays(date.value, days)).then(() => slideIn(days));
+}
+
 function DateNav() {
   const d = date.value;
   return (
     <div class="datenav">
-      <button class="btn icon quiet" aria-label={t('prevDay')} onClick={() => void loadDay(addDays(d, -1))}>
-        ‹
+      <button class="btn icon quiet" aria-label={t('prevDay')} onClick={() => step(-1)}>
+        <Icon name="left" />
       </button>
       <button class="date" onClick={() => void loadDay(isoDate(new Date()))}>
         {dayLabel(d)}
       </button>
-      <button class="btn icon quiet" aria-label={t('nextDay')} onClick={() => void loadDay(addDays(d, 1))}>
-        ›
+      <button class="btn icon quiet" aria-label={t('nextDay')} onClick={() => step(1)}>
+        <Icon name="right" />
       </button>
     </div>
   );

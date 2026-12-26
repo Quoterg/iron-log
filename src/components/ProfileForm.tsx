@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { useRef, useState } from 'preact/hooks';
 import { fmt, parseNum, t } from '../lib/i18n';
 import {
@@ -250,7 +251,7 @@ export function ProfileForm({ brief = false }: { brief?: boolean } = {}) {
           {t('settingsEnergy')}: {fmt(p.kcal)} kcal/{t('perDayShort')}
           <span class="muted small summary">{te(s.adaptive && s.adaptiveFollow ? 'modeFollow' : p.kcalAuto ? 'modeProfile' : 'modeManual')}</span>
         </span>
-        <span aria-hidden="true">›</span>
+        <Icon name="right" size={20} />
       </button>
       )}
     </section>

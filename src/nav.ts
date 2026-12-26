@@ -2,6 +2,8 @@
 // button (and back gesture) closes the top sheet instead of leaving the app.
 import { computed, signal } from '@preact/signals';
 import type { Meal } from './lib/db';
+import { slideIn } from './motion';
+import { view, type View } from './state';
 
 export type Screen =
   /** Search to add a food to a meal, or to swap the food of an existing entry. */
@@ -49,9 +51,71 @@ export type SettingsPageKind = 'profile' | 'energy' | 'features' | 'library' | '
 export const stack = signal<Screen[]>([]);
 export const top = computed(() => stack.value[stack.value.length - 1]);
 
+/** The sheet just opened, by its place in the stack: it slides in. One that is returned to doesn't (M80). */
+export const opened = signal(-1);
+
+interface Step {
+  /** Sheets open at this step. */
+  depth?: number;
+  /** On another tab than the diary: back goes to the diary first, then out of the app (M80). */
+  tab?: boolean;
+}
+const step = (depth: number): Step => ({ depth, tab: view.value !== 'diary' });
+
+/** Steps being undone (history.go is asynchronous): what is opened meanwhile gets its steps after. */
+let settling = false;
+function undoSteps(n: number): void {
+  if (!n) return;
+  settling = true;
+  history.go(-n);
+}
+
+/** Steps back that haven't landed yet: a second tap meanwhile is the same tap, not one more step. */
+let going = false;
+function go(n: number): void {
+  if (!n || going || settling) return;
+  going = true;
+  history.go(-n);
+}
+
 export function open(s: Screen): void {
+  // A Settings page takes the tab's place: it starts at the top, and the list comes back as it was left.
+  if (s.kind === 'settings') toTop();
   stack.value = [...stack.value, s];
-  history.pushState({ depth: stack.value.length }, '');
+  opened.value = stack.value.length - 1;
+  if (!settling) history.pushState(step(stack.value.length), '');
+}
+
+/** Where each tab, and the page under a Settings page, was scrolled to. */
+const scrolled: Record<string, number> = {};
+const place = () => `${view.value}${stack.value.filter((s) => s.kind === 'settings').length}`;
+const restore = (y = 0) => requestAnimationFrame(() => scrollTo(0, y)); // once the new content is in
+function toTop(): void {
+  scrolled[place()] = scrollY;
+  restore();
+}
+
+function show(v: View): void {
+  scrolled[place()] = scrollY;
+  stack.value = [];
+  view.value = v;
+  restore(scrolled[place()]);
+}
+
+/** The tab bar. The tab already shown: back to its first page, or to its top. */
+export function goTab(v: View): void {
+  const from = view.value;
+  const pages = stack.value.length;
+  if (v === from) {
+    if (pages) closeAll();
+    else scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  show(v);
+  if (settling) return;
+  if (going) return void (settling = true); // sorted out where it lands
+  if (from === 'diary') history.pushState(step(0), '');
+  else undoSteps(v === 'diary' ? pages + 1 : pages);
 }
 
 /** Swap the top sheet without adding a history step. */
@@ -60,7 +124,7 @@ export function replaceTop(s: Screen): void {
 }
 
 export function back(): void {
-  if (stack.value.length) history.back();
+  if (stack.value.length) go(1);
 }
 
 /** Close sheets until the nearest one of `kind` is on top (no-op if there is none). */
@@ -69,21 +133,42 @@ export function backTo(kind: Screen['kind']): void {
   for (let i = s.length - 1; i >= 0; i--) {
     if (s[i].kind === kind) {
       const n = s.length - 1 - i;
-      if (n) history.go(-n);
+      go(n);
       return;
     }
   }
 }
 
 export function closeAll(): void {
-  const n = stack.value.length;
-  if (n) history.go(-n);
+  go(stack.value.length);
 }
 
 export function initNav(): void {
-  history.replaceState({ depth: 0 }, '');
+  history.scrollRestoration = 'manual'; // places are kept here, by tab; the browser's are by step
   window.addEventListener('popstate', (e: PopStateEvent) => {
-    const depth = (e.state as { depth?: number } | null)?.depth ?? 0;
+    const { depth = 0, tab = false } = (e.state as Step | null) ?? {};
+    going = false;
+    if (settling) {
+      // Arrived where goTab was heading; the user may have gone on since: bring the history along.
+      settling = false;
+      const over = depth + (tab && view.value === 'diary' ? 1 : 0);
+      if (over) return undoSteps(over);
+      if (!tab && view.value !== 'diary') history.pushState(step(0), '');
+      for (let i = 1; i <= stack.value.length; i++) history.pushState(step(i), '');
+      return;
+    }
+    opened.value = -1;
+    if (!tab && view.value !== 'diary') return show('diary');
+    const was = stack.value.length;
+    const page = place();
     stack.value = stack.value.slice(0, depth);
+    if (place() !== page) restore(scrolled[place()]);
+    if (stack.value.length < was) slideIn(-1);
   });
+  // Reloaded on a tab or in a sheet: the app starts on the diary, so the steps to there are undone.
+  const { depth = 0, tab = false } = (history.state as Step | null) ?? {};
+  if (depth || tab) {
+    undoSteps(depth + (tab ? 1 : 0));
+    setTimeout(() => (settling = false), 1000); // should those steps be gone: never stuck waiting
+  } else history.replaceState({ depth: 0 }, '');
 }

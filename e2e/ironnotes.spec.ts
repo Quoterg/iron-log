@@ -41,7 +41,7 @@ test('an Iron Notes backup brings body measurements and, if wanted, its diet pha
   expect(asked[1]).toContain('”Gå ner i vikt”');
 
   // The newest weight is in the profile, the goal changed, and the Body tab has the measurements.
-  await page.getByRole('button', { name: /^‹ / }).click();
+  await page.getByRole('button', { name: /^(Tillbaka|Back)/ }).click();
   await expect(page.locator('.settings-menu .entry', { hasText: 'Profil & mål' })).toContainText('81,6 kg');
   await expect(page.locator('.settings-menu .entry', { hasText: 'Profil & mål' })).toContainText('Gå ner i vikt');
   await page.getByRole('button', { name: 'Kropp', exact: true }).click();

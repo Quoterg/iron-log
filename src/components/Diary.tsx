@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { useEffect, useState } from 'preact/hooks';
 import { lazyView } from '../lazy';
 import { ensurePriceBook, priceBook, type Cost } from '../lib/cost';
@@ -19,7 +20,7 @@ import { isoWeek, previousWeek } from '../lib/checkin';
 import { Bar } from './Bar';
 
 export function Diary() {
-  // The meal whose "⋯" actions are open (M42: one menu instead of three links per meal).
+  // The meal whose menu (the dots) is open (M42: one menu instead of three links per meal).
   const [menu, setMenu] = useState<string | null>(null);
   // The meal being cleared: "Töm måltiden" asks in place, not in the browser's dialog (M64).
   const [clearing, setClearing] = useState<string | null>(null);
@@ -140,11 +141,11 @@ export function Diary() {
                   aria-expanded={menu === meal}
                   onClick={() => setMenu(menu === meal ? null : meal)}
                 >
-                  ⋯
+                  <Icon name="more" size={20} />
                 </button>
               )}
               <button class="btn icon" aria-label={`${t('addFood')}: ${t(meal)}`} onClick={() => open({ kind: 'search', meal })}>
-                +
+                <Icon name="plus" size={22} />
               </button>
             </header>
             {menu === meal && list.length > 0 && (
@@ -199,7 +200,7 @@ export function Diary() {
                   <span class="num">{fmt(u!.kcal)} kcal</span>
                 </button>
                 <button class="btn icon quiet" aria-label={t('notNow')} title={t('notNow')} onClick={() => dismissUsual(meal)}>
-                  ×
+                  <Icon name="close" size={18} />
                 </button>
               </div>
             )}
@@ -348,7 +349,7 @@ function EnergyNote({ now }: { now: Date }) {
         {why && <energyWhy.Lazy change={c} />}
       </span>
       <button class="btn small" aria-label={t('notNow')} title={t('notNow')} onClick={() => void updateSettings({ energyChange: { ...c, seen: true } })}>
-        ×
+        <Icon name="close" size={18} />
       </button>
     </section>
   );
@@ -371,7 +372,7 @@ function ActivityCard() {
         <h2>{t('activityLog')}</h2>
         <span class="num muted">{burnedToday.value ? `−${fmt(burnedToday.value)} kcal` : ''}</span>
         <button class="btn icon" aria-label={`${t('add')}: ${t('activityLog')}`} onClick={() => open({ kind: 'activity' })}>
-          +
+          <Icon name="plus" size={22} />
         </button>
       </header>
       {dayActivities.value.length > 0 && (
@@ -393,7 +394,7 @@ function ActivityCard() {
                     if (gone) showToast(t('toastActivityRemoved').replace('{name}', name), () => restoreActivity(gone));
                   }}
                 >
-                  ×
+                  <Icon name="close" size={18} />
                 </button>
               </li>
             );
@@ -438,7 +439,7 @@ function SupplementCard() {
         <h2>{t('supplements')}</h2>
         <span />
         <button class="btn icon" aria-label={`${t('add')}: ${t('supplements')}`} onClick={() => open({ kind: 'supplement' })}>
-          +
+          <Icon name="plus" size={22} />
         </button>
       </header>
       {list.length === 0 && resting > 0 && <p class="muted small">{t('supplementsResting').replace('{n}', String(resting))}</p>}

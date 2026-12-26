@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { MAX_TEMPLATE_ITEMS } from '../lib/templates';
 import type { Meal } from '../lib/db';
@@ -71,7 +72,7 @@ export default function TemplateSheet({ meal, id, create }: { meal?: Meal; id?: 
                 aria-label={`${t('remove')} ${nameOf(i.foodRef)}`}
                 onClick={() => setItems(items.filter((_, k) => k !== n))}
               >
-                ×
+                <Icon name="close" size={18} />
               </button>
             </li>
           ))}

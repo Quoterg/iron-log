@@ -818,8 +818,11 @@ Order: M79 → M80 → M81, then the rest of Phase 14 (M55, M60, M61, release M7
   and the app itself starts sooner. Cold start with 4 weeks of data, lab Chrome with a slowed CPU:
   first picture 408 → 160 ms (6× slower) and 932 → 352 ms (15×); usable 331 → 278 and 732 → 702 ms.
   Not measured on a real phone; Chrome's own start inside the Android app comes on top.
-- [ ] **M80 Native Android feel** — screen and sheet transitions, touch feedback, back gesture, no traces of
-  a web page (text selection, tap flash, overscroll), icons instead of text glyphs, splash and bars.
+- [x] **M80 Native Android feel** — sheets slide in and what is under them slides back (transform and
+  opacity only; not with "reduce motion"); every control answers the finger; back goes from any tab to
+  the diary, then out; each tab keeps its place, and tapping the tab shown goes to its top; swipe sideways
+  to change the day; no text selection by holding, no pull-to-reload; drawn icons instead of characters,
+  and an icon with a label on every tab. The app's splash fades in 120 ms instead of 300 (needs the next APK).
 - [ ] **M81 Design pass** — every screen, light and dark.
 
 ## Later — ideas, not scheduled

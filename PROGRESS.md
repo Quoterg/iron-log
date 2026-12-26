@@ -6,7 +6,7 @@ Keep entries short — this file is read at the start of every session.
 ## Next up
 
 **Phase 14 The daily loop** (owner, 2026-12-26, see ROADMAP): an interactive session is building
-M75 ✓ → M58 ✓ → M56 ✓ → M78 ✓ + M76 ✓ → M74 ✓ → (Phase 15: M79 ✓ → M80 → M81) → M55 → M60 → M61 → M77 (release 1.8.0), one stacked PR each.
+M75 ✓ → M58 ✓ → M56 ✓ → M78 ✓ + M76 ✓ → M74 ✓ → (Phase 15: M79 ✓ → M80 ✓ → M81) → M55 → M60 → M61 → M77 (release 1.8.0), one stacked PR each.
 **Weekly session: only fix reviews on open PRs while any of these is open — don't start one of them.**
 
 **Phase 12 Quality of life (M62–M69)**, owner-approved 2026-11-15 (see ROADMAP): all built and merged
@@ -28,6 +28,13 @@ than a local build — keep ≥ 0.5 KB margin. Strings of new screens go in lazy
 (strings-*.ts). Next biggest first-bundle parts: i18n.ts (Swedish strings, 6.4 KB), state.ts,
 db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (owner, 2026-10-11).
 **Phase 9 Simpler to use (M42–M46)** done 2026-11-05 (PRs #80–#84); consider a version PR (1.8.0) once merged. Only Swedish and English since M41c.
+
+## 2026-12-26 — M80 Native Android feel (interactive session)
+
+- `nav.ts` (goTab, history steps for tabs, places), `motion.ts`, `components/Icon.tsx`; `--press`, `.opened`.
+- Back buttons are icons named "Tillbaka" (Settings pages: "Tillbaka: <where>"), so specs look for that.
+- Initial JS 37.5 KB of 40: little room left; M81 should not add to the first bundle.
+- Tests: native.spec (back, quick taps, places, swipe).
 
 ## 2026-12-26 — M79 Instant start (interactive session)
 

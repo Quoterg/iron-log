@@ -13,7 +13,7 @@
   --seg-on: #ffffff;
   --inner: #ffffff;
   --bar: rgba(238, 241, 248, 0.92);
-  --nav: rgba(255, 255, 255, 0.96);
+  --nav: #fcfdff;
   --text: #18202e;
   --muted: #4f596b;
   --line: rgba(24, 32, 46, 0.1);
@@ -29,6 +29,7 @@
   --ok: #0f8a6e;
   --over: #c0392b;
   --track: rgba(24, 32, 46, 0.08);
+  --press: rgba(24, 32, 46, 0.08);
   --protein: #0f9c7d;
   --carbs: #2f7fd6;
   --fat: #7b5cff;
@@ -47,7 +48,7 @@
   --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
   --inner: rgba(255, 255, 255, 0.04);
   --bar: rgba(5, 9, 18, 0.92);
-  --nav: rgba(13, 19, 32, 0.97);
+  --nav: #0d1320;
   --text: #e6fffa;
   --muted: #93bab3;
   --line: rgba(255, 255, 255, 0.09);
@@ -63,6 +64,7 @@
   --ok: #2bffcf;
   --over: #ff6b8a;
   --track: rgba(255, 255, 255, 0.08);
+  --press: rgba(255, 255, 255, 0.1);
   --protein: #5cf2c4;
   --carbs: #6cb8ff;
   --fat: #b78cff;
@@ -79,7 +81,21 @@ body {
   color: var(--text);
   font: 16px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  /* An app, not a page (M80): holding a finger on a row selects nothing, and pulling down reloads nothing. */
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
+html, body { overscroll-behavior-y: none; }
+input, textarea { -webkit-user-select: text; user-select: text; }
+.icon { display: block; flex: none; }
+/* Every control answers the finger at once. */
+button, summary, a, label { touch-action: manipulation; }
+button:active:not(:disabled), summary:active, .shop-item:active, .btn.file:active { background-image: linear-gradient(var(--press), var(--press)); }
+.entry > .icon { align-self: center; color: var(--muted); }
+.entry:active, .shop-item:active { border-radius: 8px; box-shadow: 0 0 0 6px var(--press); }
+/* A sheet opens from the right, as Android's screens do; back is slideIn in motion.ts. */
+@keyframes sheet-in { from { transform: translateX(48px); opacity: 0; } }
+.opened > .sheet { animation: sheet-in 200ms cubic-bezier(0.2, 0, 0, 1); }
+@media (prefers-reduced-motion: reduce) { .opened > .sheet { animation: none; } }
 /* The theme's glows: one fixed layer behind everything, painted once. */
 body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--glow); pointer-events: none; }
 button, input, select { font: inherit; color: inherit; }
@@ -100,8 +116,8 @@ h3 { font-size: 1.05rem; margin-bottom: 12px; }
 .top {
   position: sticky; top: 0; z-index: 2;
   background: var(--bar);
-  padding: 8px 16px;
-  min-height: 52px;
+  padding: 4px 16px;
+  min-height: 56px;
   display: flex; align-items: center; justify-content: center;
   border-bottom: 1px solid var(--line);
 }
@@ -135,7 +151,7 @@ main {
 }
 .btn.small { padding: 6px 10px; min-height: 36px; font-size: 0.9rem; }
 .suggest-gap .btn.small { min-width: 44px; min-height: 44px; }
-.btn.icon { flex: none; width: 44px; padding: 0; font-size: 1.4rem; line-height: 1; color: var(--accent); border-radius: 50%; }
+.btn.icon { flex: none; display: grid; place-items: center; width: 44px; padding: 0; color: var(--accent); border-radius: 50%; }
 .btn.quiet { background: none; color: var(--muted); }
 .btn.primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); font-weight: 600; }
 .btn.primary:disabled { opacity: 0.5; }
@@ -251,26 +267,28 @@ input[type='number'], input[type='text'], input[type='search'], select, textarea
 }
 .tabs button {
   /* Sized by label (short ones leave room for "Näringsämnen", "Inställningar"). */
-  flex: 1 1 auto; min-height: 52px; border: 0; border-radius: 20px; background: none; color: var(--muted); cursor: pointer;
-  font-size: 0.8rem;
+  flex: 1 1 auto; min-height: 56px; border: 0; border-radius: 20px; background: none; color: var(--muted); cursor: pointer;
+  font-size: 0.72rem; line-height: 1.2;
   /* At large text sizes "Inställningar" must wrap, not push the bar wider than the screen. */
-  min-width: 0; padding: 4px 6px; overflow-wrap: break-word; hyphens: auto;
+  min-width: 0; padding: 5px 3px; overflow-wrap: break-word; hyphens: auto;
 }
-.tabs button.add { flex: 0 0 52px; background: var(--accent); color: var(--accent-text); font-size: 1.6rem; line-height: 1; }
-.tabs svg { display: block; margin: 0 auto; }
-.tabs button.active { background: var(--active); color: var(--active-text); font-weight: 600; }
+.tabs button.add { flex: 0 0 56px; display: grid; place-items: center; background: var(--accent); color: var(--accent-text); }
+.tab-icon { display: grid; place-items: center; width: 48px; height: 28px; margin: 0 auto 2px; border-radius: 14px; }
+.tabs button.active { color: var(--active-text); font-weight: 600; }
+.tabs button.active .tab-icon { background: var(--active); }
 
 .sheet:focus { outline: none; }
 .sheet {
   position: fixed; inset: 0; z-index: 10;
-  background: var(--glow), var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: var(--glow), var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
 }
-.sheet-head .btn { background: none; padding-left: 0; color: var(--accent); }
+.sheet-head .btn.icon, .page-head .btn.icon { color: var(--text); margin-left: -10px; }
 .sheet-head {
   position: sticky; top: 0; background: var(--bg);
-  display: flex; align-items: center; gap: 12px; padding: 8px 16px;
-  border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 6px; padding: 4px 16px; min-height: 56px;
+  border-bottom: 1px solid var(--line); z-index: 1;
 }
+.sheet-head h2 { font-size: 1.2rem; }
 
 .amount { padding: 16px; max-width: 640px; margin: 0 auto; }
 .amount label { display: block; color: var(--muted); }
@@ -329,8 +347,8 @@ input[type='number'], input[type='text'], input[type='search'], select, textarea
 /* A food and its "+" (M75): the row opens it, "+" adds the amount shown. */
 .food-row { display: flex; align-items: center; padding-right: 12px; }
 .food-row .result { flex: 1; min-width: 0; padding-right: 8px; }
-.add-btn { flex: none; width: 44px; padding: 0; font-size: 1.25rem; line-height: 1; border-radius: 50%; color: var(--accent); }
-.add-btn.on { background: var(--active); color: var(--active-text); font-size: 1rem; }
+.add-btn { flex: none; display: grid; place-items: center; width: 44px; padding: 0; border-radius: 50%; color: var(--accent); }
+.add-btn.on { background: var(--active); color: var(--active-text); }
 .done-bar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
 .field span { font-size: 0.85rem; }
 .field input { width: 100%; }
@@ -430,7 +448,7 @@ table.data th, table.data td { text-align: left; padding: 4px 6px; border-bottom
 .weekdays { border: 0; padding: 0; margin: 0; }
 .weekdays legend { padding: 0; margin-bottom: 4px; }
 .update-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 16px 0; padding: 8px 12px; border-radius: 12px; background: var(--usual); border: 1px solid var(--usual-border); font-size: 0.9rem; } /* M39 */
-/* M42 calmer diary: meal actions behind ⋯, one row for what isn't logged yet, day actions as links. */
+/* M42 calmer diary: meal actions behind the dots, one row for what isn't logged yet, day actions as links. */
 .meal-menu { margin: 2px 0 8px; }
 .more-log .chips, .day-done { justify-content: center; margin: 0 0 12px; }
 .day-links { justify-content: center; margin: 4px 0 16px; }
@@ -444,8 +462,8 @@ table.data th, table.data td { text-align: left; padding: 4px 6px; border-bottom
 .group details[open] { padding-bottom: 8px; }
 .group summary { padding: 12px 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; cursor: pointer; list-style: none; }
 .group summary::-webkit-details-marker { display: none; }
-.group summary h2::before { content: "▸ "; color: var(--muted); }
-.group details[open] summary h2::before { content: "▾ "; }
+.group summary h2::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 9px 2px 2px; border: solid var(--muted); border-width: 1.8px 1.8px 0 0; transform: rotate(45deg); }
+.group details[open] summary h2::before { transform: translateY(-3px) rotate(135deg); }
 /* M44 settings: entries with a summary, features one line each, the energy target as one choice. */
 .settings-menu .entry-name { display: flex; flex-direction: column; }
 .summary { display: block; font-weight: normal; }

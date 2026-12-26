@@ -22,14 +22,14 @@ test('no screen overflows a 360 px phone', async ({ page }) => {
   await page.getByLabel('Kön').selectOption('female'); // life stage needs a sex (M65)
   await page.getByLabel('Livssituation').selectOption('lactating');
   await expectNoHorizontalOverflow(page, 'settings: Profil & mål');
-  await page.getByRole('button', { name: /^‹ / }).click();
+  await page.getByRole('button', { name: /^(Tillbaka|Back)/ }).click();
   await expectNoHorizontalOverflow(page, 'settings');
   // Every Settings page (M44).
   for (const name of ['Energimål', 'Funktioner', 'Utseende, data & om', 'Mina livsmedel, recept & måltider']) {
     await page.locator('.settings-menu .entry', { hasText: name }).click();
     await expect(page.locator('.page-head')).toContainText(name);
     await expectNoHorizontalOverflow(page, `settings: ${name}`);
-    if (name !== 'Mina livsmedel, recept & måltider') await page.getByRole('button', { name: /^‹ / }).click();
+    if (name !== 'Mina livsmedel, recept & måltider') await page.getByRole('button', { name: /^(Tillbaka|Back)/ }).click();
   }
 
   await page.getByRole('button', { name: '+ Skapa recept' }).click();
