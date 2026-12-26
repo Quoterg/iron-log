@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
-import { fmt, fmtAmount, lang, nutrientName } from '../lib/i18n';
+import { amountText, fmt, fmtAmount, lang, nutrientName } from '../lib/i18n';
 import { foodName, NUTRIENT_INDEX, NUTRIENTS, type Food } from '../lib/nutrients';
 import type { Gap } from '../lib/report';
-import { usualAmount } from '../lib/servings';
+import { usualAmount, type LoggedAmount } from '../lib/servings';
+import { isDish } from '../lib/shop-name';
 import { tg } from '../lib/strings-suggest';
 import { gapFoods, swapFor, swapTargets, unitOf, type Candidate, type GapFood, type Swap } from '../lib/suggest';
 import { everydayFoods } from '../lib/top';
@@ -25,15 +26,20 @@ function ownUsage() {
 }
 
 /** The user's foods with their usual portion (foods must be loaded: see build). */
-export function ownFoods(): { food: Food; grams: number; count: number }[] {
+export function ownFoods(): { food: Food; grams: number; amount: LoggedAmount; count: number }[] {
   return ownUsage().flatMap((u) => {
     const food = foods.value.get(u.foodRef);
-    return food ? [{ food, grams: usualAmount(u).grams, count: u.count }] : [];
+    const amount = usualAmount(u);
+    return food ? [{ food, grams: amount.grams, amount, count: u.count }] : [];
   });
 }
 
-/** Everyday foods rich in `key` per kcal (precomputed, with a household portion), unloaded rows. */
-export const staples = (key: string) => everydayFoods(key, activeSources(settings.value)).catch(() => []);
+/** Ordinary groceries rich in `key` per kcal (precomputed, with a portion; M74), unloaded rows. */
+export const staples = (key: string) => everydayFoods(key, ['slv']).catch(() => []);
+
+/** Shortfalls helped at once, largest first, and foods for each. */
+const GAPS = 3;
+const FOODS = 2;
 
 export const isPregnant = () => (settings.value.profile.status ?? 'none').startsWith('pregnant');
 
@@ -49,19 +55,21 @@ export async function buildSuggestions(low: Gap[], amounts: number[]): Promise<{
 
   // Foods the user asked not to be suggested again ("Visa inte", M43).
   const hidden = new Set(settings.value.suggestHidden ?? []);
-  const ownCands: Candidate[] = own.filter((o) => !hidden.has(o.food.ref)).map((o) => ({ food: o.food, portionG: o.grams, own: true }));
+  const ownCands: Candidate[] = own.filter((o) => !hidden.has(o.food.ref) && !isDish(o.food.sv)).map((o) => ({ food: o.food, portionG: o.grams, unit: o.amount.unit, qty: o.amount.qty, own: true }));
   const pregnant = isPregnant();
   const gaps: GapHelp[] = [];
-  // The two largest shortfalls that some everyday food can actually help with.
+  const used = new Set<string>(); // a food helps once: broccoli for vitamin C isn't repeated for fibre
+  // The largest shortfalls that some everyday food can actually help with.
   for (const key of keys) {
-    if (gaps.length === 2) break;
+    if (gaps.length === GAPS) break;
     const target = tgt[key].min!;
     const amount = amounts[NUTRIENT_INDEX[key]];
-    const everyday = (rows.get(key) ?? []).flatMap(([ref, , , , , portionG]) => {
+    const everyday = (rows.get(key) ?? []).flatMap(([ref, , , , , portionG, unit, qty]) => {
       const food = hidden.has(ref) ? undefined : foods.value.get(ref);
-      return food ? [{ food, portionG, own: false }] : [];
+      return food ? [{ food, portionG, unit, qty, own: false }] : [];
     });
-    const list = gapFoods(key, target - amount, [...ownCands, ...everyday], 3, { pregnant });
+    const list = gapFoods(key, target - amount, [...ownCands, ...everyday], FOODS, { pregnant, used });
+    for (const f of list) used.add(f.ref);
     if (list.length) gaps.push({ key, amount, target, foods: list });
   }
   const swaps = own
@@ -79,6 +87,8 @@ const name = (ref: string) => {
   const f = foods.value.get(ref);
   return f ? foodName(f, lang.value) : '…';
 };
+/** The portion shown, which is also what the food opens at. */
+const amountOf = (f: GapFood) => ({ grams: f.portionG, unit: f.unit, qty: f.qty });
 const nutrient = (key: string) => nutrientName(NUTRIENTS[NUTRIENT_INDEX[key]]);
 
 /**
@@ -119,13 +129,13 @@ export default function Suggestions({ low, amounts, embedded }: { low: Gap[]; am
               <ul class="entries">
                 {g.foods.map((f) => (
                   <li key={f.ref} class="ingredient">
-                    <button class="result" onClick={() => open({ kind: 'food', ref: f.ref })}>
+                    <button class="result" onClick={() => open({ kind: 'food', ref: f.ref, amount: amountOf(f) })}>
                       <span class="entry-name">
                         {name(f.ref)}
                         {f.own && <span class="badge">{tg('gapYouEat')}</span>}
                       </span>
                       <span class="muted">
-                        {tg('gapPortion').replace('{grams}', fmt(f.portionG)).replace('{pct}', fmt(f.covers * 100))}
+                        {tg('gapPortion').replace('{amount}', amountText(amountOf(f))).replace('{pct}', fmt(f.covers * 100))}
                       </span>
                     </button>
                     <button

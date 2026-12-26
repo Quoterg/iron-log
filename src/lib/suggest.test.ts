@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
 import { NUTRIENT_INDEX, NUTRIENTS, type Food } from './nutrients';
 import { gapFoods, swapFor, swapTargets, SWAPS, unusual } from './suggest';
 import type { Target } from './targets';
@@ -19,14 +20,14 @@ describe('gap fixer', () => {
   const thyme = food('slv:3', 'Timjan torkad', { kcal: 276, iron: 124 });
   const oats = food('slv:4', 'Havregryn', { kcal: 375, iron: 4 });
 
-  it("ranks the user's own foods first (if at least half as dense as the best), then by nutrient per kcal", () => {
+  it("ranks the user's own foods first (if they help enough), then by what a portion gives", () => {
     const chickpeas = food('slv:5', 'Kikärtor kokta', { kcal: 120, iron: 2.9 });
     const out = gapFoods('iron', 6, [
       { food: lentils, portionG: 150, own: false },
       { food: chickpeas, portionG: 150, own: true },
       { food: oats, portionG: 40, own: true },
     ]);
-    // Chickpeas (own, 0.024 mg/kcal vs. best 0.029) first; oats (own, 0.011) ranks by density only.
+    // Chickpeas (own, nearly as good as the lentils) first; oats (own, a quarter of the gap) rank by what they give.
     expect(out.map((f) => f.ref)).toEqual(['slv:5', 'slv:1', 'slv:4']);
     expect(out[0]).toMatchObject({ own: true, portionG: 150 });
     expect(out[2].covers).toBeCloseTo(1.6 / 6);
@@ -79,6 +80,32 @@ describe('gap fixer', () => {
       named('usda:10', "Custard-apple, (bullock's-heart), raw", "Custard-apple, (bullock's-heart), raw"),
     ])
       expect(unusual(f), f.sv).toBe(false);
+  });
+
+  it('a food for one gap is not repeated for the next; the portion is said as its measure (M74)', () => {
+    const list = [{ food: spinach, portionG: 100, own: false }, { food: lentils, portionG: 85, unit: 'dl', qty: 1, own: false }];
+    const first = gapFoods('iron', 6, list, 1);
+    expect(first).toMatchObject([{ ref: 'slv:2' }]);
+    expect(gapFoods('iron', 6, list, 2, { used: new Set(['slv:2']) })).toMatchObject([{ ref: 'slv:1', unit: 'dl', qty: 1 }]);
+  });
+
+  it('a dish they eat with a little of it for a lot of energy does not come first (M74)', () => {
+    const pizza = food('slv:20', 'Pizza', { kcal: 267, vitA: 86 });
+    const carrot = food('slv:21', 'Morot', { kcal: 36, vitA: 862 });
+    const list = [{ food: pizza, portionG: 300, own: true }, { food: carrot, portionG: 70, own: false }];
+    expect(gapFoods('vitA', 495, list).map((f) => f.ref)).toEqual(['slv:21', 'slv:20']);
+  });
+
+  it('ordinary groceries for the usual shortfalls in the real data: nothing raw to cook with, no offal (M74)', () => {
+    const file = readdirSync('public/data').find((f) => f.startsWith('everyday.'))!;
+    const slv = (JSON.parse(readFileSync(`public/data/${file}`, 'utf8')) as { sources: Record<string, Record<string, [string, string, string | null, number, number, number][]>> }).sources.slv;
+    for (const [key, target] of [['vitA', 800], ['vitC', 95], ['vitD', 10], ['fibre', 25], ['calcium', 950], ['iron', 15], ['folate', 330], ['selenium', 75], ['iodine', 150], ['magnesium', 300], ['wholegrain', 90]] as const) {
+      const cands = slv[key].map(([ref, sv, , v, kcal, portionG]) => ({ food: food(ref, sv, { [key]: v, kcal }), portionG, own: false }));
+      const out = gapFoods(key, target / 2, cands, 2);
+      expect(out.length, key).toBe(2);
+      for (const c of cands) expect(c.food.sv, key).not.toMatch(/mjöl |Äggula|Äggvita|lever|blod| rå( |$)/i);
+      expect(out[0].covers, key).toBeGreaterThan(0.3); // worth suggesting
+    }
   });
 
   it('skips foods whose usual portion covers under 10 % of the gap (spices), and caps coverage', () => {
