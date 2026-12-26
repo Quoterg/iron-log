@@ -43,13 +43,15 @@ async function start() {
   document.documentElement.lang = lang.value;
   // The snapshot shown so far (M79, lib/snapshot.ts) goes in the same frame as the app comes.
   const root = document.getElementById('app') as HTMLElement & { ilTap?: [label: string, nth: number] };
-  root.textContent = '';
+  // Only a snapshot is cleared (its boot script listens for taps), never an app already drawn; from
+  // here on taps reach the app itself, so they are no longer kept.
+  if (root.onclick) root.textContent = '';
+  root.onclick = null;
   render(<App />, root);
   performance.mark('il:render'); // M39: measured by e2e/perf.spec.ts
   await day.catch(() => {}); // reported above
   performance.mark('il:day');
   // A tap made on the snapshot is done now, on the same button (the nth with its words).
-  root.onclick = null;
   if (root.ilTap) {
     const [label, nth] = root.ilTap;
     [...root.querySelectorAll('button')].filter((b) => (b.getAttribute('aria-label') || b.textContent) === label)[nth]?.click();

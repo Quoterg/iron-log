@@ -4,7 +4,7 @@
 //   "iron-log-assets" meta) is cached, so a cached page never lacks its code — offline, or after
 //   GitHub Pages replaced the files of the version still running. The app is told, and offers a
 //   restart. Only Iron Log's own page is stored (never a Wi-Fi login page). First visit: network.
-// - Where the browser can (Chrome 123+), the app page and its assets are read straight from the cache
+// - Where the browser can (Chrome 123+), the app page and its entry script and style are read straight from the cache
 //   (routes, M79): a start doesn't wait for this worker to boot, which takes a slow phone longer than
 //   reading the page. The app then asks for the update check once it is running ("update?").
 // - Other pages (privacy, about): cache-first, updated in the background (HTML only).
@@ -46,7 +46,10 @@ self.addEventListener('install', (event) => {
 
 /**
  * Not in the cache: the browser goes to the network, as without a worker. A shortcut's page ("?add")
- * has another address and comes through the fetch handler below.
+ * has another address and comes through the fetch handler below. Only what the first picture needs, all
+ * cached at install: for some seconds after a file is cached Chrome's route can still miss it (seen in
+ * our tests; cause unknown), and offline the browser then remembers a screen's code
+ * as failed until the next start. The handler finds those files.
  */
 function addRoutes(event) {
   try {
@@ -54,7 +57,7 @@ function addRoutes(event) {
     const source = { cacheName: CACHE };
     const added = event.addRoutes?.([
       { condition: { urlPattern: { pathname, search: '' }, requestMode: 'navigate' }, source },
-      { condition: { urlPattern: { pathname: `${pathname}assets/*` } }, source },
+      { condition: { urlPattern: { pathname: `${pathname}assets/index-*` } }, source },
     ]);
     added?.catch(() => {});
   } catch {

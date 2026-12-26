@@ -79,6 +79,11 @@ risk:** `frame-ancestors` can't be set in a meta tag, so clickjacking protection
 headers — only possible with an own origin behind a host that sets them (S1/M22, deferred). Existing
 installs get the policy on their next online load (the service worker serves pages network-first).
 
+**M79 (2026-12-26):** a second inline script, also allowed only by its hash, shows the last diary at start
+(`SNAP_BOOT` in src/csp.ts). It sets `innerHTML` from localStorage. The text in it was escaped by the
+browser when serialised, and the policy runs no script or handler inside it. Whoever can write this
+origin's localStorage can already do more (S1).
+
 ## S3 (low) — the OFF password is typed into this app
 
 M20b asks for the user's Open Food Facts username and password. The code handles it carefully,

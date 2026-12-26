@@ -49,7 +49,7 @@ function save(): void {
   if (off || !page || view.value !== 'diary' || date.value !== isoDate(new Date()) || !page.querySelector('.meal')) return;
   const copy = page.cloneNode(true) as Element;
   copy.removeAttribute('aria-hidden');
-  copy.querySelector('.update-bar')?.remove();
+  for (const e of copy.querySelectorAll('.update-bar, .toast')) e.remove(); // only true just now
   // Only the first screen of it: the rest would cost layout time on the phones this is for.
   const [from, to] = [page.querySelector('main')!.children, copy.querySelector('main')!];
   const top = page.getBoundingClientRect().top;

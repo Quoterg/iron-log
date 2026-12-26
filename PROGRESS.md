@@ -6,7 +6,7 @@ Keep entries short — this file is read at the start of every session.
 ## Next up
 
 **Phase 14 The daily loop** (owner, 2026-12-26, see ROADMAP): an interactive session is building
-M75 ✓ → M58 ✓ → M56 ✓ → M78 ✓ + M76 ✓ → M74 ✓ → M55 → M60 → M61 → M77 (release 1.8.0), one stacked PR each.
+M75 ✓ → M58 ✓ → M56 ✓ → M78 ✓ + M76 ✓ → M74 ✓ → (Phase 15: M79 ✓ → M80 → M81) → M55 → M60 → M61 → M77 (release 1.8.0), one stacked PR each.
 **Weekly session: only fix reviews on open PRs while any of these is open — don't start one of them.**
 
 **Phase 12 Quality of life (M62–M69)**, owner-approved 2026-11-15 (see ROADMAP): all built and merged
@@ -28,6 +28,14 @@ than a local build — keep ≥ 0.5 KB margin. Strings of new screens go in lazy
 (strings-*.ts). Next biggest first-bundle parts: i18n.ts (Swedish strings, 6.4 KB), state.ts,
 db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (owner, 2026-10-11).
 **Phase 9 Simpler to use (M42–M46)** done 2026-11-05 (PRs #80–#84); consider a version PR (1.8.0) once merged. Only Swedish and English since M41c.
+
+## 2026-12-26 — M79 Instant start (interactive session)
+
+- `lib/snapshot.ts`, `lib/start-foods.ts`, `SNAP_BOOT` (csp.ts, index.html), routes in sw.js, `fmt` without Intl.
+- Open: for some seconds after files are cached, Chrome's service worker routes missed some of them (e2e,
+  cause unknown); so only the entry files are routed. The worker's own boot time isn't in the lab numbers.
+- Tests: instant.spec (snapshot before code, tap repeated, other day, data deleted), i18n-fmt.test (against Intl),
+  snapshot.test; two offline specs now wait for the whole asset set.
 
 ## 2026-12-26 — M74 Suggestions in everyday foods (interactive session)
 
