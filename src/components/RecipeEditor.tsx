@@ -188,7 +188,7 @@ export default function RecipeEditor({ recipeRef, meal, from }: { recipeRef?: st
                   </span>
                 </button>
                 <button
-                  class="btn small"
+                  class="btn icon quiet"
                   aria-label={`${t('remove')} ${f ? foodName(f, lang.value) : ''}`}
                   onClick={() => set({ ingredients: d.ingredients.filter((_, j) => j !== i) })}
                 >

@@ -54,3 +54,43 @@ test('no screen overflows a 360 px phone', async ({ page }) => {
   await page.getByRole('button', { name: '+ Eget mått' }).click();
   await expectNoHorizontalOverflow(page, 'food detail');
 });
+
+test('every checkbox and radio button has its size, beside its text (review #119)', async ({ page }) => {
+  const check = async (where: string, n: number) => {
+    const boxes = page.locator('input[type=checkbox]:visible, input[type=radio]:visible');
+    await expect(boxes.first(), where).toBeVisible();
+    const found = await boxes.evaluateAll((list) =>
+      list.map((b) => {
+        const r = b.getBoundingClientRect();
+        const text = b.nextElementSibling?.getBoundingClientRect();
+        return { w: Math.round(r.width), h: Math.round(r.height), gap: text ? text.left - r.right : 10, beside: !text || (text.top < r.bottom && text.bottom > r.top) };
+      }),
+    );
+    expect(found.length, where).toBeGreaterThanOrEqual(n);
+    for (const f of found) {
+      expect(f, where).toMatchObject({ w: 22, h: 22, beside: true });
+      expect(f.gap, where).toBeGreaterThanOrEqual(6);
+    }
+  };
+  await page.goto('./');
+  const meal = page.locator('.meal').first();
+  for (const food of ['havregryn', 'mjölk']) {
+    await meal.getByRole('button', { name: /Lägg till/ }).click();
+    await page.getByPlaceholder(/Sök livsmedel/).fill(food);
+    await page.locator('.result').first().click();
+    await page.getByRole('button', { name: 'Lägg till', exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Kopiera hela dagen' }).click();
+  await check('copy the day', 2);
+  await page.goBack();
+  await meal.getByRole('button', { name: /^Fler val för/ }).click();
+  await meal.getByRole('button', { name: 'Spara som måltid' }).click();
+  await page.getByRole('button', { name: 'Spara', exact: true }).click();
+  await page.locator('.meal').nth(1).getByRole('button', { name: /Lägg till/ }).click();
+  await page.locator('.result').filter({ hasText: '2 livsmedel' }).click();
+  await check('parts of a saved meal', 2);
+  await page.goBack();
+  await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
+  await page.locator('.settings-menu .entry', { hasText: 'Energimål' }).click();
+  await check('energy target', 3);
+});

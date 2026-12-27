@@ -594,7 +594,7 @@ export default function ShoppingSheet() {
                 <span class="entry entry-static">
                   <span class="entry-name">{m.name}</span>
                 </span>
-                <button type="button" class="btn small" aria-label={`${tsh('shopAdd')}: ${m.name}`} onClick={() => void add(m.items)}>
+                <button type="button" class="btn icon" aria-label={`${tsh('shopAdd')}: ${m.name}`} onClick={() => void add(m.items)}>
                   <Icon name="plus" size={22} />
                 </button>
               </li>
@@ -608,7 +608,7 @@ export default function ShoppingSheet() {
                 <span class="entry entry-static">
                   <span class="entry-name">{r.name}</span>
                 </span>
-                <button type="button" class="btn small" aria-label={`${tsh('shopAdd')}: ${r.name}`} onClick={() => void add(r.ingredients.map((i) => ({ foodRef: i.foodRef, grams: i.grams })))}>
+                <button type="button" class="btn icon" aria-label={`${tsh('shopAdd')}: ${r.name}`} onClick={() => void add(r.ingredients.map((i) => ({ foodRef: i.foodRef, grams: i.grams })))}>
                   <Icon name="plus" size={22} />
                 </button>
               </li>

@@ -161,7 +161,7 @@ export function MyRecipes() {
               </button>
               {/* Delete right in the list (M41): in the editor it sits below the ingredients, easy to miss. */}
               <button
-                class="btn small"
+                class="btn icon quiet"
                 aria-label={`${t('remove')} ${r.name}`}
                 onClick={() => void deleteRecipe(r.ref)}
               >

@@ -144,7 +144,7 @@ export default function Suggestions({ low, amounts, embedded }: { low: Gap[]; am
                       </span>
                     </button>
                     <button
-                      class="btn small"
+                      class="btn icon quiet"
                       aria-label={tg('suggestHide').replace('{name}', name(f.ref))}
                       title={tg('suggestHide').replace('{name}', name(f.ref))}
                       onClick={() => void updateSettings({ suggestHidden: [...new Set([...(settings.value.suggestHidden ?? []), f.ref])].slice(-500) })}

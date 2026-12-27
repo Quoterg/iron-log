@@ -348,7 +348,7 @@ function EnergyNote({ now }: { now: Date }) {
         </button>
         {why && <energyWhy.Lazy change={c} />}
       </span>
-      <button class="btn small" aria-label={t('notNow')} title={t('notNow')} onClick={() => void updateSettings({ energyChange: { ...c, seen: true } })}>
+      <button class="btn icon quiet" aria-label={t('notNow')} title={t('notNow')} onClick={() => void updateSettings({ energyChange: { ...c, seen: true } })}>
         <Icon name="close" size={18} />
       </button>
     </section>
@@ -389,7 +389,7 @@ function ActivityCard() {
                   <span class="num muted">{fmt(a.minutes)} min</span>
                   <span class="num">{fmt(a.kcal)} kcal</span>
                 </span>
-                <button class="btn small" aria-label={`${t('remove')} ${name}`} onClick={async () => {
+                <button class="btn icon quiet" aria-label={`${t('remove')} ${name}`} onClick={async () => {
                     const gone = await removeActivity(a.id);
                     if (gone) showToast(t('toastActivityRemoved').replace('{name}', name), () => restoreActivity(gone));
                   }}
