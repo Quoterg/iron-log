@@ -6,7 +6,7 @@ Keep entries short — this file is read at the start of every session.
 ## Next up
 
 **Phase 14 The daily loop** (owner, 2026-12-26, see ROADMAP): an interactive session is building
-M75 ✓ → M58 ✓ → M56 ✓ → M78 ✓ + M76 ✓ → M74 ✓ → (Phase 15: M79 ✓ → M80 ✓ → M81 ✓) → M55 ✓ → M60 ✓ → M61 ✓ → M77 (release 1.8.0), one stacked PR each.
+M75 ✓ → M58 ✓ → M56 ✓ → M78 ✓ + M76 ✓ → M74 ✓ → (Phase 15: M79 ✓ → M80 ✓ → M81 ✓) → M55 ✓ → M60 ✓ → M61 ✓ → M77 ✓ (release 1.8.0), one stacked PR each.
 **Weekly session: only fix reviews on open PRs while any of these is open — don't start one of them.**
 
 **Phase 12 Quality of life (M62–M69)**, owner-approved 2026-11-15 (see ROADMAP): all built and merged
@@ -28,6 +28,11 @@ than a local build — keep ≥ 0.5 KB margin. Strings of new screens go in lazy
 (strings-*.ts). Next biggest first-bundle parts: i18n.ts (Swedish strings, 6.4 KB), state.ts,
 db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (owner, 2026-10-11).
 **Phase 9 Simpler to use (M42–M46)** done 2026-11-05 (PRs #80–#84); consider a version PR (1.8.0) once merged. Only Swedish and English since M41c.
+
+## 2026-12-27 — M77 Release 1.8.0 (interactive session)
+
+- Version 1.8.0 (code 12), "Nyheter" for Phases 9–15. The APK is built by the owner once this is merged and
+  deployed; it also brings the shorter splash (M80).
 
 ## 2026-12-27 — M61 Update check on resume, library filter (interactive session)
 

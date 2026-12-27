@@ -808,7 +808,7 @@ M60, M61 with this walkthrough's specifics, M76, and a release (M77). One PR eac
   "1 486 kcal kvar", E% only when the macros are tapped, the meal's "+" is one round button, the
   amount follows the food's name so the kcal keep one column, no meal field when adding (it is chosen
   in the search). Diary with a full day: 1 616 → 1 420 px.
-- [ ] **M77 Release 1.8.0** — version, "Nyheter" for Phases 9–14, twa-manifest.
+- [x] **M77 Release 1.8.0** — version, "Nyheter" for Phases 9–15, twa-manifest.
 
 ## Phase 15 — Like a native app (owner, 2026-12-26: "make the app feel native to android … as fast as a native app or faster … make the design look better") (M79–M81)
 

@@ -13,6 +13,30 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.8.0',
+    date: '2026-12-27',
+    notes: {
+      sv: [
+        'Snabbare start: din dag visas direkt när appen öppnas, medan resten laddas.',
+        'Nytt utseende och lugnare dagbok. Skärmar glider in, och du kan svepa mellan dagar.',
+        'Logga snabbare: + finns på alla flikar, och + på en rad lägger till den mängd som står där. Det du brukar äta kommer först.',
+        'Ångra finns nästan överallt där du tar bort något. En rad kan flyttas till en annan dag eller måltid.',
+        'Dagboken säger hur mycket energi som är kvar av dagen. Näringsämnen visar vad som saknas, och Kostmönster hur mycket fullkorn, frukt och grönt du äter.',
+        'Skapa recept från en måltid eller en inklistrad ingredienslista. Egna livsmedel kan fyllas i per portion, som på förpackningen.',
+        'Inköpslistan visar hur mycket du ska köpa. Kropp och aktiviteter: tryck på en rad för att ändra den.',
+      ],
+      en: [
+        'Faster start: your day shows at once when the app opens, while the rest loads.',
+        'A new look and a calmer diary. Screens slide in, and you can swipe between days.',
+        'Log faster: + is on every tab, and + on a row adds the amount shown there. What you usually eat comes first.',
+        'Undo almost everywhere you remove something. An entry can be moved to another day or meal.',
+        'The diary says how much energy is left of the day. Nutrients shows what is missing, and Dietary pattern how much wholegrain, fruit and vegetables you eat.',
+        'Make recipes from a meal or a pasted ingredient list. Your own foods can be entered per portion, as on the package.',
+        'The shopping list shows how much to buy. Body and activities: tap a row to change it.',
+      ],
+    },
+  },
+  {
     version: '1.7.0',
     date: '2026-10-21',
     notes: {
