@@ -19,8 +19,8 @@ function food(ref: string, kcal: number): Food {
 
 describe('undo (M64)', () => {
   it('brings removed entries back with their ids, in order, stored newer than their deletion', async () => {
-    const state = await import('../state');
-    const db = await import('./db');
+    const state = await import('../testing/state');
+    const db = await import('../testing/db');
     state.foods.value = new Map([['slv:oats', food('slv:oats', 370)], ['slv:milk', food('slv:milk', 40)]]);
     await state.loadDay('2026-11-01');
     await state.addEntry('breakfast', state.foods.value.get('slv:oats')!, { grams: 40 });
@@ -42,8 +42,8 @@ describe('undo (M64)', () => {
   });
 
   it('a removal undone from another day goes back to storage only', async () => {
-    const state = await import('../state');
-    const db = await import('./db');
+    const state = await import('../testing/state');
+    const db = await import('../testing/db');
     await state.loadDay('2026-11-02');
     await state.addEntry('lunch', state.foods.value.get('slv:oats')!, { grams: 50 });
     const removed = await state.removeEntries(state.entries.value.map((e) => e.id));
@@ -54,7 +54,7 @@ describe('undo (M64)', () => {
   });
 
   it('logging a saved meal offers to take it back', async () => {
-    const state = await import('../state');
+    const state = await import('../testing/state');
     (await import('./i18n')).lang.value = 'sv';
     await state.loadDay('2026-11-04');
     const n = await state.logTemplate('dinner', { id: 't1', name: 'Gröt', items: [{ foodRef: 'slv:oats', grams: 100 }, { foodRef: 'slv:milk', grams: 100 }], createdAt: 1, updatedAt: 1 });
@@ -66,8 +66,8 @@ describe('undo (M64)', () => {
   });
 
   it('taking a saved meal back also takes back what it counted: food uses and the meal’s own rank', async () => {
-    const state = await import('../state');
-    const db = await import('./db');
+    const state = await import('../testing/state');
+    const db = await import('../testing/db');
     state.foods.value = new Map([...state.foods.value, ['slv:new', state.foods.value.get('slv:oats')!]]);
     await state.loadDay('2026-11-05');
     const usageBefore = new Map(state.usage.value);
@@ -88,8 +88,8 @@ describe('undo (M64)', () => {
   });
 
   it('removing an activity offers to bring it back (M73)', async () => {
-    const state = await import('../state');
-    const db = await import('./db');
+    const state = await import('../testing/state');
+    const db = await import('../testing/db');
     (await import('./i18n')).lang.value = 'sv';
     await state.loadDay('2026-11-10');
     await state.addActivity('walk', 3.5, 30);
@@ -104,7 +104,7 @@ describe('undo (M64)', () => {
   });
 
   it('"Samma som igår" says what it added and Ångra removes exactly that, with the use counts', async () => {
-    const state = await import('../state');
+    const state = await import('../testing/state');
     (await import('./i18n')).lang.value = 'sv';
     await state.loadDay('2026-11-11');
     await state.addEntry('lunch', state.foods.value.get('slv:oats')!, { grams: 100 });

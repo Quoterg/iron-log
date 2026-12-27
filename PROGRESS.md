@@ -29,6 +29,14 @@ than a local build — keep ≥ 0.5 KB margin. Strings of new screens go in lazy
 db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (owner, 2026-10-11).
 **Phase 9 Simpler to use (M42–M46)** done 2026-11-05 (PRs #80–#84); consider a version PR (1.8.0) once merged. Only Swedish and English since M41c.
 
+## 2026-12-27 — M82 Lighter first bundle (interactive session)
+
+- `state.ts` and `lib/db.ts` keep what the start needs; the rest moved, unchanged, to `state-later.ts` and
+  `lib/db-later.ts`. Never import those from state.ts, Diary, app or main. Tests load both halves through
+  `src/testing/`.
+- Tried and dropped, no effect on start (CPU ×6, ×15): opening the database first in `start()`, or already in the
+  snapshot's boot script.
+
 ## 2026-12-27 — M77 Release 1.8.0 (interactive session)
 
 - Version 1.8.0 (code 12), "Nyheter" for Phases 9–15. The APK is built by the owner once this is merged and

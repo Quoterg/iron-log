@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
 import { burnedKcal, DEFAULT_WEIGHT_KG, type Activity } from '../lib/activity';
 import { ACTIVITIES } from '../lib/activity-types';
-import { recentActivities } from '../lib/db';
+import { recentActivities } from '../lib/db-later';
 import { activityName, fmt, parseNum, t } from '../lib/i18n';
 import { changedKcal, recentKinds } from '../lib/recent-activities';
 import { back } from '../nav';
-import { addActivity, dayActivities, settings, updateActivity } from '../state';
+import { dayActivities, settings } from '../state';
+import { addActivity, updateActivity } from '../state-later';
 import { Sheet } from './Sheet';
 
 const QUICK_MIN = [15, 30, 45, 60];

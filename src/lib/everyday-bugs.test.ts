@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { mergeUsage, usageFromEntries } from './db';
+import { usageFromEntries } from './db';
+import { mergeUsage } from './db-later';
 import { fmtUnit, lang } from './i18n';
 import { DEFAULT_PROFILE, defaultTarget, profileUpdate, type Profile } from './targets';
 

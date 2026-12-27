@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { lastDays, movingAverage, series, type BodyEntry, type BodyMetric } from '../lib/body';
 import { isoDate } from '../lib/db';
 import { inputNum, locale, parseNum, t } from '../lib/i18n';
-import { bodyLog, loadBody, saveBody, showToast } from '../state';
+import { showToast } from '../state';
+import { bodyLog, loadBody, saveBody } from '../state-later';
 import { LineChart } from './LineChart';
 
 const METRICS: { key: BodyMetric; label: 'bodyWeight' | 'bodyFat' | 'bodyWaist'; unit: string; min: number; max: number }[] = [

@@ -22,7 +22,6 @@ export type Screen =
   | { kind: 'recipe'; ref?: string; meal?: Meal; from?: Meal }
   /** Top foods for one nutrient over a date range. */
   | { kind: 'contributors'; key: string; from: string; to: string }
-  /** Log exercise for the selected day. */
   /** Log an activity, or change the logged one with `id` (M60). */
   | { kind: 'activity'; id?: string }
   /** Create or edit a supplement. */

@@ -34,6 +34,7 @@ test('a new version arrives in the background: the start uses the cache, then of
   await expect(page.locator('.meal').first()).toBeVisible();
   await expect.poll(() => page.content()).toContain('<!-- v2 -->');
   await expect(bar(page)).toHaveCount(0); // the same version as the network now
+  await page.context().unrouteAll({ behavior: 'ignoreErrors' }); // the worker may be asking right now
 });
 
 test('a new version with new code: stored only with its files, so it starts offline', async ({ page, context }) => {

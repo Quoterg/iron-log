@@ -6,7 +6,8 @@ import { amountText, fmt, lang, t } from '../lib/i18n';
 import { foodName, value } from '../lib/nutrients';
 import { itemsFromEntries, MAX_TEMPLATE_NAME, suggestName, type TemplateItem } from '../lib/templates';
 import { back, open } from '../nav';
-import { deleteTemplate, ensureFoods, entries, foods, saveTemplate, supplementRefs, templateDraft, templates } from '../state';
+import { ensureFoods, entries, foods, supplementRefs, templates } from '../state';
+import { deleteTemplate, saveTemplate, templateDraft } from '../state-later';
 import { Sheet } from './Sheet';
 
 /** Save the foods of a logged meal as a saved meal (`meal`), or rename/trim/delete one (`id`). */

@@ -11,7 +11,8 @@
 // back records deleted elsewhere. Clocks only need to be roughly right; change times from the other
 // device are capped at a few minutes ahead of ours, so a wrong clock can't make a record unbeatable.
 import { SYNC_VALIDATORS } from './backup';
-import { KEY_PATH, openDb, SYNC_STORES, type Meta, type Settings, type SyncStore, type Usage } from './db';
+import { SYNC_STORES, type Meta, type Settings, type SyncStore, type Usage } from './db';
+import { KEY_PATH, openDb } from './db-later';
 
 export type { SyncStore };
 

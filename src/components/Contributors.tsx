@@ -5,7 +5,8 @@ import { foodName, NUTRIENT_INDEX, NUTRIENTS } from '../lib/nutrients';
 import { contributors } from '../lib/report';
 import { everydayFoods, perKcal, perKrona, richestFoods, type RankRow, type TopRow } from '../lib/top';
 import { ensurePriceBook, priceBook, priceBookFailed } from '../lib/cost';
-import { activeSources, ensureFoods, entries as dayEntries, foods, periodCache, settings, targets } from '../state';
+import { activeSources, ensureFoods, entries as dayEntries, foods, settings, targets } from '../state';
+import { periodCache } from '../state-later';
 import { open } from '../nav';
 import { Sheet } from './Sheet';
 

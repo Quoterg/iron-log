@@ -1,6 +1,6 @@
 // The diary's food cost arithmetic and price loading (M34), split from cost.ts so none of it is in
 // the first bundle: own prices from the device, typical ones from the table (M33), own ones win.
-import { listPrices } from './db';
+import { listPrices } from './db-later';
 import { fmt, t } from './i18n';
 import './strings-later'; // its texts are later-screen strings (M39b)
 import { typicalPrices } from './typical-prices';

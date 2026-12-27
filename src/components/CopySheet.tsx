@@ -3,7 +3,8 @@ import { addDays, isoDate, MEALS, type Meal } from '../lib/db';
 import { amountText, fmt, lang, t } from '../lib/i18n';
 import { foodName, value } from '../lib/nutrients';
 import { closeAll } from '../nav';
-import { copyEntries, date, ensureFoods, entries, foods, loadDay } from '../state';
+import { date, ensureFoods, entries, foods, loadDay } from '../state';
+import { copyEntries } from '../state-later';
 import { Sheet } from './Sheet';
 
 /** Copy the shown day's entries, or one meal's, to another date (and meal). Each entry can be left out. */

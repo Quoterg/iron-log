@@ -6,7 +6,7 @@ import { NUTRIENT_INDEX, NUTRIENTS } from '../lib/nutrients';
 import { implausible, LABEL, offSession, OffWriteError, shrink, uploadProduct } from '../lib/off-write';
 import { to, type OffKey } from '../lib/strings-off';
 import { replaceTop } from '../nav';
-import { rememberOffFood } from '../state';
+import { rememberOffFood } from '../state-later';
 import { Sheet } from './Sheet';
 
 type Problem = 'missingName' | 'missingKcal' | 'missingLogin' | 'number' | 'macros' | 'parts' | 'sum' | 'kcal';

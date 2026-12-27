@@ -1,7 +1,8 @@
 // Loads the adaptive estimate's inputs (M25): the last 4 weeks of intake and weigh-ins. Used by the
 // Settings card, the weekly check-in and the weekly follow (M35); loaded with them, never up front.
 import { ADAPTIVE, estimate, type DayIntake, type Estimate } from './adaptive';
-import { addDays, bodyBetween, dayStatesBetween, entriesBetween, entryVector, isoDate, localChanges } from './db';
+import { addDays, entriesBetween, entryVector, isoDate, localChanges } from './db';
+import { bodyBetween, dayStatesBetween } from './db-later';
 import { value } from './nutrients';
 import { ensureFoods, foods } from '../state';
 

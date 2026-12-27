@@ -12,29 +12,8 @@ import { back, backTo, closeAll, open } from '../nav';
 import { mealAt } from '../lib/usual';
 import { withItem } from '../lib/templates';
 import { entryVector } from '../lib/db';
-import {
-  addEntry,
-  addServing,
-  date as currentDate,
-  entries,
-  foods,
-  deleteRecipe,
-  ensureFoods,
-  recipeDraft,
-  templateDraft,
-  recipes,
-  removeEntry,
-  removeServing,
-  restoreEntries,
-  showToast,
-  splitEntry,
-  supplementRefs,
-  toggleFavourite,
-  updateEntry,
-  settings,
-  usage,
-  userServings,
-} from '../state';
+import { addEntry, date as currentDate, entries, foods, ensureFoods, recipes, removeEntry, restoreEntries, showToast, supplementRefs, settings, usage, userServings } from '../state';
+import { addServing, deleteRecipe, recipeDraft, templateDraft, removeServing, splitEntry, toggleFavourite, updateEntry } from '../state-later';
 import { NutrientGroups } from './NutrientGroups';
 import { Sheet } from './Sheet';
 

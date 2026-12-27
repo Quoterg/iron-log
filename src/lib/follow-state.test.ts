@@ -12,8 +12,8 @@ import { expect, it } from 'vitest';
 import { NUTRIENT_INDEX, NUTRIENTS } from './nutrients';
 
 it('two runs at once (the idle one at start, the setting turned on) make one weekly step', async () => {
-  const state = await import('../state');
-  const db = await import('./db');
+  const state = await import('../testing/state');
+  const db = await import('../testing/db');
   const { runFollow } = await import('./follow');
   const per100g = NUTRIENTS.map(() => null as number | null);
   per100g[NUTRIENT_INDEX.kcal] = 100;

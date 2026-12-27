@@ -6,7 +6,8 @@ import { shown, toPer100g } from '../lib/per-portion';
 import { servingsFor } from '../lib/servings';
 import { estimateKcal } from '../lib/totals';
 import { back, replaceTop } from '../nav';
-import { addServing, customFoods, deleteCustomFood, foods, saveCustomFood, userServings } from '../state';
+import { customFoods, foods, userServings } from '../state';
+import { addServing, deleteCustomFood, saveCustomFood } from '../state-later';
 import { Sheet } from './Sheet';
 
 /** Shown first; what a nutrition label (EU format) lists. The rest is behind "show all". */

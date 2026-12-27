@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 describe('language switching in state', () => {
   it('the last language chosen wins, even if an earlier pack finishes loading later', async () => {
-    const state = await import('../state');
+    const state = await import('../testing/state');
     const { lang } = await import('./i18n');
     await Promise.all([state.updateSettings({ lang: 'en' }), state.updateSettings({ lang: 'sv' })]);
     expect(lang.value).toBe('sv');
@@ -20,7 +20,7 @@ describe('language switching in state', () => {
   });
 
   it('Swedish searches the Swedish database by default, English both', async () => {
-    const state = await import('../state');
+    const state = await import('../testing/state');
     const base = { ...state.settings.value, sources: undefined };
     expect(state.activeSources({ ...base, lang: 'sv' })).toEqual(['slv']);
     expect(state.activeSources({ ...base, lang: 'en' })).toEqual(['slv', 'usda']);

@@ -26,7 +26,7 @@ describe('which entry a correction may update (M67 review)', () => {
   });
 
   it('updateEntry remembers the latest entry’s correction, not an older one’s or a swapped food’s', async () => {
-    const state = await import('../state');
+    const state = await import('../testing/state');
     state.foods.value = new Map([['slv:banana', food('slv:banana', 95)], ['slv:apple', food('slv:apple', 50)]]);
     await state.loadDay('2026-11-10');
     const banana = state.foods.value.get('slv:banana')!;
@@ -54,7 +54,7 @@ describe('which entry a correction may update (M67 review)', () => {
   });
 
   it('a quick entry’s amount is never remembered (quick foods have no use record)', async () => {
-    const state = await import('../state');
+    const state = await import('../testing/state');
     await state.loadDay('2026-11-11');
     await state.addQuickEntry('dinner', { name: 'Pizza ute', kcal: 900 });
     const e = state.entries.value.find((x) => x.meal === 'dinner')!;

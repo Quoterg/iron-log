@@ -26,8 +26,8 @@ describe('changing a logged activity (M60)', () => {
       postMessage() {}
     };
     (globalThis as { document?: unknown }).document ??= { baseURI: 'http://localhost/' };
-    const state = await import('../state');
-    const db = await import('./db');
+    const state = await import('../testing/state');
+    const db = await import('../testing/db');
     const a = act('x', '2026-11-07', 'run');
     await db.putActivity(a);
     state.date.value = a.date;
