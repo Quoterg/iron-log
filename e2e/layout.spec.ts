@@ -105,7 +105,9 @@ for (const width of [320, 277]) {
     await page.locator('.result').first().click();
     const measure = page.locator('.amount-row select');
     await measure.selectOption({ label: (await measure.locator('option', { hasText: 'dl' }).first().textContent())! });
-    expect(await measure.evaluate((e) => e.getBoundingClientRect().right), 'the measure list ends on the screen').toBeLessThanOrEqual(width);
+    // Against the layer, not the screen: it may still be sliding in.
+    const over = await measure.evaluate((e) => e.getBoundingClientRect().right - e.closest('.sheet')!.getBoundingClientRect().right);
+    expect(over, 'the measure list ends on the page').toBeLessThanOrEqual(0);
   });
 }
 
