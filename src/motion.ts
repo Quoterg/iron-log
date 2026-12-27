@@ -37,3 +37,41 @@ export function onSwipe(go: (direction: 1 | -1) => void): () => void {
     document.removeEventListener('touchend', end);
   };
 }
+
+let timer = 0;
+let held = false;
+let at = { x: 0, y: 0 };
+const letGo = () => clearTimeout(timer);
+
+/** A row that can be tapped, or held for something else (M88). A finger that scrolls does neither. */
+export const holdable = (onTap: () => void, onHold: () => void) => ({
+  onPointerDown: (e: PointerEvent) => {
+    letGo();
+    held = false;
+    if (!e.isPrimary || e.button) return;
+    at = { x: e.clientX, y: e.clientY };
+    timer = window.setTimeout(() => {
+      held = true;
+      navigator.vibrate?.(12);
+      onHold();
+    }, 450);
+  },
+  onPointerMove: (e: PointerEvent) => {
+    if (Math.hypot(e.clientX - at.x, e.clientY - at.y) > 10) letGo();
+  },
+  onPointerUp: () => {
+    letGo();
+    // The click that follows is ignored (below); should none come, a later one (Enter) must count.
+    if (held) setTimeout(() => (held = false), 400);
+  },
+  onPointerCancel: letGo,
+  onPointerLeave: letGo,
+  onContextMenu: (e: MouseEvent) => {
+    if (held) e.preventDefault();
+  },
+  // Lifting the finger after holding is not a tap.
+  onClick: () => {
+    if (held) held = false;
+    else onTap();
+  },
+});

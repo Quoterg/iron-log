@@ -105,3 +105,19 @@ test('a supplement ticked before the app is there is logged when it is (review #
   await expect(box).toBeChecked();
   await page.context().unrouteAll();
 });
+
+test('marking foods is not kept for the next start; what is deleted is (review of M88)', async ({ page }) => {
+  await logOats(page);
+  const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('iron-log-snap')!).h as string);
+  await meal(page, 0).getByRole('button', { name: /^Fler val för/ }).click();
+  await meal(page, 0).getByRole('button', { name: 'Markera flera' }).click();
+  await meal(page, 0).locator('.entry').click();
+  await expect(page.locator('.mark-bar')).toContainText('1 markerade');
+  await page.waitForTimeout(1500); // it is saved a second after a change
+  await page.evaluate(() => dispatchEvent(new Event('pagehide'))); // and when the app is left
+  expect(await kept()).not.toContain('mark-bar');
+  expect(await kept()).toContain('Havregryn');
+  await page.locator('.mark-bar').getByRole('button', { name: 'Ta bort' }).click();
+  await expect.poll(kept).not.toContain('Havregryn');
+  expect(await kept()).toContain('class="tabs"');
+});

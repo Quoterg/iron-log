@@ -157,7 +157,7 @@ main {
 .btn.icon { flex: none; display: grid; place-items: center; width: 44px; padding: 0; color: var(--accent); border-radius: 50%; }
 .btn.quiet { background: none; color: var(--muted); }
 .btn.primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); font-weight: 600; }
-.btn.primary:disabled { opacity: 0.5; }
+.btn.primary:disabled, .btn.danger:disabled { opacity: 0.5; }
 .btn.danger, .link.danger { color: var(--over); }
 
 .bar { padding: 6px 0; }
@@ -282,6 +282,15 @@ input[type='number'], input[type='text'], input[type='search'], input[type='pass
 .tabs button.active { color: var(--active-text); font-weight: 600; }
 .tabs button.active .tab-icon { background: var(--active); }
 
+.tabs[hidden] { display: none; }
+/* Marking foods (M88). */
+.mark-bar { align-items: center; padding: 6px 8px; }
+.mark-bar span { flex: 1; min-width: 0; font-weight: 600; }
+.tabs.mark-bar button { flex: none; min-height: 48px; font-size: inherit; color: inherit; }
+.tabs.mark-bar .danger { padding: 0 18px; color: var(--over); }
+.tick { flex: none; align-self: center; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--muted); border-radius: 50%; }
+.marked .tick { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+
 .sheet:focus { outline: none; }
 .sheet {
   position: fixed; inset: 0; z-index: 10;
@@ -296,9 +305,9 @@ input[type='number'], input[type='text'], input[type='search'], input[type='pass
 .amount { padding: 16px; max-width: 640px; margin: 0 auto; }
 .amount label { display: block; color: var(--muted); }
 .amount-row { display: flex; gap: 12px; align-items: flex-end; }
-.amount-row label { display: flex; flex-direction: column; gap: 4px; }
+.amount-row label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .amount-row input { width: 110px; font-size: 1.2rem; color: var(--text); }
-.amount-row select { color: var(--text); max-width: 60vw; }
+.amount-row select { color: var(--text); max-width: min(60vw, 100%); }
 .amount-row input, .amount-row select { min-height: 3.15rem; } /* side by side: the same height, so the labels line up */
 .serving-form { align-items: flex-end; margin: 0 0 12px; }
 .serving-form input { width: 100%; }
