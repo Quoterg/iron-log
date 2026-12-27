@@ -121,6 +121,7 @@ const strings: Dict = {
   portionWeight: 'Weight of the portion (g)',
   portionWeightNeeded: 'Enter what the portion weighs, so the values can be converted.',
   copyToCustom: 'Create your own from this',
+  ownSuffix: '(own)',
   nutrientsForAmount: 'Nutrition for this amount',
   showAllNutrients: 'Show all nutrients',
   supplements: 'Supplements',

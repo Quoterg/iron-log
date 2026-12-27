@@ -4,7 +4,7 @@ import { databaseOf, offProductUrl, reportUrl } from '../lib/contribute';
 import { MEALS, type Meal } from '../lib/db';
 import { lazyView } from '../lazy';
 import { decimalComma, fmt, fmtAmount, lang, parseNum, t, unitLabel } from '../lib/i18n';
-import { GRAMS, initialAmount, servingsFor, toGrams } from '../lib/servings';
+import { currentAmount, GRAMS, initialAmount, servingsFor, toGrams } from '../lib/servings';
 import { foodName, NUTRIENT_INDEX, value } from '../lib/nutrients';
 import { scale } from '../lib/totals';
 import { changedSince } from '../lib/recipes';
@@ -83,8 +83,10 @@ function Detail(props: Props) {
   const used = usage.value.get(ref);
   const servings = food ? servingsFor(food, userServings.value.get(ref)) : [];
   // Start from the entry being edited, else the amount and measure used last time.
-  const given =
+  // (By today's measures: one removed since leaves its grams.)
+  const asked =
     props.ingredientIndex != null ? (props.forTemplate ? templateDraft.value : recipeDraft.value?.ingredients)?.[props.ingredientIndex] : props.amount;
+  const given = asked && currentAmount(asked, servings);
   const [init] = useState(() =>
     given
       ? given.unit && given.qty
@@ -315,7 +317,7 @@ function Detail(props: Props) {
         )}
         {/* A food to correct or complete (M55): most of all scanned products, which lack most vitamins. */}
         {!isCustom && !entry && !props.ingredient && !ref.startsWith('recipe:') && (
-          <button type="button" class="btn wide" onClick={() => open({ kind: 'editFood', from: ref, meal })}>
+          <button type="button" class="btn wide" onClick={() => open({ kind: 'editFood', from: ref, meal, stay: props.stay })}>
             {t('copyToCustom')}
           </button>
         )}

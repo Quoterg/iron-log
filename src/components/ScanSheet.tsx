@@ -111,7 +111,7 @@ export function ScanSheet({ meal, stay }: { meal: Meal; stay?: boolean }) {
                 {status === 'notFound' ? t('offAdd') : t('offComplete')}
               </button>
             )}
-            <button class="btn wide" onClick={() => open({ kind: 'editFood', meal, name: '' })}>
+            <button class="btn wide" onClick={() => open({ kind: 'editFood', meal, stay, name: '' })}>
               + {t('createFood')}
             </button>
             {navigator.onLine && (
