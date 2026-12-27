@@ -27,7 +27,7 @@ test('Auto follows the phone; a chosen theme sticks across reloads, before first
   await page.reload();
   expect(await page.evaluate(() => (window as unknown as { early: string | null }).early)).toBe('night');
   expect(await theme(page)).toBe('night');
-  await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute('content', '#050912');
+  await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute('content', '#1a1340');
 
   // Back to Auto: the phone's setting again.
   await page.getByRole('button', { name: 'Inställningar', exact: true }).click();

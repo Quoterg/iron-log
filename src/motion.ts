@@ -7,9 +7,10 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function slideIn(direction: 1 | -1): void {
   requestAnimationFrame(() => {
     // The sheet on top, else the tab's own content (not its bars, which stay).
-    const el = [...document.querySelectorAll('#app > :not([hidden]) > .sheet')].pop() ?? document.querySelector('#app main');
+    const sheet = [...document.querySelectorAll('#app > :not([hidden]) > .sheet')].pop();
     if (still()) return;
-    el?.animate?.([{ transform: `translateX(${direction * 28}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+    // On the diary the sky stays (M89): the sun moves to its place that day, and what is under it comes in.
+    for (const el of sheet ? [sheet] : document.querySelectorAll('#app main:not(.diary), #app main.diary > :not(.summary)')) el.animate?.([{ transform: `translateX(${direction * 28}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
   });
 }
 

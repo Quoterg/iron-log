@@ -4,7 +4,7 @@ import { signal } from '@preact/signals';
 
 export type ThemeChoice = 'auto' | 'day' | 'night';
 const KEY = 'iron-log-theme';
-const BAR = { day: '#eef1f8', night: '#050912' };
+const BAR = { day: '#d5d0f6', night: '#1a1340' };
 
 function saved(): ThemeChoice {
   try {

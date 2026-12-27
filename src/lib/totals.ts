@@ -41,10 +41,11 @@ export function energySplit(protein: number, carbs: number, fat: number, alcohol
 }
 
 /**
- * What is left of a day's target (M63), in plain words: "1 618 kcal kvar" or "120 kcal över målet".
- * Rounded first, so 0.4 kcal over still reads "0 kcal kvar". A day gone by has nothing left to eat: "under målet".
+ * What is left of a day's target (M63), as a number and the words after it (M89): "1 618" "kcal kvar av 2 200",
+ * or "120" "kcal över målet på 2 200". From the rounded figures, so eaten and left always add up. A day gone
+ * by has nothing left to eat: "under målet".
  */
-export function leftText(rest: number, unit: string, past = false): string {
-  const r = Math.round(rest);
-  return (r < 0 ? t('kcalOver') : past ? t('kcalUnder') : t('kcalLeft')).replace('{n}', `${fmt(Math.abs(r))} ${unit}`);
+export function leftText(eaten: number, goal: number, past = false): [number: string, words: string] {
+  const r = Math.round(goal) - Math.round(eaten);
+  return [fmt(Math.abs(r)), (r < 0 ? t('kcalOver') : past ? t('kcalUnder') : t('kcalLeft')).replace('{goal}', fmt(Math.round(goal)))];
 }

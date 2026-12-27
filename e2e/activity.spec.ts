@@ -19,7 +19,7 @@ test('log exercise and water; optionally add burned energy to the target', async
   await expect(page.locator('.preview')).toContainText('308 kcal');
   await page.getByRole('button', { name: 'Lägg till', exact: true }).click();
   await expect(card(page, 'Aktivitet')).toContainText(/Löpning, 10 km\/h.*30 min.*308 kcal/);
-  await expect(page.locator('.summary')).toContainText('/ 2 000 kcal');
+  await expect(page.locator('.summary')).toContainText('kvar av 2 000');
 
   // Water: the first 2 dl from "Mer att logga" (the card appears once used, M42), then +5 dl −2 dl = 0,5 l.
   await expect(card(page, 'Vatten')).toHaveCount(0);
@@ -34,7 +34,7 @@ test('log exercise and water; optionally add burned energy to the target', async
   await page.locator('.settings-menu .entry', { hasText: 'Energimål' }).click();
   await page.getByLabel(/Lägg till förbränd energi/).check();
   await page.getByRole('button', { name: 'Dagbok', exact: true }).click();
-  await expect(page.locator('.summary')).toContainText('/ 2 308 kcal');
+  await expect(page.locator('.summary')).toContainText('kvar av 2 308');
   await expect(page.locator('.summary')).toContainText('Målet inkluderar 308 kcal från aktivitet.');
 
   // Tap it to change it (M60): 45 min = 462 kcal, in the row and in the target.
@@ -45,7 +45,7 @@ test('log exercise and water; optionally add burned energy to the target', async
   await page.getByRole('button', { name: 'Spara', exact: true }).click();
   await expect(card(page, 'Aktivitet').locator('.entry')).toHaveCount(1);
   await expect(card(page, 'Aktivitet')).toContainText(/45 min.*462 kcal/);
-  await expect(page.locator('.summary')).toContainText('/ 2 462 kcal');
+  await expect(page.locator('.summary')).toContainText('kvar av 2 462');
 
   // The day after, the same session is a chip and "Lägg till".
   await page.getByRole('button', { name: 'Nästa dag' }).click();
@@ -59,5 +59,5 @@ test('log exercise and water; optionally add burned energy to the target', async
   await page.reload();
   await expect(water).toContainText('0,5 l');
   await card(page, 'Aktivitet').getByRole('button', { name: /Ta bort/ }).click();
-  await expect(page.locator('.summary')).toContainText('/ 2 000 kcal');
+  await expect(page.locator('.summary')).toContainText('kvar av 2 000');
 });

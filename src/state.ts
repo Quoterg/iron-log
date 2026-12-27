@@ -32,6 +32,8 @@ export const notice = signal<string | null>(null);
 export const updateReady = signal(false);
 /** Today's usual meals, by meal (see lib/usual.ts); empty when switched off. */
 export const usual = signal<Partial<Record<Meal, UsualMeal>>>({});
+/** When each meal usually is (M89), minutes after midnight; worked out with the usual meals. */
+export const usualAt = signal<Partial<Record<Meal, number>>>({});
 const USUAL_KEY = 'iron-log-usual';
 /** Dismissals of "your usual" on this device. */
 export const usualState = signal<UsualState>(readLocal(USUAL_KEY));
@@ -529,19 +531,21 @@ export async function refreshUsual(today: string, force = false): Promise<void> 
   if (settings.value.usualOff) {
     usualDay = '';
     usual.value = {};
+    usualAt.value = {};
     return;
   }
   if (usualDay === today && !force) return;
   usualDay = today;
-  let findUsual: typeof import('./lib/usual-find').findUsual;
+  let find: typeof import('./lib/usual-find');
   let all: Entry[];
   try {
-    [{ findUsual }, all] = await Promise.all([import('./lib/usual-find'), db.entriesBetween(db.addDays(today, -USUAL_RULES.maxLookback), today)]);
+    [find, all] = await Promise.all([import('./lib/usual-find'), db.entriesBetween(db.addDays(today, -USUAL_RULES.maxLookback), today)]);
   } catch {
     usualDay = ''; // offline before the rules were ever cached: try again on the next load
     return;
   }
   const own = all.filter((e) => !supplementRefs.value.has(e.foodRef));
+  if (usualDay === today) usualAt.value = find.usualTimes(today, own);
   let s = usualState.value;
   for (const meal of db.MEALS) s = resetIfLogged(s, meal, own.filter((e) => e.meal === meal).map((e) => e.date));
   if (s !== usualState.value) saveUsualState(s);
@@ -555,7 +559,7 @@ export async function refreshUsual(today: string, force = false): Promise<void> 
   };
   const out: Partial<Record<Meal, UsualMeal>> = {};
   for (const meal of empty) {
-    const u = findUsual(today, meal, list, kcalOf);
+    const u = find.findUsual(today, meal, list, kcalOf);
     if (u) out[meal] = u;
   }
   if (usualDay === today) usual.value = out;

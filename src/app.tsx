@@ -4,7 +4,7 @@ import { addDays, isoDate, MEALS } from './lib/db';
 import { t } from './lib/i18n';
 import { dayLabel } from './lib/day-label';
 import { mealAt } from './lib/usual';
-import { Diary, MarkBar } from './components/Diary';
+import { Diary, MarkBar, UpdateBar } from './components/Diary';
 import { lazyView } from './lazy';
 import { Icon } from './components/Icon';
 import { goTab, marking, open, opened, stack, top, type Screen } from './nav';
@@ -58,19 +58,12 @@ export function App() {
       <div aria-hidden={sheet}>
         {/* A Settings page has its own header, with the way back. */}
         {!page && (
-          <header class="top">
+          <header class={view.value === 'diary' ? 'top dusk' : 'top'}>
             {view.value === 'settings' || view.value === 'body' ? <h1>{t(view.value)}</h1> : <DateNav />}
           </header>
         )}
-        {updateReady.value && (
-          <p class="update-bar" role="status">
-            <span>{t('updateReady')}</span>
-            <button class="btn small" onClick={() => location.reload()}>
-              {t('restart')}
-            </button>
-          </p>
-        )}
-        <main>
+        {updateReady.value && view.value !== 'diary' && <UpdateBar />}
+        <main class={view.value === 'diary' ? 'diary' : undefined}>
           {view.value === 'diary' && <Diary />}
           {view.value === 'nutrients' && <nutrientsView.Lazy />}
           {view.value === 'body' && <bodyView.Lazy />}

@@ -1,73 +1,93 @@
 /* Plain CSS, system fonts, no shadows-on-scroll or blur: cheap to paint on old GPUs. */
-/* Themes (M29, calmer since M78: the glow only at the top, one accent, buttons as tints): Dag = "Daylight", Natt = "Hologram". The theme boot script (src/csp.ts, inline in
-   index.html) sets data-theme before first paint: the saved choice, else the phone's setting. Glass is
-   plain rgba and the glows are gradients on one fixed layer: no blur filters, cheap on old GPUs. */
+/* Themes (M29; "Rosa molnen" since M89: pink clouds over a violet evening sea, and the same sky in the morning).
+   The theme boot script (src/csp.ts, inline in index.html) sets data-theme before first paint: the saved choice,
+   else the phone's setting. Glass is plain rgba and the sky plain gradients: no blur filters, cheap on old GPUs.
+   --top is the very top of every screen and the phone's status bar (theme.ts, index.html, the manifests). */
 :root {
-  --bg: #eef1f8;
-  --glow: linear-gradient(var(--bg), transparent 150px), radial-gradient(circle at 0% 0%, rgba(43, 230, 190, 0.2), transparent 50%), radial-gradient(circle at 100% 10%, rgba(150, 110, 255, 0.14), transparent 50%);
-  --card: rgba(255, 255, 255, 0.82);
-  --card-solid: #f8f9fc;
-  --card-border: transparent;
-  --card-shadow: 0 1px 2px rgba(24, 32, 46, 0.05), 0 6px 18px rgba(24, 32, 46, 0.04);
-  --btn: rgba(24, 32, 46, 0.06);
+  --top: #d5d0f6;
+  --bg: #eae5f8;
+  --glow: linear-gradient(var(--top), transparent 150px), radial-gradient(circle at 100% 6%, rgba(255, 143, 163, 0.3), transparent 50%), radial-gradient(circle at 0% 0%, rgba(255, 196, 207, 0.4), transparent 45%), linear-gradient(transparent 50%, #f7f4fc);
+  --card: rgba(255, 255, 255, 0.72);
+  --card-solid: #fefcff;
+  --card-border: rgba(255, 255, 255, 0.6);
+  --btn: rgba(60, 30, 80, 0.08);
   --seg-on: #ffffff;
   --inner: #ffffff;
-  --nav: #fcfdff;
-  --text: #18202e;
-  --muted: #4f596b;
-  --line: rgba(24, 32, 46, 0.1);
-  --accent: #0b6e63;
+  --nav: #fefcff;
+  --text: #2c1740;
+  --muted: #5d4670;
+  --line: rgba(44, 23, 64, 0.13);
+  --accent: #96285c;
   --accent-text: #ffffff;
-  --primary: #0b6e63;
-  --primary-text: #ffffff;
-  --active: rgba(11, 110, 99, 0.12);
-  --active-text: #0a5f56;
-  --usual: rgba(123, 92, 255, 0.12);
-  --usual-border: rgba(123, 92, 255, 0.5);
-  --grad: linear-gradient(90deg, #12b892, #7b5cff);
-  --ok: #0f8a6e;
-  --over: #c0392b;
-  --track: rgba(24, 32, 46, 0.08);
-  --press: rgba(24, 32, 46, 0.08);
-  --protein: #0f9c7d;
-  --carbs: #2f7fd6;
-  --fat: #7b5cff;
-  --chart-trend: #0f9c7d;
-  --chart-point: #7b5cff;
+  --active: rgba(150, 40, 92, 0.12);
+  --active-text: #8a2354;
+  --usual: rgba(255, 190, 170, 0.42);
+  --usual-border: rgba(196, 84, 80, 0.45);
+  --ok: #0c7a5a;
+  --over: #b3361c;
+  --track: rgba(44, 23, 64, 0.1);
+  --press: rgba(44, 23, 64, 0.08);
+  --protein: #0c8461;
+  --carbs: #2467bd;
+  --fat: #c0472c;
+  --chart-trend: #c2416a;
+  --chart-point: #2467bd;
+  /* The sky from under the header, and the sea from the horizon down. */
+  --dusk: #e2cfee;
+  --sky: var(--dusk), #f1cfe6 27%, #ffc4cf 80%, #ffcfb0;
+  --sea: #fbc3c0, #e6c9e2 28px, #d9d0f0 90px, rgba(234, 229, 248, 0);
+  --shade: transparent;
+  --sun: #f2577f;
+  --sun-glow: #ff8fa3;
+  --cloud: #f58fb5;
+  --shine: #ee6f90;
+  --breakfast: #d98a1c;
+  --lunch: #dd6428;
+  --dinner: #c2416a;
+  --snack: #5a5fd0;
   color-scheme: light;
 }
 :root[data-theme='night'] {
-  --bg: #050912;
-  --glow: linear-gradient(var(--bg), transparent 150px), radial-gradient(circle at 0% 0%, rgba(43, 255, 207, 0.12), transparent 50%), radial-gradient(circle at 100% 10%, rgba(140, 90, 255, 0.14), transparent 50%);
-  --card: rgba(255, 255, 255, 0.05);
-  --card-solid: #0d1320;
-  --card-border: rgba(122, 247, 225, 0.1);
-  --btn: rgba(255, 255, 255, 0.08);
-  --seg-on: rgba(43, 255, 207, 0.14);
-  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  --inner: rgba(255, 255, 255, 0.04);
-  --nav: #0d1320;
-  --text: #e6fffa;
-  --muted: #93bab3;
-  --line: rgba(255, 255, 255, 0.09);
-  --accent: #7af7e1;
-  --accent-text: #04121a;
-  --primary: #2bffcf;
-  --primary-text: #04121a;
-  --active: rgba(43, 255, 207, 0.14);
-  --active-text: #7af7e1;
-  --usual: rgba(140, 90, 255, 0.16);
-  --usual-border: rgba(160, 120, 255, 0.65);
-  --grad: linear-gradient(90deg, #2bffcf, #8c5aff);
-  --ok: #2bffcf;
-  --over: #ff6b8a;
-  --track: rgba(255, 255, 255, 0.08);
-  --press: rgba(255, 255, 255, 0.1);
-  --protein: #5cf2c4;
-  --carbs: #6cb8ff;
-  --fat: #b78cff;
-  --chart-trend: #2bffcf;
-  --chart-point: #b78cff;
+  --top: #1a1340;
+  --bg: #1b1843;
+  --glow: linear-gradient(var(--top), transparent 150px), radial-gradient(circle at 100% 6%, rgba(255, 141, 154, 0.22), transparent 50%), radial-gradient(circle at 0% 0%, rgba(185, 79, 134, 0.22), transparent 45%), linear-gradient(transparent 45%, #0b0a22);
+  --card: rgba(255, 240, 230, 0.08);
+  --card-solid: #221d4b;
+  --card-border: rgba(255, 235, 220, 0.1);
+  --btn: rgba(255, 235, 220, 0.12);
+  --seg-on: rgba(255, 174, 191, 0.18);
+  --inner: rgba(255, 240, 230, 0.07);
+  --nav: #221d4b;
+  --text: #fbf7f2;
+  --muted: #cfc3e4;
+  --line: rgba(255, 235, 220, 0.14);
+  --accent: #ffaebf;
+  --accent-text: #2a1206;
+  --active: rgba(255, 174, 191, 0.18);
+  --active-text: #ffd3dc;
+  --usual: rgba(255, 180, 130, 0.18);
+  --usual-border: rgba(255, 190, 150, 0.5);
+  --ok: #8ff0c0;
+  --over: #ffa566;
+  --track: rgba(255, 235, 220, 0.14);
+  --press: rgba(255, 235, 220, 0.12);
+  --protein: #8ff0c0;
+  --carbs: #a5ceff;
+  --fat: #ffb0a0;
+  --chart-trend: #ffaebf;
+  --chart-point: #a5ceff;
+  --dusk: #342055;
+  --sky: var(--dusk), #54306f 31%, #ae4a80 84%, #ffa79a;
+  --sea: #d9728f, #7a4480 23px, #3b2c66 80px, rgba(27, 24, 67, 0);
+  --shade: rgba(26, 19, 64, 0.52);
+  --sun: #fff0e2;
+  --sun-glow: #ff8d9a;
+  --cloud: #ff93b4;
+  --shine: #ffb8b4;
+  --breakfast: #ffd9a0;
+  --lunch: #ffb27a;
+  --dinner: #f58a7e;
+  --snack: #b9a7ff;
   color-scheme: dark;
 }
 
@@ -120,7 +140,7 @@ h3 { font-size: 1.05rem; margin-bottom: 12px; }
 .top h1, .sheet-head h2, .page-head h2 { font-size: 1.35rem; }
 /* The headers are solid (nothing shows through) and carry on the page's own glow: the same picture, the
    size of the screen, seen through a strip at its top. */
-.top, .sheet-head, .page-head { background: var(--glow) 0 0 / 100vw 100vh no-repeat, var(--bg); }
+.top, .sheet-head, .page-head { background: var(--bg); background-image: var(--glow); background-size: 100vw 100vh; background-repeat: no-repeat; }
 main {
   max-width: 640px; margin: 0 auto;
   /* Room for the floating tab bar, which grows with the text size (labels wrap at 200 %). */
@@ -140,8 +160,7 @@ main {
 .card {
   background: var(--card);
   border: 1px solid var(--card-border);
-  box-shadow: var(--card-shadow);
-  border-radius: 18px;
+  border-radius: 22px;
   padding: 14px 16px;
   margin-bottom: 12px;
 }
@@ -156,7 +175,7 @@ main {
 .suggest-gap .btn.small { min-width: 44px; min-height: 44px; }
 .btn.icon { flex: none; display: grid; place-items: center; width: 44px; padding: 0; color: var(--accent); border-radius: 50%; }
 .btn.quiet { background: none; color: var(--muted); }
-.btn.primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); font-weight: 600; }
+.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
 .btn.primary:disabled, .btn.danger:disabled { opacity: 0.5; }
 .btn.danger, .link.danger { color: var(--over); }
 
@@ -165,12 +184,36 @@ main {
 .bar-head > span:first-child { min-width: 0; overflow-wrap: break-word; hyphens: auto; } /* long names (fi, de) wrap */
 .bar-head b { font-weight: 600; min-width: 3.2em; display: inline-block; text-align: right; }
 .track { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; margin-top: 4px; }
-/* Energy on the diary: a big light number over a gradient bar. */
-.hero-num { font-size: 3rem; font-weight: 200; line-height: 1.1; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-.hero-num small { font-size: 1rem; font-weight: 400; letter-spacing: 0; color: var(--muted); }
-.hero .fill { background: var(--grad); }
-.hero-left { margin: 8px 0 0; font-weight: 600; }
-.day-cost { margin: 2px 0 0; }
+/* The day's energy (M89, Sunset.tsx): the sky carries on from the header; the horizon is 50px above its end. */
+.top.dusk { background: linear-gradient(var(--top), var(--dusk)); }
+.diary { max-width: none; padding-top: 0; }
+.diary > * { max-width: 608px; margin-inline: auto; }
+.diary > .summary { max-width: none; margin: 0 -16px; }
+.sky { display: grid; overflow: hidden; padding: min(6.2vw, 29px) 0 50px; /* room for the glow at its highest */ background: linear-gradient(var(--sky)) 0 0 / 100% calc(100% - 50px) no-repeat; }
+.sky > * { grid-area: 1 / 1; }
+.sky svg { display: block; align-self: end; width: 100%; max-width: 460px; margin: 0 auto; overflow: visible; }
+.sky .turn { transform-origin: 195px 214px; }
+.sky .turn, .sky .move, .sky .arc { transition: transform 500ms ease-out, stroke-dasharray 500ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .sky * { transition: none !important; } }
+.sun { fill: var(--sun); }
+.sun-stop { stop-color: var(--sun); }
+.shade-stop { stop-color: var(--shade); }
+.glow-stop { stop-color: var(--sun-glow); }
+.shine-stop { stop-color: var(--shine); }
+.cloud { fill: var(--cloud); }
+.shine { fill: var(--shine); }
+.swell, .horizon, .arc, .arc-left { fill: none; stroke-linecap: round; }
+.swell { stroke: var(--cloud); stroke-width: 1.4; opacity: 0.27; }
+.horizon { stroke: var(--shine); stroke-width: 1.2; opacity: 0.75; }
+.arc { stroke: url(#sun-path); stroke-width: 4; }
+.arc-left { stroke: var(--text); stroke-width: 2; stroke-dasharray: 1 7; opacity: 0.55; }
+.hero { justify-self: center; width: min(100%, 380px); align-self: end; padding: 72px 12px min(9vw, 40px); text-align: center; }
+.hero p { margin: 0; }
+.hero-num { display: block; font-size: min(4.7rem, 19vw); font-weight: 200; line-height: 1; letter-spacing: -0.05em; }
+.sea > * { max-width: 608px; margin-inline: auto; }
+.sea { position: relative; padding: 2px 16px 16px; }
+.sea::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: -50px; height: 260px; background: linear-gradient(var(--sea)); }
+.day-cost { margin: 8px auto 0; }
 .theme-label { margin: 0 0 6px; }
 .whatif { margin: 14px 0 12px; padding: 10px 12px; border-radius: 14px; background: var(--inner); border: 1px solid var(--line); }
 .whatif h3 { margin: 0 0 4px; font-weight: 600; }
@@ -218,15 +261,15 @@ textarea { width: 100%; font: inherit; color: var(--text); resize: vertical; }
 .offer-links .chip { text-decoration: none; color: var(--accent); min-height: 40px; display: inline-flex; align-items: center; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 a { color: var(--accent); }
-.hero.over .fill { background: var(--over); }
 .fill { height: 100%; background: var(--muted); transform-origin: left; }
 .bar.ok .fill { background: var(--ok); }
 .bar.over .fill { background: var(--over); }
 .bar.over b { color: var(--over); }
 
-.macros { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 14px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.macros { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 6px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .macro-gloss { margin: 8px 0 0; }
-.macro { display: flex; flex-direction: column; padding-left: 10px; border-left: 3px solid; }
+.macro { display: flex; flex-direction: column; padding-left: 7px; border-left: 3px solid; }
+.m-kcal { border-color: var(--accent); }
 .m-protein { border-color: var(--protein); }
 .m-carbs { border-color: var(--carbs); }
 .m-fat { border-color: var(--fat); }
@@ -237,6 +280,14 @@ a { color: var(--accent); }
 .meal-head h2 { flex: 1; }
 .meal-head .btn.icon { margin: -2px 0; }
 .meal, .tight { padding: 10px 10px 10px 16px; }
+/* The day's meals are one card (M89), each with its own colour of the sky. */
+.meal { margin-bottom: 0; border-radius: 0; border-width: 0 1px; padding-left: 36px; position: relative; }
+.meal + .meal { border-top: 1px solid var(--line); }
+.at-breakfast { --dot: var(--breakfast); border-top-width: 1px; border-radius: 22px 22px 0 0; }
+.at-lunch { --dot: var(--lunch); }
+.at-dinner { --dot: var(--dinner); }
+.at-snack { --dot: var(--snack); border-bottom-width: 1px; border-radius: 0 0 22px 22px; margin-bottom: 12px; }
+.meal::before { content: ''; position: absolute; left: 14px; top: 25px; width: 11px; height: 11px; border-radius: 50%; background: var(--dot); }
 .meal .entries, .tight .entries { margin: 2px 6px 0 0; }
 .meal .usual { margin: 8px 6px 4px 0; }
 .entries, .results { list-style: none; margin: 8px 0 0; padding: 0; }
@@ -265,7 +316,7 @@ input[type='number'], input[type='text'], input[type='search'], input[type='pass
 .tabs {
   position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: min(12px, 3.4vw); right: min(12px, 3.4vw); z-index: 2;
   max-width: 616px; margin: 0 auto; padding: 4px; display: flex; gap: 2px;
-  background: var(--nav); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 6px 20px rgba(24, 32, 46, 0.1);
+  background: var(--nav); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 6px 20px rgba(26, 19, 64, 0.16);
 }
 .tabs button {
   /* Sized by label (short ones leave room for "Näringsämnen", "Inställningar"). */

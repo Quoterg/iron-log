@@ -35,7 +35,7 @@ test('the last diary is on screen before the code; a tap on it is done when the 
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await logOats(page);
   const hero = await page.locator('.hero-num').innerText();
-  const bar = () => page.locator('.summary .bar-fill, .summary .fill').first().evaluate((e) => (e as HTMLElement).style.cssText).catch(() => 'none');
+  const bar = () => page.locator('.summary .sun').evaluate((e) => (e as HTMLElement).style.cssText).catch(() => 'none');
   const width = await bar();
   await noWorker(page);
   const release = await holdCode(page);
@@ -82,6 +82,7 @@ test('another day shows no old food; deleting all data leaves nothing to show', 
 });
 
 test('a supplement ticked before the app is there is logged when it is (review #117)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 900 }); // only the first screen is kept, and the card is below it on a short one
   await logOats(page);
   await page.evaluate(async () => {
     const req = indexedDB.open('iron-log');

@@ -1,5 +1,6 @@
 // "Your usual": the rules (see usual.ts). Loaded on demand, once a day, for today's diary.
-import { addDays, isoDate, type Entry, type Meal } from './db';
+import { addDays, isoDate, MEALS, type Entry, type Meal } from './db';
+import { mealTimes } from './meal-times';
 import { itemsFromEntries } from './templates';
 import { DEFAULT_WINDOW, USUAL_RULES, type UsualMeal } from './usual';
 
@@ -85,4 +86,20 @@ function windowFor(meal: Meal, days: Entry[][]): [number, number] {
   const to = Math.min(24 * 60 - 1, Math.max(...times) + 90);
   // Logged at all hours (e.g. everything in the evening): the times say nothing — use the default.
   return to - from > 6 * 60 ? DEFAULT_WINDOW[meal] : [from, to];
+}
+
+/**
+ * When each meal usually is (M89), to the quarter: the middle one of its times on the days before `today`.
+ * Only with at least four such days, else nothing is said.
+ */
+export function usualTimes(today: string, entries: Entry[]): Partial<Record<Meal, number>> {
+  const days = new Map<string, Entry[]>();
+  for (const e of entries) if (e.date < today) days.set(e.date, [...(days.get(e.date) ?? []), e]);
+  const times = [...days].map(([d, list]) => mealTimes(d, list));
+  const out: Partial<Record<Meal, number>> = {};
+  for (const m of MEALS) {
+    const all = times.flatMap((x) => x[m] ?? []).sort((a, b) => a - b);
+    if (all.length >= USUAL_RULES.minDays) out[m] = Math.min(Math.round(all[all.length >> 1] / 15) * 15, 23 * 60 + 45);
+  }
+  return out;
 }

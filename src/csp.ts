@@ -11,8 +11,8 @@
  * change index.html, THEME_BOOT and THEME_BOOT_HASH together (csp.test.ts checks all three match).
  */
 export const THEME_BOOT =
-  "(function(){var t;try{t=localStorage.getItem('iron-log-theme')}catch(e){}var n=t==='night'||(t!=='day'&&!!window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var d=document;d.documentElement.setAttribute('data-theme',n?'night':'day');if(t){var m=d.querySelectorAll('meta[name=theme-color]');for(var i=0;i<m.length;i++)m[i].content=n?'#050912':'#eef1f8'}})()";
-export const THEME_BOOT_HASH = 'sha256-ZzWIPloZstWYQUZEE8v25Jxi35qSfD4R0pv8JbS4eQk=';
+  "(function(){var t;try{t=localStorage.getItem('iron-log-theme')}catch(e){}var n=t==='night'||(t!=='day'&&!!window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var d=document;d.documentElement.setAttribute('data-theme',n?'night':'day');if(t){var m=d.querySelectorAll('meta[name=theme-color]');for(var i=0;i<m.length;i++)m[i].content=n?'#1a1340':'#d5d0f6'}})()";
+export const THEME_BOOT_HASH = 'sha256-d4kJwxUcft55O0D9H9pt978zM/sNKo1oos8koGiW+iw=';
 
 /**
  * Instant start (M79), written inline after <div id="app">: shows the diary as last seen

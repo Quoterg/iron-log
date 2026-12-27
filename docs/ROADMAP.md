@@ -854,6 +854,11 @@ Order: M79 → M80 → M81, then the rest of Phase 14 (M55, M60, M61, release M7
   "Ta bort" deletes them together, with "Ångra". Works across the day's meals. Back, × or unmarking the last one
   ends it; "Markera flera" in a meal's menu does the same without holding. Also: at the narrowest widths the
   measure list on a food's page no longer runs off the screen.
+- [x] **M89 Rosa molnen** (owner, 2026-12-27, chosen from about 180 drawn designs) — the diary opens on a sunset:
+  the sun rises at 0 kcal, travels an arc over pink clouds and has gone down over the sea when the target is
+  reached. What is left is the big number; what is eaten is beside the macros. The day's meals are one card, each
+  with its own colour, the time it was eaten and, while empty, when it usually is. The same colours on every
+  screen, dark (evening) and light (morning), replacing Hologram and Daylight.
 
 ## Later — ideas, not scheduled
 
