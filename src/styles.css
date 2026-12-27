@@ -189,7 +189,7 @@ main {
 .diary { max-width: none; padding-top: 0; }
 .diary > * { max-width: 608px; margin-inline: auto; }
 .diary > .summary { max-width: none; margin: 0 -16px; }
-.sky { display: grid; overflow: hidden; padding: 14px 0 50px; background: linear-gradient(var(--sky)) 0 0 / 100% calc(100% - 50px) no-repeat; }
+.sky { display: grid; overflow: hidden; padding: min(6.2vw, 29px) 0 50px; /* room for the glow at its highest */ background: linear-gradient(var(--sky)) 0 0 / 100% calc(100% - 50px) no-repeat; }
 .sky > * { grid-area: 1 / 1; }
 .sky svg { display: block; align-self: end; width: 100%; max-width: 460px; margin: 0 auto; overflow: visible; }
 .sky .turn { transform-origin: 195px 214px; }

@@ -31,6 +31,12 @@ test('the sun rises at 0 kcal, stands high halfway and has set at the target', a
   s = await sun(page);
   expect(s.up).toBeGreaterThan(0.7);
   expect(s.across).toBeCloseTo(0.5, 1);
+  // At its highest, the glow still fades out below the header (review of #133).
+  for (const width of [277, 360, 412, 460, 900]) {
+    await page.setViewportSize({ width, height: 700 });
+    const cut = await page.evaluate(() => document.querySelector('.sky')!.getBoundingClientRect().top - document.querySelector('.sky .turn')!.getBoundingClientRect().top);
+    expect(cut, `${width}: glow cut off`).toBeLessThanOrEqual(0.5);
+  }
   await log(page, 1, '400'); // past it
   s = await sun(page);
   expect(s.up).toBeCloseTo(0, 1);

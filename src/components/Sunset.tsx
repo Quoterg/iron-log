@@ -57,13 +57,13 @@ export function Sunset({ eaten, goal, past }: Props) {
           </clipPath>
         </defs>
         <g clip-path="url(#above)">
-          <circle class="turn" style={turn} cx={X - R} cy={H} r="84" fill="url(#sun-glow)" />
+          <circle class="turn" style={turn} cx={X - R} cy={H} r="74" fill="url(#sun-glow)" />
         </g>
         {CLOUDS.map(([d, o]) => (
           <path key={d} class="cloud" d={d} opacity={o} />
         ))}
-        {/* Behind the number only, so its small words stay readable on the pink; the sun is in front of it. */}
-        <ellipse cx={X} cy="146" rx="195" ry="72" fill="url(#shade)" />
+        {/* Behind the small words only, so they stay readable on the pink; the sun is in front of it. */}
+        <ellipse cx={X} cy="167" rx="215" ry="54" fill="url(#shade)" />
         <path class="swell" d={`M62 ${H + 9}q16-1.6 32 0M150 ${H + 16}q26-2.2 52 0M108 ${H + 22}q35-2.8 70 0M243 ${H + 8}q15-1.5 30 0M256 ${H + 23}q36-2.9 72 0M165 ${H + 40}q60-4.5 119 0M108 ${H + 38}q57-4.3 113 0`} />
         <g class="move" style={{ transform: `translateX(${x}px)` }}>
           {GLITTER.map(([gx, gy, w, h, o]) => (
