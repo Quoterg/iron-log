@@ -27,22 +27,22 @@ export interface Backup extends AllData {
  * Trailing unknowns left out (parsing pads them back): a backup without a newer nutrient's value stays
  * readable by an app version from before that nutrient was appended (M52b review).
  */
-const trim = (v: (number | null)[]): (number | null)[] => {
+const trim = (v: (number | null)[], keep = 0): (number | null)[] => {
   let n = v.length;
-  while (n > 0 && v[n - 1] == null) n--;
+  while (n > keep && v[n - 1] == null) n--;
   return n === v.length ? v : v.slice(0, n);
 };
 
 type Vectors = { snap?: (number | null)[]; per100g?: (number | null)[]; ingredients?: { per100g?: (number | null)[] }[] };
 
-/** A record as it leaves this device, in a backup or a sync: its nutrient vectors trimmed (M57). */
-export function trimmed<T extends object>(record: T): T {
+/** A record as it leaves this device, in a backup or a sync: its nutrient vectors trimmed, not below `keep` (M57). */
+export function trimmed<T extends object>(record: T, keep = 0): T {
   const r = record as T & Vectors;
   if (!r.snap && !r.per100g) return record;
   const out: T & Vectors = { ...r };
-  if (r.snap) out.snap = trim(r.snap);
-  if (r.per100g) out.per100g = trim(r.per100g);
-  if (r.ingredients) out.ingredients = r.ingredients.map((i) => (i.per100g ? { ...i, per100g: trim(i.per100g) } : i));
+  if (r.snap) out.snap = trim(r.snap, keep);
+  if (r.per100g) out.per100g = trim(r.per100g, keep);
+  if (r.ingredients) out.ingredients = r.ingredients.map((i) => (i.per100g ? { ...i, per100g: trim(i.per100g, keep) } : i));
   return out;
 }
 
@@ -52,10 +52,10 @@ export function makeBackup(data: AllData, now = new Date()): Backup {
     version: BACKUP_VERSION,
     exportedAt: now.toISOString(),
     ...data,
-    entries: data.entries.map(trimmed),
-    customFoods: data.customFoods.map(trimmed),
-    ...(data.offFoods && { offFoods: data.offFoods.map(trimmed) }),
-    recipes: data.recipes.map(trimmed),
+    entries: data.entries.map((e) => trimmed(e)),
+    customFoods: data.customFoods.map((f) => trimmed(f)),
+    ...(data.offFoods && { offFoods: data.offFoods.map((f) => trimmed(f)) }),
+    recipes: data.recipes.map((r) => trimmed(r)),
   };
 }
 
@@ -101,7 +101,7 @@ function customFood(x: unknown): CustomFood {
     isObj(x) && isStr(x.ref, 200) && x.ref.startsWith('custom:') && isStr(x.sv) && (x.en === null || isStr(x.en)) &&
     isVector(x.per100g) && isNum(x.createdAt) && isNum(x.updatedAt)
   ) {
-    const f: CustomFood = { ref: x.ref, sv: x.sv, en: x.en, per100g: x.per100g.slice(0, NUTRIENTS.length), createdAt: x.createdAt, updatedAt: x.updatedAt };
+    const f: CustomFood = { ref: x.ref, sv: x.sv, en: x.en, per100g: padVector(x.per100g), createdAt: x.createdAt, updatedAt: x.updatedAt };
     if (x.deleted === true) f.deleted = true;
     // A quick entry's food is always hidden (a hand-edited backup can't show it in the library).
     if (x.quick === true) {
@@ -147,7 +147,7 @@ function offFood(x: unknown): OffFood {
     isObj(x) && isStr(x.ref, 40) && /^off:\d{8,14}$/.test(x.ref) && isStr(x.sv) && (x.en === null || isStr(x.en)) &&
     isVector(x.per100g) && isNum(x.fetchedAt)
   ) {
-    const f: OffFood = { ref: x.ref, sv: x.sv, en: x.en, per100g: x.per100g.slice(0, NUTRIENTS.length), fetchedAt: x.fetchedAt };
+    const f: OffFood = { ref: x.ref, sv: x.sv, en: x.en, per100g: padVector(x.per100g), fetchedAt: x.fetchedAt };
     if (isStr(x.terms, 300)) f.terms = x.terms;
     if (x.units !== undefined) {
       const units = servingList(x.units);

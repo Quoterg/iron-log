@@ -34,6 +34,11 @@ export interface Applied {
   stores: SyncStore[];
 }
 
+/**
+ * Vectors are sent at least this long: what versions before M57 know (55 nutrients). They store a shorter one
+ * as it is and show "undefined" for the rest, and refuse a longer one. Don't raise it with a new nutrient.
+ */
+export const OLDEST_VECTOR = 55;
 export const TOMBSTONE_DAYS = 90;
 const MAX_CLOCK_AHEAD = 5 * 60_000;
 /** Kept per device, never taken from the other device's settings. */
@@ -107,7 +112,7 @@ export async function changesFor(theirs: Summary, mine?: Summary): Promise<Chang
     const sk = split(k);
     if (!sk) continue; // only this version's stores are ever in the log; be safe anyway
     const v = (await records(sk[0])).get(sk[1]);
-    if (v !== undefined) out.push({ k, mt, v: trimmed(v as object) });
+    if (v !== undefined) out.push({ k, mt, v: trimmed(v as object, OLDEST_VECTOR) });
   }
   await tx.done;
   return out;

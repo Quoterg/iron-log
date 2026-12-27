@@ -40,7 +40,8 @@ const data: AllData = {
 describe('backup', () => {
   it('round-trips through JSON', () => {
     const text = JSON.stringify(makeBackup(data, new Date('2026-10-09T10:00:00Z')));
-    expect(parseBackup(text)).toEqual(data);
+    const full = <T extends { per100g: (number | null)[] }>(f: T): T => ({ ...f, per100g: NUTRIENTS.map((_, i) => f.per100g[i] ?? null) });
+    expect(parseBackup(text)).toEqual({ ...data, customFoods: data.customFoods.map(full), offFoods: data.offFoods!.map(full) });
   });
 
   it('leaves trailing unknowns out of exported vectors, for older app versions (M52b review)', () => {
@@ -71,6 +72,14 @@ describe('backup', () => {
     });
     const p = parseBackup(text);
     for (const v of [p.entries[0].snap, p.customFoods[0].per100g, p.offFoods![0].per100g, p.recipes[0].per100g, p.recipes[0].ingredients[0].per100g]) expect(v).toEqual(known);
+  });
+
+  it('own foods and scanned products come back at full length, unknowns as null (review of M57)', () => {
+    const p = parseBackup(JSON.stringify(makeBackup(data)));
+    for (const v of [p.customFoods[0].per100g, p.offFoods![0].per100g]) {
+      expect(v).toHaveLength(NUTRIENTS.length);
+      expect(v.at(-1)).toBeNull();
+    }
   });
 
   it('still rejects vectors that are no nutrient values, or absurdly long (M57)', () => {
