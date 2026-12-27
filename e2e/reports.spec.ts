@@ -35,6 +35,7 @@ test('7-day averages, gaps, top sources and streak', async ({ page }) => {
   await page.locator('.bar-btn', { hasText: 'Fibrer' }).click();
   await expect(page.getByRole('heading', { name: 'Fibrer', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Största källor' })).toBeVisible();
+  await expect(page.getByRole('dialog')).not.toContainText(/\d{4}-\d\d-\d\d/); // days in words, not raw dates
   // Nutrient detail: target and the richest foods in the database.
   // No profile (M65): the standard target covers women and men (men's 35 g).
   await expect(page.getByRole('dialog')).toContainText('Mål: ≥ 35 g');

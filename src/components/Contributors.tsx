@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { entriesBetween, type Entry } from '../lib/db';
 import { dataLang, fmt, fmtAmount, lang, nutrientName, t } from '../lib/i18n';
+import { dayLabel } from '../lib/day-label';
 import { foodName, NUTRIENT_INDEX, NUTRIENTS } from '../lib/nutrients';
 import { contributors } from '../lib/report';
 import { everydayFoods, perKcal, perKrona, richestFoods, type RankRow, type TopRow } from '../lib/top';
@@ -63,7 +64,7 @@ export default function Contributors({ nutrient, from, to }: { nutrient: string;
         </p>
         {nutrient === 'fruitVeg' && <p class="muted small">{t('fruitVegNote')}</p>}
         <h3>{t('topSources')}</h3>
-        <p class="muted small">{from === to ? from : `${from} – ${to}`}</p>
+        <p class="muted small">{from === to ? dayLabel(from) : `${dayLabel(from)} – ${dayLabel(to)}`}</p>
         {!list && <p class="muted">{t('loading')}</p>}
         {list && top.length === 0 && <p class="muted">{t('noSources')}</p>}
         <ul class="entries">

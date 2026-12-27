@@ -5,7 +5,7 @@ Keep entries short — this file is read at the start of every session.
 
 ## Next up
 
-**Phases 14 and 15** (owner, 2026-12-26) are built; 1.8.0 (M77) is merged. M82–M84 followed it.
+**Phases 14 and 15** (owner, 2026-12-26) are built; 1.8.0 (M77) is merged. M82–M85 followed it.
 **Next:** the owner builds the 1.8.0 APK and tries it on an older phone; what that shows comes first.
 M37 waits for the owner's go; M18d, M19c and M22 are held.
 
@@ -28,6 +28,10 @@ than a local build — keep ≥ 0.5 KB margin. Strings of new screens go in lazy
 (strings-*.ts). Next biggest first-bundle parts: i18n.ts (Swedish strings, 6.4 KB), state.ts,
 db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (owner, 2026-10-11).
 **Phase 9 Simpler to use (M42–M46)** done 2026-11-05 (PRs #80–#84); consider a version PR (1.8.0) once merged. Only Swedish and English since M41c.
+
+## 2026-12-27 — M85 Editors tidied (interactive session)
+
+- Four small things from a walkthrough of the editors and sheets in both themes, see ROADMAP.
 
 ## 2026-12-27 — M84 Small phones and large text (interactive session)
 

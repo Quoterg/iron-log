@@ -84,7 +84,7 @@ export default function ActivitySheet(props: { id?: string }) {
             onInput={(e) => setMinutesText((e.currentTarget as HTMLInputElement).value)}
           />
         </label>
-        <div class="chips">
+        <div class="chips even">
           {QUICK_MIN.map((m) => (
             <button type="button" key={m} class="chip" onClick={() => setMinutesText(String(m))}>
               {m} min
