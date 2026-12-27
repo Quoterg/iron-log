@@ -12,6 +12,9 @@ import { mealAt } from './lib/usual';
 import { applyTheme, watchSystemTheme } from './lib/theme';
 import './styles.css';
 
+/** An installed app is resumed far more often than started: look for a new version then too (M61). */
+const UPDATE_CHECK_MS = 30 * 60_000;
+
 async function start() {
   initNav();
   applyTheme(); // the boot script already set it; this also sets the bar colour
@@ -63,12 +66,18 @@ async function start() {
   showWhatsNew().catch(() => {}); // offline and not cached yet: next start
   // Back in the foreground: time-of-day suggestions follow the clock, and a new day shows today.
   let shownToday = isoDate(new Date());
+  let checked = Date.now();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     const today = isoDate(new Date());
     if (today !== shownToday && date.value === shownToday) void loadDay(today);
     else clock.value = Date.now();
     shownToday = today;
+    if (updateReady.value || Date.now() - checked < UPDATE_CHECK_MS) return;
+    checked = Date.now();
+    // (Says nothing of how the page started: the worker tells of a version it has found since, or looks for one.)
+    navigator.serviceWorker?.controller?.postMessage({ type: 'update?' });
+    void navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {}); // the worker itself
   });
   void loadTemplates(); // only the add sheet and Settings use them
   // Load the food database in the background once the diary is on screen.

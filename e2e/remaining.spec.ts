@@ -27,4 +27,8 @@ test('calories remaining (M63): what is left, then how far over, in plain words;
   await logOats(page, 2, '500');
   await expect(page.locator('.hero-left')).toHaveText('250 kcal över målet');
   await expect(page.locator('.summary .hero')).not.toHaveClass(/over/);
+
+  // A day gone by has nothing left to eat (M61).
+  await page.getByRole('button', { name: 'Föregående dag' }).click();
+  await expect(page.locator('.hero-left')).toHaveText(/^2\s000 kcal under målet$/);
 });

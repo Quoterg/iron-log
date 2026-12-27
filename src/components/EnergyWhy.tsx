@@ -13,7 +13,7 @@ const signed = (n: number) => (Math.round(n) === 0 ? 'Â±0' : `${n > 0 ? '+' : 'â
 export function expenditureLines(e: { kcal: number; intake: number; days: number; skipped: number; weighIns: number; trend: number }): string[] {
   const balance = e.kcal - e.intake;
   const lines = [te('whyIntake').replace('{intake}', fmt(e.intake)).replace('{days}', String(e.days))];
-  if (e.skipped > 0) lines.push(te('whySkipped').replace('{n}', String(e.skipped)));
+  if (e.skipped > 0) lines.push(e.skipped === 1 ? te('whySkippedOne') : te('whySkipped').replace('{n}', String(e.skipped)));
   lines.push(
     te('whyWeight')
       .replace('{trend}', `${e.trend > 0 ? '+' : ''}${fmt(e.trend, 2)}`)

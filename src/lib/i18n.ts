@@ -82,6 +82,7 @@ const sv = {
   notNow: 'Inte nu',
   kcalLeft: '{n} kvar',
   kcalOver: '{n} över målet',
+  kcalUnder: '{n} under målet',
   undo: 'Ångra',
   toastRemoved: '{name} togs bort',
   toastSplit: '{name} delades upp i {n} ingredienser',

@@ -42,9 +42,9 @@ export function energySplit(protein: number, carbs: number, fat: number, alcohol
 
 /**
  * What is left of a day's target (M63), in plain words: "1 618 kcal kvar" or "120 kcal över målet".
- * Rounded first, so 0.4 kcal over still reads "0 kcal kvar".
+ * Rounded first, so 0.4 kcal over still reads "0 kcal kvar". A day gone by has nothing left to eat: "under målet".
  */
-export function leftText(rest: number, unit: string): string {
+export function leftText(rest: number, unit: string, past = false): string {
   const r = Math.round(rest);
-  return (r >= 0 ? t('kcalLeft') : t('kcalOver')).replace('{n}', `${fmt(Math.abs(r))} ${unit}`);
+  return (r < 0 ? t('kcalOver') : past ? t('kcalUnder') : t('kcalLeft')).replace('{n}', `${fmt(Math.abs(r))} ${unit}`);
 }
