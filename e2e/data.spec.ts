@@ -70,3 +70,26 @@ test('a broken backup file is rejected without importing anything', async ({ pag
   });
   await expect(page.getByRole('status')).toContainText(/inte en giltig säkerhetskopia/);
 });
+
+test('a restored own food shows what it lacks as unknown, never "undefined" (review of M57)', async ({ page }) => {
+  await page.goto('./');
+  const d = new Date();
+  const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  page.on('dialog', (x) => void x.accept());
+  await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
+  await page.locator('.settings-menu .entry', { hasText: 'Utseende, data & om' }).click();
+  const reloaded = page.waitForEvent('load', { timeout: 15_000 });
+  await page.getByLabel('Importera säkerhetskopia').setInputFiles({
+    name: 'h.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({
+      format: 'iron-log-backup', version: 1,
+      customFoods: [{ ref: 'custom:k', sv: 'Kort bröd', en: null, per100g: [250, 8], createdAt: 1, updatedAt: 1 }],
+      entries: [{ id: 'k1', date, meal: 'lunch', foodRef: 'custom:k', grams: 100, createdAt: 1 }],
+    })),
+  });
+  await reloaded;
+  await page.getByRole('button', { name: 'Dagbok', exact: true }).click();
+  await page.locator('.entry', { hasText: 'Kort bröd' }).click();
+  await expect(page.locator('.sheet')).toContainText('Fibrer');
+  await expect(page.locator('.sheet')).not.toContainText(/undefined|NaN/);
+});

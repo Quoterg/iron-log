@@ -119,3 +119,9 @@ describe('undo (M64)', () => {
     expect(state.usage.value.get('slv:oats')!.count).toBe(before);
   });
 });
+
+it('a food stored with a short vector (an older restore) is read at full length (review of M57)', async () => {
+  const { toFood } = await import('../testing/state');
+  const v = toFood({ ref: 'custom:s', sv: 'Kort', en: null, per100g: [100, 5] }).per100g;
+  expect(v).toEqual(NUTRIENTS.map((_, i) => [100, 5][i] ?? null));
+});

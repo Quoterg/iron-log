@@ -608,7 +608,8 @@ held items (M18d, M19c, M22, M37) and "Later" items stay untouched until the own
     a nutrient.
   - Tests: unit (meal-level iron + vitC detection, `trimVector` and cross-version `isVector` /
     `padVector` round-trip), e2e (iron gap with low-vitC meals shows the pairing line), axe + 200 %.
-  - **Done (2026-12-27): the vectors.** Backups and sync send all vectors without trailing unknowns, and read up to
+  - **Done (2026-12-27): the vectors.** Backups send all vectors without trailing unknowns, sync too but never
+    shorter than today's 55 (older versions show "undefined" for what is missing); both read up to
     128 values, dropping the nutrients this version doesn't know. Versions before this one still refuse a
     longer vector. An older device that edits such a food and syncs it back drops the newer nutrient's value.
   - **Left out: the pairing line** (decided in Phase 13): one more piece of advice on a screen just decluttered.
