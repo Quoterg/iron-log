@@ -90,6 +90,7 @@ export const SV_LATER = {
   portionWeight: 'Portionens vikt (g)',
   portionWeightNeeded: 'Fyll i vad portionen väger, så kan värdena räknas om.',
   copyToCustom: 'Skapa eget utifrån detta',
+  ownSuffix: '(egen)',
   nutrientsForAmount: 'Näringsvärden för vald mängd',
   showAllNutrients: 'Visa alla näringsämnen',
   supplementBadge: 'Tillskott',

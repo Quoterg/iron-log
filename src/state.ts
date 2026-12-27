@@ -905,8 +905,10 @@ export async function removeServing(ref: string, name: string): Promise<void> {
     userServings.value = map;
     await (list.length ? db.putServings({ foodRef: ref, servings: list }) : db.deleteServings(ref));
   };
-  await set(before.filter((s) => s.name !== name));
-  showToast(t('toastDeleted').replace('{name}', name), () => set(before));
+  const gone = before.find((s) => s.name === name);
+  await set(before.filter((s) => s !== gone));
+  // Put back into the list as it is then: another may have been added meanwhile.
+  showToast(t('toastDeleted').replace('{name}', name), async () => void (gone && (await addServing(ref, gone))));
 }
 
 // --- Recipes ---
