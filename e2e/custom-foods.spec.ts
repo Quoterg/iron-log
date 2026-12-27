@@ -108,9 +108,8 @@ test('a label per portion (M55): typed as it says, stored per 100 g, logged as a
   await meal(page, 0).getByRole('button', { name: /Lägg till/ }).click();
   await page.getByPlaceholder(/Sök livsmedel/).fill('Min bar');
   await page.getByRole('button', { name: /Skapa eget livsmedel/ }).click();
-  await kcal(page).fill('90'); // typed before noticing that the label is per portion: stays as typed
   await page.getByRole('button', { name: 'Per portion' }).click();
-  await expect(kcal(page)).toHaveValue('90');
+  await kcal(page).fill('90');
   await expect(page.locator('p.muted', { hasText: 'Fyll i vad portionen väger' })).toBeVisible();
   await protein(page).fill('4,5');
   // Without the weight nothing can be converted, and it says so.
@@ -137,7 +136,7 @@ test('an own food from a database food, and removing a measure (M55)', async ({ 
   await page.getByPlaceholder(/Sök livsmedel/).fill('havregryn');
   await page.getByRole('dialog').locator('.result', { hasText: 'Havregryn fullkorn' }).first().click();
   await page.getByRole('button', { name: 'Skapa eget utifrån detta' }).click();
-  await expect(page.getByLabel('Namn', { exact: true })).toHaveValue('Havregryn fullkorn');
+  await expect(page.getByLabel('Namn', { exact: true })).toHaveValue('Havregryn fullkorn (egen)');
   const was = await protein(page).inputValue();
   await kcal(page).fill('400');
   await page.getByRole('button', { name: 'Spara' }).click();
@@ -171,4 +170,62 @@ test('an own food from a database food, and removing a measure (M55)', async ({ 
     return new Promise((ok) => (all.onsuccess = () => ok(JSON.stringify(all.result))));
   });
   expect(stored).not.toContain('min skål');
+});
+
+test('values keep what they were typed for, also before the weight is known (review #120)', async ({ page }) => {
+  await page.goto('./');
+  await meal(page, 0).getByRole('button', { name: /Lägg till/ }).click();
+  await page.getByPlaceholder(/Sök livsmedel/).fill('Min gröt');
+  await page.getByRole('button', { name: /Skapa eget livsmedel/ }).click();
+  await kcal(page).fill('386');
+  await protein(page).fill('10');
+  await page.getByRole('button', { name: 'Spara' }).click();
+  await page.getByRole('button', { name: 'Redigera livsmedel' }).click();
+  // Stored values and a typed one, then the portion: all converted, none relabelled.
+  await kcal(page).fill('400');
+  await page.getByRole('button', { name: 'Per portion' }).click();
+  await expect(kcal(page)).toHaveValue('');
+  await page.getByLabel('Portionens vikt (g)').fill('30');
+  await expect(kcal(page)).toHaveValue('120');
+  await expect(protein(page)).toHaveValue('3');
+  await page.getByRole('button', { name: 'Per 100 g' }).click();
+  await expect(kcal(page)).toHaveValue('400');
+  await expect(protein(page)).toHaveValue('10');
+
+  // Typed per portion, then back without a weight: it can't be saved until the weight says what it means.
+  await page.getByRole('button', { name: 'Per portion' }).click();
+  await kcal(page).fill('90');
+  await page.getByLabel('Portionens vikt (g)').fill('');
+  await page.getByRole('button', { name: 'Per 100 g' }).click();
+  await page.getByRole('button', { name: 'Spara' }).click();
+  await expect(page.locator('.error-text', { hasText: 'Fyll i vad portionen väger' })).toBeVisible();
+  await page.getByLabel('Portionens vikt (g)').fill('45');
+  await expect(kcal(page)).toHaveValue('200');
+  await page.getByRole('button', { name: 'Spara' }).click();
+  await expect(page.locator('.preview')).toContainText('200 kcal / 100 g');
+});
+
+test('a removed measure: saved meals that used it open at the same weight (review #120)', async ({ page }) => {
+  await page.goto('./');
+  await meal(page, 0).getByRole('button', { name: /Lägg till/ }).click();
+  await page.getByPlaceholder(/Sök livsmedel/).fill('havregryn');
+  await page.getByRole('dialog').locator('.result', { hasText: 'Havregryn fullkorn' }).first().click();
+  await page.getByRole('button', { name: '+ Eget mått' }).click();
+  await page.getByLabel('Namn på måttet').fill('skål');
+  await page.getByLabel('Vikt (g)', { exact: true }).fill('70');
+  await page.locator('.serving-form').getByRole('button', { name: 'Spara' }).click();
+  await page.getByRole('button', { name: 'Lägg till', exact: true }).click();
+  await meal(page, 0).getByRole('button', { name: /^Fler val för/ }).click();
+  await meal(page, 0).getByRole('button', { name: 'Spara som måltid' }).click();
+  await page.getByRole('button', { name: 'Spara', exact: true }).click();
+  await meal(page, 0).locator('.entry').first().click();
+  await page.getByRole('button', { name: 'Ta bort måttet' }).click();
+  await expect(page.getByLabel('Mängd')).toHaveValue('70');
+  await page.goBack();
+  await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
+  await page.locator('.settings-menu .entry', { hasText: 'Mina livsmedel, recept & måltider' }).click();
+  await page.locator('.entry', { hasText: '1 livsmedel' }).click();
+  await page.getByRole('dialog').locator('.entry', { hasText: 'Havregryn' }).click();
+  await expect(page.getByLabel('Mängd')).toHaveValue('70');
+  await expect(page.getByLabel('Mått')).toHaveValue('g');
 });
