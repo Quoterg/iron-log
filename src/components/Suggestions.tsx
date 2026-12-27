@@ -137,7 +137,7 @@ export default function Suggestions({ low, amounts, embedded }: { low: Gap[]; am
                     <button class="result" onClick={() => open({ kind: 'food', ref: f.ref, amount: amountOf(f) })}>
                       <span class="entry-name">
                         {name(f.ref)}
-                        {f.own && <span class="badge">{tg('gapYouEat')}</span>}
+                        {f.own && <> <span class="badge">{tg('gapYouEat')}</span></>}
                       </span>
                       <span class="muted">
                         {tg('gapPortion').replace('{amount}', amountText(amountOf(f))).replace('{pct}', fmt(f.covers * 100))}

@@ -414,11 +414,11 @@ function row(f: Food, { pick, add, inMeal, fixed }: Ctx, given?: Amount) {
         <span class="entry-name">
           {name}
           {f.ref.startsWith('custom:') && (
-            <span class="badge">{supplementRefs.value.has(f.ref) ? t('supplementBadge') : t('customBadge')}</span>
+            <> <span class="badge">{supplementRefs.value.has(f.ref) ? t('supplementBadge') : t('customBadge')}</span></>
           )}
-          {f.ref.startsWith('off:') && <span class="badge">{t('barcodeBadge')}</span>}
-          {f.ref.startsWith('recipe:') && <span class="badge">{t('recipeBadge')}</span>}
-          {f.ref.startsWith('usda:') && <span class="badge">USDA</span>}
+          {f.ref.startsWith('off:') && <> <span class="badge">{t('barcodeBadge')}</span></>}
+          {f.ref.startsWith('recipe:') && <> <span class="badge">{t('recipeBadge')}</span></>}
+          {f.ref.startsWith('usda:') && <> <span class="badge">USDA</span></>}
         </span>
         <span class="num muted">
           {amountText(amount)} · {fmt(per('kcal'))} kcal · P {fmt(per('protein'))} · {t('carbsAbbr')} {fmt(per('carbs'))} · F {fmt(per('fat'))}

@@ -5,9 +5,9 @@ Keep entries short — this file is read at the start of every session.
 
 ## Next up
 
-**Phase 14 The daily loop** (owner, 2026-12-26, see ROADMAP): an interactive session is building
-M75 ✓ → M58 ✓ → M56 ✓ → M78 ✓ + M76 ✓ → M74 ✓ → (Phase 15: M79 ✓ → M80 ✓ → M81 ✓) → M55 ✓ → M60 ✓ → M61 ✓ → M77 ✓ (release 1.8.0), one stacked PR each.
-**Weekly session: only fix reviews on open PRs while any of these is open — don't start one of them.**
+**Phases 14 and 15** (owner, 2026-12-26) are built; 1.8.0 (M77) is merged. M82 and M83 follow as PRs.
+**Next:** the owner builds the 1.8.0 APK and tries it on an older phone; what that shows comes first.
+M37 waits for the owner's go; M18d, M19c and M22 are held.
 
 **Phase 12 Quality of life (M62–M69)**, owner-approved 2026-11-15 (see ROADMAP): all built and merged
 except M62 (#105, base retargeted to main after #97 merged; the reviewer's sweep merges it). #97 (M70,
@@ -28,6 +28,10 @@ than a local build — keep ≥ 0.5 KB margin. Strings of new screens go in lazy
 (strings-*.ts). Next biggest first-bundle parts: i18n.ts (Swedish strings, 6.4 KB), state.ts,
 db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (owner, 2026-10-11).
 **Phase 9 Simpler to use (M42–M46)** done 2026-11-05 (PRs #80–#84); consider a version PR (1.8.0) once merged. Only Swedish and English since M41c.
+
+## 2026-12-27 — M83 Finish (interactive session)
+
+- Five small things from a walkthrough of 1.8.0, see ROADMAP. `gaps()` leaves out sodium when salt is listed.
 
 ## 2026-12-27 — M82 Lighter first bundle (interactive session)
 

@@ -31,6 +31,11 @@ describe('reports', () => {
     const g = gaps(avg, { iron: { min: 15, max: null }, vitC: { min: 95, max: null }, salt: { min: null, max: 2 }, kcal: { min: 2000, max: null } });
     expect(g.low.map((x) => x.key)).toEqual(['vitC', 'iron']); // 0 % then 29 %
     expect(g.high).toEqual([]); // salt 1.8 g/day is under the 2 g limit
+    // Salt and sodium over the limit are one thing, said once; sodium alone is still said.
+    const both = NUTRIENTS.map((n) => (n.key === 'salt' ? 7.5 : n.key === 'sodium' ? 3000 : 0));
+    const limits = { sodium: { min: null, max: 2300 }, salt: { min: null, max: 6 } };
+    expect(gaps(both, limits).high.map((x) => x.key)).toEqual(['salt']);
+    expect(gaps(both, { sodium: limits.sodium }).high.map((x) => x.key)).toEqual(['sodium']);
     const g2 = gaps(avg, { salt: { min: null, max: 1 } });
     expect(g2.high[0].key).toBe('salt');
     expect(g2.high[0].ratio).toBeCloseTo(1.8);

@@ -318,7 +318,7 @@ input[type='number'], input[type='text'], input[type='search'], input[type='pass
 .btn.wide { display: block; width: 100%; margin-top: 12px; }
 .form .btn.wide + label { margin-top: 18px; }
 .badge {
-  display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px;
+  display: inline-block; margin-right: 4px; padding: 1px 8px; border-radius: 999px;
   font-size: 0.75rem; font-weight: 600; vertical-align: middle;
   background: var(--track); color: var(--accent);
 }
@@ -473,6 +473,7 @@ table.data th, table.data td { text-align: left; padding: 4px 6px; border-bottom
 .feature .chips[role='group'] .chip { padding: 6px 4px; font-size: 0.85rem; }
 .settings-menu .entries { margin: 0; }
 .modes { border: 0; padding: 0; margin: 0 0 8px; }
+.modes legend:not(.visually-hidden) { padding: 0; margin-bottom: 8px; color: var(--muted); }
 .check.mode { align-items: flex-start; }
 .check.mode input { margin-top: 2px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -514,3 +515,8 @@ select {
 }
 input:not([type='checkbox'], [type='radio']):focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: -1px; }
 .library-filter { display: block; width: 100%; margin-bottom: 12px; }
+/* Search fields: the app's own ×, not the browser's blue one. */
+input[type='search']::-webkit-search-cancel-button {
+  -webkit-appearance: none; width: 28px; height: 28px; margin-right: -6px; cursor: pointer;
+  background: linear-gradient(45deg, transparent 47%, var(--muted) 47% 53%, transparent 53%) center / 12px 12px no-repeat, linear-gradient(-45deg, transparent 47%, var(--muted) 47% 53%, transparent 53%) center / 12px 12px no-repeat;
+}
