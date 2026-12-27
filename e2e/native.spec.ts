@@ -212,3 +212,18 @@ test('"Idag" opens the calendar; on another day the heading goes back to today (
   await pick.fill(''); // "Rensa" in the calendar: nothing happens
   await expect(day).toHaveText('Idag');
 });
+
+test('left open past midnight, a tap on the heading goes to the new day (review #129)', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-16T23:58:00'));
+  await page.goto('./');
+  const day = page.locator('.datenav .date');
+  await expect(day).toHaveText('Idag');
+  await page.evaluate(() => {
+    HTMLInputElement.prototype.showPicker = () => void (document.title = 'calendar');
+  });
+  await page.clock.setFixedTime(new Date('2026-12-17T00:02:00'));
+  await day.click();
+  await page.getByRole('button', { name: 'Föregående dag' }).click();
+  await expect(day).toHaveText('Igår'); // one day back from the 17th, not from the 16th
+  expect(await page.title()).not.toBe('calendar');
+});

@@ -184,7 +184,8 @@ function DateNav() {
   // On today the heading opens the phone's own calendar (M86); on another day it goes back to today.
   const onDate = () => {
     const el = pick.current!;
-    if (d !== today) return void loadDay(today);
+    const now = isoDate(new Date()); // midnight may have passed since this was drawn
+    if (d !== now) return void loadDay(now);
     el.value = d;
     try {
       el.showPicker();

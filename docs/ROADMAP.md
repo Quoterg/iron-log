@@ -842,6 +842,9 @@ Order: M79 → M80 → M81, then the rest of Phase 14 (M55, M60, M61, release M7
 - [x] **M86 Old days** — "Idag" in the heading opens the phone's own calendar, to go to any day (before: one
   tap per day); on another day the heading goes back to today, as before. A day more than 300 days away says
   its year (review of M85).
+- [x] **M87 Past midnight** — in an app left open, a tap on "Idag" goes to the new day (review of M86).
+  Android: `appVersion`, the field Bubblewrap reads, is in twa-manifest.json, and the release steps in
+  android/README.md.
 
 ## Later — ideas, not scheduled
 
