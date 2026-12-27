@@ -13,12 +13,13 @@ import {
   dayTotals, dayWater, dismissUsual, entries, foods, logUsual, markBackedUp, notice, prevEntries, recipes,
   removeActivity, removeEntries, restoreActivity, repeatYesterday, restoreEntries, settings, showToast, snoozeBackupReminder,
   supplementRefs, supplements, takeSupplement, targets,
-  markDay, toggleSupplementTaken, updateSettings, usage, usual, usualState,
+  markDay, toggleSupplementTaken, updateSettings, updateReady, usage, usual, usualAt, usualState,
 } from '../state';
 import { inSeason, scheduledOn, timeRank } from '../lib/supplements';
 import { pickUsual } from '../lib/usual';
+import { clockText, mealTimes } from '../lib/meal-times';
 import { isoWeek, previousWeek } from '../lib/checkin';
-import { Bar } from './Bar';
+import { Sunset } from './Sunset';
 
 export function Diary() {
   // The meal whose menu (the dots) is open (M42: one menu instead of three links per meal).
@@ -40,8 +41,11 @@ export function Diary() {
   const split = energySplit(g('protein'), g('carbs'), g('fat'), g('alcohol'), g('kcal'));
   // "Your usual": one card at most, on an empty meal of today (lib/usual.ts).
   const now = new Date(clock.value);
+  const isToday = date.value === isoDate(now);
+  // When each meal was eaten (M89), as far as the logging tells.
+  const at = mealTimes(date.value, entries.value.filter((e) => !supplementRefs.value.has(e.foodRef)));
   const usualMeal =
-    date.value === isoDate(now)
+    isToday
       ? pickUsual(usual.value, (m) => !entries.value.some((e) => e.meal === m && !supplementRefs.value.has(e.foodRef)), usualState.value, date.value, now)
       : null;
 
@@ -65,6 +69,34 @@ export function Diary() {
 
   return (
     <>
+      <section class="summary">
+        <Sunset eaten={g('kcal')} goal={tg.kcal?.min ?? tg.kcal?.max ?? null} past={date.value < isoDate(new Date())} />
+        <div class="sea">
+        {settings.value.addBurnedToTarget && burnedToday.value > 0 && (
+          <p class="muted small">{t('targetInclActivity').replace('{kcal}', fmt(burnedToday.value))}</p>
+        )}
+        {/* Tapping them shows each one's share of the energy (E%) and explains it (M66, M78). */}
+        <button type="button" class="macros" aria-expanded={gloss} onClick={() => setGloss(!gloss)}>
+          <span class="macro m-kcal">
+            <span class="macro-val num">{fmt(Math.round(g('kcal')))}</span>
+            <span class="macro-lbl">{t('kcalEaten')}</span>
+          </span>
+          {(['protein', 'carbs', 'fat'] as const).map((k) => (
+            <span class={`macro m-${k}`} key={k}>
+              {/* Protein against its target (M63): the one macro people aim for, without opening Näringsämnen. */}
+              <span class="macro-val num">
+                {k === 'protein' && tg.protein?.min ? t('ofTarget').replace('{n}', fmt(g(k))).replace('{target}', fmt(tg.protein.min)) : `${fmt(g(k))} g`}
+              </span>
+              <span class="macro-lbl">{nutrientName(NUTRIENTS[NUTRIENT_INDEX[k]])}</span>
+              {gloss && <span class="macro-pct num">{Math.round(split[k] * 100)} E%</span>}
+            </span>
+          ))}
+        </button>
+        {gloss && <p class="muted small macro-gloss">{t('ePctGloss')}</p>}
+        {dayCost && <p class="muted small day-cost">{t('dayCost').replace('{kr}', book!.text(dayCost))}</p>}
+        </div>
+      </section>
+      {updateReady.value && <UpdateBar />}
       {notice.value && (
         <p class="small warn pad" role="status">
           {notice.value}
@@ -95,27 +127,6 @@ export function Diary() {
       ) : (
         backupReminder.value && !backupState.value.backupReminderOff && <BackupCard />
       )}
-      <section class="card summary">
-        <Bar label={t('energy')} amount={g('kcal')} unit="kcal" target={tg.kcal} hero past={date.value < isoDate(new Date())} />
-        {settings.value.addBurnedToTarget && burnedToday.value > 0 && (
-          <p class="muted small">{t('targetInclActivity').replace('{kcal}', fmt(burnedToday.value))}</p>
-        )}
-        {/* Tapping them shows each one's share of the energy (E%) and explains it (M66, M78). */}
-        {dayCost && <p class="muted small day-cost">{t('dayCost').replace('{kr}', book!.text(dayCost))}</p>}
-        <button type="button" class="macros" aria-expanded={gloss} onClick={() => setGloss(!gloss)}>
-          {(['protein', 'carbs', 'fat'] as const).map((k) => (
-            <span class={`macro m-${k}`} key={k}>
-              {/* Protein against its target (M63): the one macro people aim for, without opening Näringsämnen. */}
-              <span class="macro-val num">
-                {k === 'protein' && tg.protein?.min ? t('ofTarget').replace('{n}', fmt(g(k))).replace('{target}', fmt(tg.protein.min)) : `${fmt(g(k))} g`}
-              </span>
-              <span class="macro-lbl">{nutrientName(NUTRIENTS[NUTRIENT_INDEX[k]])}</span>
-              {gloss && <span class="macro-pct num">{Math.round(split[k] * 100)} E%</span>}
-            </span>
-          ))}
-        </button>
-        {gloss && <p class="muted small macro-gloss">{t('ePctGloss')}</p>}
-      </section>
 
       {MEALS.map((meal) => {
         const list = entries.value.filter((e) => e.meal === meal && !supplementRefs.value.has(e.foodRef));
@@ -126,16 +137,19 @@ export function Diary() {
         // Else, an empty meal that was logged the day before: offer it again in one tap.
         const prev = list.length || showUsual ? [] : prevEntries.value.filter((e) => e.meal === meal && !supplementRefs.value.has(e.foodRef));
         return (
-          <section class="card meal" key={meal}>
+          <section class={`card meal at-${meal}`} key={meal}>
             <header class="meal-head">
               {/* The name with its kcal (and cost) below it, so the buttons keep one row (M42). */}
               <div class="meal-title">
                 <h2>{t(meal)}</h2>
-                {list.length > 0 && (
+                {list.length > 0 ? (
                   <span class="num muted small">
+                    {at[meal] != null && `${clockText(at[meal]!)} · `}
                     {fmt(kcal)} kcal
                     {mealCost && ` · ${book!.text(mealCost)}`}
                   </span>
+                ) : (
+                  isToday && usualAt.value[meal] != null && <span class="num muted small">{t('usuallyAt').replace('{time}', clockText(usualAt.value[meal]!))}</span>
                 )}
               </div>
               {list.length > 0 && (
@@ -275,6 +289,16 @@ export function Diary() {
     </>
   );
 }
+
+/** A new version is ready (M39): on the diary under the sky, on the other tabs under the header. */
+export const UpdateBar = () => (
+  <p class="update-bar" role="status">
+    <span>{t('updateReady')}</span>
+    <button class="btn small" onClick={() => location.reload()}>
+      {t('restart')}
+    </button>
+  </p>
+);
 
 /** While foods are marked (M88): how many, delete them, or stop. In the tab bar's place, near the thumb. */
 export function MarkBar() {

@@ -85,7 +85,7 @@ for (const width of [320, 277]) {
         return { top: Math.round(m.getBoundingClientRect().top), left: m.getBoundingClientRect().left, right: lbl.getBoundingClientRect().left + lbl.scrollWidth, val: size(m.querySelector('.macro-val')!), lbl: size(lbl) };
       }),
     );
-    expect(macros.length).toBe(3);
+    expect(macros.length).toBe(4); // and the energy eaten (M89)
     macros.forEach((m, i) => {
       expect(m.val).toBeCloseTo(16.8, 1);
       expect(m.lbl).toBeCloseTo(12.8, 1);

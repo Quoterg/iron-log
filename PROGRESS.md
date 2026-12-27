@@ -5,7 +5,7 @@ Keep entries short — this file is read at the start of every session.
 
 ## Next up
 
-**Phases 14 and 15** (owner, 2026-12-26) are built; 1.8.0 (M77) is merged. M82–M87 followed it.
+**Phases 14 and 15** (owner, 2026-12-26) are built; 1.8.0 (M77) is merged. M82–M89 followed it.
 **Next:** the owner builds the 1.8.0 APK and tries it on an older phone; what that shows comes first.
 M37 waits for the owner's go; M18d, M19c and M22 are held.
 
@@ -28,6 +28,15 @@ than a local build — keep ≥ 0.5 KB margin. Strings of new screens go in lazy
 (strings-*.ts). Next biggest first-bundle parts: i18n.ts (Swedish strings, 6.4 KB), state.ts,
 db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (owner, 2026-10-11).
 **Phase 9 Simpler to use (M42–M46)** done 2026-11-05 (PRs #80–#84); consider a version PR (1.8.0) once merged. Only Swedish and English since M41c.
+
+## 2026-12-27 — M89 Rosa molnen (interactive session)
+
+- The owner's pick after several rounds of drawings. `Sunset.tsx` is one small inline SVG (no filters); its colours, and
+  every other screen's, are the tokens at the top of styles.css. `--top` is the status bar's colour: the same value in
+  theme.ts, index.html + csp.ts (hash!), the web manifest and twa-manifest (the splash follows with the next APK).
+- Meal times (`lib/meal-times.ts`) come from when foods were logged; meals written down afterwards or together show none.
+  "Brukar bli runt 18:30" needs four days with a time in the last three weeks, and "Som vanligt" switched on.
+- The app icon is still green: a new one needs a new APK, so that is the owner's call.
 
 ## 2026-12-27 — M88 Mark and delete several foods (interactive session)
 

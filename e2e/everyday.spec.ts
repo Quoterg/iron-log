@@ -94,7 +94,8 @@ test('one rounding rule: the energy hero in whole kcal (M71); the clear question
     await page.getByRole('button', { name: 'Lägg till', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   }
-  await expect(page.locator('.hero-num')).toHaveText(/^79\s*\/\s*2\s000 kcal$/);
+  await expect(page.locator('.hero p')).toHaveText(/^1\s921 kcal kvar av 2\s000$/);
+  await expect(page.locator('.m-kcal')).toHaveText(/^79\s*kcal ätit$/);
 
   // The last meal's clear question opens near the bottom: it is scrolled above the floating tab bar.
   await meal(page, 3).getByRole('button', { name: /^Fler val för/ }).click();
