@@ -837,6 +837,8 @@ Order: M79 → M80 → M81, then the rest of Phase 14 (M55, M60, M61, release M7
 - [x] **M84 Small phones and large text** — at 320 px, and at 360 px with Android's text at 130 % (277 px),
   the tab bar's words no longer break, the period and meal rows stay on one line, and the macros wrap
   instead of running into each other.
+- [x] **M85 Editors tidied** — a nutrient's page says "Idag" or "tors 10 dec. – Idag" instead of raw dates;
+  one label size in the recipe form; the activity's minutes on one line; air above two cramped fields.
 
 ## Later — ideas, not scheduled
 

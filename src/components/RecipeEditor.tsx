@@ -151,8 +151,8 @@ export default function RecipeEditor({ recipeRef, meal, from }: { recipeRef?: st
           />
         </label>
         {submitted && nameMissing && <p class="error-text">{t('nameRequired')}</p>}
-        <label>
-          {t('servings')}
+        <label class="field">
+          <span>{t('servings')}</span>
           <input
             type="text"
             inputMode="decimal"
@@ -218,8 +218,8 @@ export default function RecipeEditor({ recipeRef, meal, from }: { recipeRef?: st
           )
         )}
 
-        <label>
-          {t('cookedWeight')}
+        <label class="field">
+          <span>{t('cookedWeight')}</span>
           <input
             type="text"
             inputMode="decimal"
