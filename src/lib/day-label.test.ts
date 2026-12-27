@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { dayLabel } from './day-label';
+import { lang } from './i18n';
 
-beforeEach(() => void vi.useFakeTimers({ now: new Date(2027, 0, 3, 12) }));
+beforeEach(() => {
+  lang.value = 'sv'; // CI's Node (22) has a navigator, in English; Node 20 has none
+  vi.useFakeTimers({ now: new Date(2027, 0, 3, 12) });
+});
 afterEach(() => void vi.useRealTimers());
 
 test('near days by word, others by date', () => {
