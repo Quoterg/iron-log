@@ -10,7 +10,7 @@
 // Deletions travel as tombstones, kept for 90 days: a device that hasn't synced for longer may bring
 // back records deleted elsewhere. Clocks only need to be roughly right; change times from the other
 // device are capped at a few minutes ahead of ours, so a wrong clock can't make a record unbeatable.
-import { SYNC_VALIDATORS } from './backup';
+import { SYNC_VALIDATORS, trimmed } from './backup';
 import { SYNC_STORES, type Meta, type Settings, type SyncStore, type Usage } from './db';
 import { KEY_PATH, openDb } from './db-later';
 
@@ -107,7 +107,7 @@ export async function changesFor(theirs: Summary, mine?: Summary): Promise<Chang
     const sk = split(k);
     if (!sk) continue; // only this version's stores are ever in the log; be safe anyway
     const v = (await records(sk[0])).get(sk[1]);
-    if (v !== undefined) out.push({ k, mt, v });
+    if (v !== undefined) out.push({ k, mt, v: trimmed(v as object) });
   }
   await tx.done;
   return out;

@@ -100,9 +100,9 @@ function round(x: number) {
   return x === 0 ? 0 : Number(x.toPrecision(6));
 }
 
-/** Pad a nutrient vector from an older version (fewer nutrients) with unknowns. */
+/** A nutrient vector at this version's length: an older one padded with unknowns, a newer one cut. */
 export function padVector(v: NutrientVector): NutrientVector {
-  return v.length >= NUTRIENTS.length ? v : [...v, ...NUTRIENTS.map(() => null)].slice(0, NUTRIENTS.length);
+  return v.length === NUTRIENTS.length ? v : [...v, ...NUTRIENTS.map(() => null)].slice(0, NUTRIENTS.length);
 }
 
 /**

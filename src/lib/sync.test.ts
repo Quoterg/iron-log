@@ -176,6 +176,21 @@ describe('device-to-device sync', () => {
     expect((await a.sync.summarize())['shopping:s2']).toBeGreaterThan(0);
   });
 
+  it('syncs foods with a version that knows more, or fewer, nutrients (M57)', async () => {
+    const { NUTRIENTS } = await import('./nutrients');
+    const a = await device();
+    const b = await device();
+    const food = { ref: 'custom:x', sv: 'Bröd', en: null, createdAt: 1, updatedAt: 1 };
+    // To an older version: nothing after the last known value, so one nutrient more here doesn't matter there.
+    await a.db.putCustomFood({ ...food, per100g: NUTRIENTS.map((_, i) => (i < 2 ? 10 : null)) });
+    const [sent] = (await a.sync.changesFor({})).filter((c) => c.k === 'customFoods:custom:x');
+    expect((sent.v as { per100g: unknown[] }).per100g).toEqual([10, 10]);
+    // From a newer one: the food arrives, without the nutrient this version doesn't know.
+    const newer = { ...food, per100g: [...NUTRIENTS.map(() => 1), 9] };
+    expect((await b.sync.applyChanges([{ k: 'customFoods:custom:x', mt: 5, v: newer }])).count).toBe(1);
+    expect((await b.db.listCustomFoods()).find((f) => f.ref === 'custom:x')!.per100g).toEqual(NUTRIENTS.map(() => 1));
+  });
+
   it('skips stores from a newer version and still applies the rest', async () => {
     const a = await device();
     const applied = await a.sync.applyChanges([{ k: 'futureStore:x', mt: 5, v: { anything: 1 } }, { k: 'entries:ok', mt: 5, v: entry('ok') }]);

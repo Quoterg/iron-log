@@ -29,6 +29,12 @@ than a local build — keep ≥ 0.5 KB margin. Strings of new screens go in lazy
 db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (owner, 2026-10-11).
 **Phase 9 Simpler to use (M42–M46)** done 2026-11-05 (PRs #80–#84); consider a version PR (1.8.0) once merged. Only Swedish and English since M41c.
 
+## 2026-12-27 — M57 Backups and sync between versions (interactive session)
+
+- One nutrient more in a newer version no longer makes an older one refuse a whole backup or sync, from this
+  version on. `trimmed()` (backup.ts) is what leaves the device; `isVector`/`padVector` read it. The
+  iron + vitamin C line of M57 is left out, see ROADMAP.
+
 ## 2026-12-27 — M87 Past midnight (interactive session)
 
 - An app left open past midnight: a tap on "Idag" goes to the new day again, not to the calendar (review of M86).

@@ -33,15 +33,29 @@ const trim = (v: (number | null)[]): (number | null)[] => {
   return n === v.length ? v : v.slice(0, n);
 };
 
+type Vectors = { snap?: (number | null)[]; per100g?: (number | null)[]; ingredients?: { per100g?: (number | null)[] }[] };
+
+/** A record as it leaves this device, in a backup or a sync: its nutrient vectors trimmed (M57). */
+export function trimmed<T extends object>(record: T): T {
+  const r = record as T & Vectors;
+  if (!r.snap && !r.per100g) return record;
+  const out: T & Vectors = { ...r };
+  if (r.snap) out.snap = trim(r.snap);
+  if (r.per100g) out.per100g = trim(r.per100g);
+  if (r.ingredients) out.ingredients = r.ingredients.map((i) => (i.per100g ? { ...i, per100g: trim(i.per100g) } : i));
+  return out;
+}
+
 export function makeBackup(data: AllData, now = new Date()): Backup {
   return {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     exportedAt: now.toISOString(),
     ...data,
-    entries: data.entries.map((e) => (e.snap ? { ...e, snap: trim(e.snap) } : e)),
-    customFoods: data.customFoods.map((f) => ({ ...f, per100g: trim(f.per100g) })),
-    recipes: data.recipes.map((r) => ({ ...r, per100g: trim(r.per100g) })),
+    entries: data.entries.map(trimmed),
+    customFoods: data.customFoods.map(trimmed),
+    ...(data.offFoods && { offFoods: data.offFoods.map(trimmed) }),
+    recipes: data.recipes.map(trimmed),
   };
 }
 
@@ -52,9 +66,15 @@ const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFin
 const isStr = (x: unknown, max = 500): x is string => typeof x === 'string' && x.length <= max;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** A nutrient vector: numbers ≥ 0 or null, at most NUTRIENTS.length long (older, shorter ones are padded). */
+/** Room for nutrients a newer version may have appended (nutrients.json only grows at its end). */
+const MAX_VECTOR = 128;
+
+/**
+ * A nutrient vector: numbers ≥ 0 or null. Shorter ones (an older version's) are padded; from a newer
+ * version's longer ones the nutrients this version doesn't know are dropped, not the whole backup or sync (M57).
+ */
 const isVector = (v: unknown): v is (number | null)[] =>
-  Array.isArray(v) && v.length <= NUTRIENTS.length && v.every((n) => n === null || (isNum(n) && n >= 0));
+  Array.isArray(v) && v.length <= MAX_VECTOR && v.every((n) => n === null || (isNum(n) && n >= 0));
 
 function entry(x: unknown): Entry {
   if (
@@ -79,10 +99,9 @@ function entry(x: unknown): Entry {
 function customFood(x: unknown): CustomFood {
   if (
     isObj(x) && isStr(x.ref, 200) && x.ref.startsWith('custom:') && isStr(x.sv) && (x.en === null || isStr(x.en)) &&
-    Array.isArray(x.per100g) && x.per100g.length <= NUTRIENTS.length &&
-    x.per100g.every((v) => v === null || (isNum(v) && v >= 0)) && isNum(x.createdAt) && isNum(x.updatedAt)
+    isVector(x.per100g) && isNum(x.createdAt) && isNum(x.updatedAt)
   ) {
-    const f: CustomFood = { ref: x.ref, sv: x.sv, en: x.en, per100g: x.per100g, createdAt: x.createdAt, updatedAt: x.updatedAt };
+    const f: CustomFood = { ref: x.ref, sv: x.sv, en: x.en, per100g: x.per100g.slice(0, NUTRIENTS.length), createdAt: x.createdAt, updatedAt: x.updatedAt };
     if (x.deleted === true) f.deleted = true;
     // A quick entry's food is always hidden (a hand-edited backup can't show it in the library).
     if (x.quick === true) {
@@ -126,10 +145,9 @@ function servingList(x: unknown): { name: string; g: number }[] | null {
 function offFood(x: unknown): OffFood {
   if (
     isObj(x) && isStr(x.ref, 40) && /^off:\d{8,14}$/.test(x.ref) && isStr(x.sv) && (x.en === null || isStr(x.en)) &&
-    Array.isArray(x.per100g) && x.per100g.length <= NUTRIENTS.length &&
-    x.per100g.every((v) => v === null || (isNum(v) && v >= 0)) && isNum(x.fetchedAt)
+    isVector(x.per100g) && isNum(x.fetchedAt)
   ) {
-    const f: OffFood = { ref: x.ref, sv: x.sv, en: x.en, per100g: x.per100g, fetchedAt: x.fetchedAt };
+    const f: OffFood = { ref: x.ref, sv: x.sv, en: x.en, per100g: x.per100g.slice(0, NUTRIENTS.length), fetchedAt: x.fetchedAt };
     if (isStr(x.terms, 300)) f.terms = x.terms;
     if (x.units !== undefined) {
       const units = servingList(x.units);

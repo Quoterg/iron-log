@@ -49,6 +49,37 @@ describe('backup', () => {
     expect(parseBackup(JSON.stringify(b)).recipes[0].per100g).toEqual(data.recipes[0].per100g);
   });
 
+  it('trims scanned products and recipe ingredients too (M57)', () => {
+    const full = NUTRIENTS.map((_, i) => (i === 1 ? 5 : null));
+    const recipe = { ...data.recipes[0], ingredients: [{ foodRef: 'custom:a', grams: 50, per100g: full }] };
+    const b = makeBackup({ ...data, offFoods: [{ ...data.offFoods![0], per100g: full }], recipes: [recipe] });
+    expect(b.offFoods![0].per100g).toEqual([null, 5]);
+    expect(b.recipes[0].ingredients[0].per100g).toEqual([null, 5]);
+    expect(parseBackup(JSON.stringify(b)).recipes[0]).toEqual(recipe);
+  });
+
+  it('reads a backup from a newer version that knows more nutrients, without those (M57)', () => {
+    const known = NUTRIENTS.map((_, i) => i);
+    const newer = [...known, 7, 8];
+    const b = makeBackup(data);
+    const text = JSON.stringify({
+      ...b,
+      entries: [{ ...data.entries[0], snap: newer }],
+      customFoods: [{ ...data.customFoods[0], per100g: newer }],
+      offFoods: [{ ...data.offFoods![0], per100g: newer }],
+      recipes: [{ ...data.recipes[0], per100g: newer, ingredients: [{ foodRef: 'custom:a', grams: 50, per100g: newer }] }],
+    });
+    const p = parseBackup(text);
+    for (const v of [p.entries[0].snap, p.customFoods[0].per100g, p.offFoods![0].per100g, p.recipes[0].per100g, p.recipes[0].ingredients[0].per100g]) expect(v).toEqual(known);
+  });
+
+  it('still rejects vectors that are no nutrient values, or absurdly long (M57)', () => {
+    const food = (per100g: unknown[]) => JSON.stringify({ ...makeBackup(data), customFoods: [{ ...data.customFoods[0], per100g }] });
+    expect(() => parseBackup(food([1, -2]))).toThrow(BackupError);
+    expect(() => parseBackup(food([...NUTRIENTS.map(() => 1), 'x']))).toThrow(BackupError);
+    expect(() => parseBackup(food(Array(1000).fill(1)))).toThrow(BackupError);
+  });
+
   it('accepts backups from before recipes existed, and pads short nutrient vectors', () => {
     const old = { format: 'iron-log-backup', version: 1, entries: [], customFoods: [], usage: [] };
     expect(parseBackup(JSON.stringify(old)).recipes).toEqual([]);
