@@ -23,6 +23,9 @@ function weekdayName(d: number): string {
 
 /** What supplement labels list (vitamins, minerals, EPA/DHA); the rest is behind "show all". */
 const isMain = (n: { key: string; group: string }) => n.group === 'vitamin' || n.group === 'mineral' || n.key === 'epa' || n.key === 'dha';
+/** Vitamin D first, then the vitamins and minerals, EPA and DHA last: roughly how often they are taken. */
+const rank = (n: { key: string; group: string }) => (n.key === 'vitD' ? 0 : n.group === 'vitamin' ? 1 : n.group === 'mineral' ? 2 : 3);
+const MAIN = NUTRIENTS.filter(isMain).sort((a, b) => rank(a) - rank(b));
 
 /** Create or edit a supplement: amounts per unit (tablet, capsule…) and a daily dose. Loaded lazily. */
 export default function SupplementEditor(props: { foodRef?: string }) {
@@ -173,7 +176,7 @@ export default function SupplementEditor(props: { foodRef?: string }) {
         </fieldset>
 
         <h3>{t('supplementPerUnit').replace('{unit}', unit.trim() || t('supplementUnitDefault'))}</h3>
-        <div class="grid2">{NUTRIENTS.filter(isMain).map((n) => field(n.key))}</div>
+        <div class="grid2">{MAIN.map((n) => field(n.key))}</div>
         {showAll ? (
           <div class="grid2">{NUTRIENTS.filter((n) => !isMain(n)).map((n) => field(n.key))}</div>
         ) : (

@@ -35,6 +35,16 @@ for (const [k, limit] of Object.entries(BUDGET)) {
   failed ||= !ok;
   console.log(`${ok ? '✓' : '✗'} ${k.padEnd(10)} ${(sizes[k] / KB).toFixed(1).padStart(6)} KB gzip (budget ${limit / KB} KB)`);
 }
+
+// What only later screens use must stay out of the start (M82). If the start imports one of these, its chunk
+// is either merged into the entry (no file of its own) or imported statically by it.
+const entry = (await Promise.all([...loaded].filter((f) => f.endsWith('.js')).map((f) => readFile(`dist/assets/${f}`, 'utf8')))).join('\n');
+for (const name of ['state-later', 'db-later', 'strings-later']) {
+  const file = assets.find((f) => f.startsWith(`${name}-`) && f.endsWith('.js'));
+  if (file && !loaded.has(file) && !new RegExp(`(?:from|import)\\s*["']\\./${file.replaceAll('.', '\\.')}["']`).test(entry)) continue;
+  console.error(`✗ ${name} is loaded at the start: something the first bundle needs imports it.`);
+  process.exit(1);
+}
 if (failed) {
   console.error('Performance budget exceeded.');
   process.exit(1);

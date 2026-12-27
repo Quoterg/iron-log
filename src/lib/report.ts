@@ -83,7 +83,9 @@ export function gaps(
   });
   low.sort((a, b) => a.ratio - b.ratio);
   high.sort((a, b) => b.ratio - a.ratio);
-  return { low, high };
+  // Salt is sodium, counted another way: one of them says it.
+  const salt = high.some((x) => x.key === 'salt');
+  return { low, high: salt ? high.filter((x) => x.key !== 'sodium') : high };
 }
 
 export interface Contributor {

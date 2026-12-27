@@ -830,6 +830,10 @@ Order: M79 → M80 → M81, then the rest of Phase 14 (M55, M60, M61, release M7
 - [x] **M82 Lighter first bundle** — what only later screens use of the state and the store loads with them
   (`state-later.ts`, `lib/db-later.ts`): 38.0 → 34.3 KB. Less to fetch on a first visit and after an update;
   an ordinary start is as fast as before (its code is already compiled).
+- [x] **M83 Finish** — five small things from a walkthrough: the app's own × in search fields; labels that
+  wrap aren't indented; salt over the limit isn't also said as sodium; a new supplement asks for vitamin D
+  first and EPA/DHA last; air above "När på året".
+  The build also fails if the start pulls in the later files of M82.
 
 ## Later — ideas, not scheduled
 

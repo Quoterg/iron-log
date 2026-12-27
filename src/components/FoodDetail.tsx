@@ -127,7 +127,7 @@ function Detail(props: Props) {
         <div class="title-row">
           <h3>
             {foodName(food, lang.value)}
-            {isCustom && <span class="badge">{t('customBadge')}</span>}
+            {isCustom && <> <span class="badge">{t('customBadge')}</span></>}
           </h3>
           <button
             type="button"
