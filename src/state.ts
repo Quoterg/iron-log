@@ -5,7 +5,7 @@ import type { CustomFood, Entry, Meal, OffFood, Settings, Usage } from './lib/db
 import { getFoods, setCustomFoods, setSources, setUserBoosts, type Source } from './lib/foods';
 import { detectLang, fmt, lang, loadLang, rememberLang, t, toLang } from './lib/i18n';
 import { type Food, type Serving, dataLangOf, NUTRIENT_INDEX } from './lib/nutrients';
-import { recipeToFood, type Recipe, type StoredRecipe } from './lib/recipes';
+import { padVector, recipeToFood, type Recipe, type StoredRecipe } from './lib/recipes';
 import { type Activity } from './lib/activity';
 import type { ActivityType } from './lib/activity-types';
 import { supplementServings, UNIT_GRAMS, type SupplementInfo } from './lib/supplements';
@@ -329,7 +329,8 @@ export function syncCustomFoods() {
 }
 
 export function toFood(f: Food & { supplement?: SupplementInfo }): Food {
-  const { ref, sv, en, per100g } = f;
+  const { ref, sv, en } = f;
+  const per100g = padVector(f.per100g); // short ones may be stored: an older restore didn't pad them (review of M57)
   const units = f.supplement ? supplementServings(f.supplement) : (f as CustomFood).quick ? [{ name: 'portion', g: 100 }] : f.units;
   const out: Food = units ? { ref, sv, en, per100g, units } : { ref, sv, en, per100g };
   // Search words (M36); products scanned before have at least their barcode. Older versions drop

@@ -40,13 +40,53 @@ const data: AllData = {
 describe('backup', () => {
   it('round-trips through JSON', () => {
     const text = JSON.stringify(makeBackup(data, new Date('2026-10-09T10:00:00Z')));
-    expect(parseBackup(text)).toEqual(data);
+    const full = <T extends { per100g: (number | null)[] }>(f: T): T => ({ ...f, per100g: NUTRIENTS.map((_, i) => f.per100g[i] ?? null) });
+    expect(parseBackup(text)).toEqual({ ...data, customFoods: data.customFoods.map(full), offFoods: data.offFoods!.map(full) });
   });
 
   it('leaves trailing unknowns out of exported vectors, for older app versions (M52b review)', () => {
     const b = makeBackup(data);
     expect(b.recipes[0].per100g).toEqual([120]); // the stored vector is NUTRIENTS.length long
     expect(parseBackup(JSON.stringify(b)).recipes[0].per100g).toEqual(data.recipes[0].per100g);
+  });
+
+  it('trims scanned products and recipe ingredients too (M57)', () => {
+    const full = NUTRIENTS.map((_, i) => (i === 1 ? 5 : null));
+    const recipe = { ...data.recipes[0], ingredients: [{ foodRef: 'custom:a', grams: 50, per100g: full }] };
+    const b = makeBackup({ ...data, offFoods: [{ ...data.offFoods![0], per100g: full }], recipes: [recipe] });
+    expect(b.offFoods![0].per100g).toEqual([null, 5]);
+    expect(b.recipes[0].ingredients[0].per100g).toEqual([null, 5]);
+    expect(parseBackup(JSON.stringify(b)).recipes[0]).toEqual(recipe);
+  });
+
+  it('reads a backup from a newer version that knows more nutrients, without those (M57)', () => {
+    const known = NUTRIENTS.map((_, i) => i);
+    const newer = [...known, 7, 8];
+    const b = makeBackup(data);
+    const text = JSON.stringify({
+      ...b,
+      entries: [{ ...data.entries[0], snap: newer }],
+      customFoods: [{ ...data.customFoods[0], per100g: newer }],
+      offFoods: [{ ...data.offFoods![0], per100g: newer }],
+      recipes: [{ ...data.recipes[0], per100g: newer, ingredients: [{ foodRef: 'custom:a', grams: 50, per100g: newer }] }],
+    });
+    const p = parseBackup(text);
+    for (const v of [p.entries[0].snap, p.customFoods[0].per100g, p.offFoods![0].per100g, p.recipes[0].per100g, p.recipes[0].ingredients[0].per100g]) expect(v).toEqual(known);
+  });
+
+  it('own foods and scanned products come back at full length, unknowns as null (review of M57)', () => {
+    const p = parseBackup(JSON.stringify(makeBackup(data)));
+    for (const v of [p.customFoods[0].per100g, p.offFoods![0].per100g]) {
+      expect(v).toHaveLength(NUTRIENTS.length);
+      expect(v.at(-1)).toBeNull();
+    }
+  });
+
+  it('still rejects vectors that are no nutrient values, or absurdly long (M57)', () => {
+    const food = (per100g: unknown[]) => JSON.stringify({ ...makeBackup(data), customFoods: [{ ...data.customFoods[0], per100g }] });
+    expect(() => parseBackup(food([1, -2]))).toThrow(BackupError);
+    expect(() => parseBackup(food([...NUTRIENTS.map(() => 1), 'x']))).toThrow(BackupError);
+    expect(() => parseBackup(food(Array(1000).fill(1)))).toThrow(BackupError);
   });
 
   it('accepts backups from before recipes existed, and pads short nutrient vectors', () => {
