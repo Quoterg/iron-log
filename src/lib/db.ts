@@ -618,6 +618,11 @@ export async function putServings(s: UserServings): Promise<void> {
   await put('servings', [s]);
 }
 
+/** The food has no measures of the user's own any more. */
+export async function deleteServings(foodRef: string): Promise<void> {
+  await del('servings', foodRef);
+}
+
 export async function putEntries(list: Entry[]): Promise<void> {
   await put('entries', list);
 }

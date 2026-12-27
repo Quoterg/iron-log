@@ -222,7 +222,7 @@ export default function FoodSearch(props: { meal: Meal; replaceEntryId?: string;
           <button class="btn wide" onClick={() => replaceTop({ kind: 'quick', meal, name: query.trim() })}>
             + {t('quickAdd')}
           </button>
-          <button class="btn wide" onClick={() => open({ kind: 'editFood', name: query.trim(), meal })}>
+          <button class="btn wide" onClick={() => open({ kind: 'editFood', name: query.trim(), meal, stay: added.length > 0 })}>
             + {t('createFood')}
           </button>
           <button class="btn wide" onClick={() => open({ kind: 'recipe', meal })}>
