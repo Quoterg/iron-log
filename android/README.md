@@ -13,7 +13,22 @@ bubblewrap build                  # first run creates android.keystore — keep 
 ```
 
 `bubblewrap build` produces `app-release-bundle.aab` (Play Store) and `app-release-signed.apk`
-(sideloading, other stores). Bump `appVersionCode` / `appVersionName` for each release.
+(sideloading, other stores). For each release bump `appVersionCode`, `appVersion` (the one Bubblewrap
+reads) and `appVersionName` (the same; a unit test compares them with package.json).
+
+### A new release
+
+Run it in the `android` folder that holds `android.keystore`. The build needs only the new
+`twa-manifest.json`, not the rest of the checkout:
+
+```sh
+export JAVA_HOME=$HOME/.bubblewrap/jdk/jdk-17.0.11+9
+export ANDROID_HOME=$HOME/.bubblewrap/android_sdk
+git fetch origin
+git show origin/main:android/twa-manifest.json > twa-manifest.json   # replaces local changes to it
+bubblewrap update --skipVersionUpgrade   # without the flag it raises the code itself and asks for a name
+bubblewrap build
+```
 
 ## Digital Asset Links (required before publishing)
 
