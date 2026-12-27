@@ -31,7 +31,7 @@ db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (
 
 ## 2026-12-27 — M84 Small phones and large text (interactive session)
 
-- See ROADMAP; widths are tested in layout.spec. Sizes use `min(<rem>, <vw>)`, so 360 px and up look as before (the tabs there share the bar a few px differently).
+- See ROADMAP; widths are tested in layout.spec. The tab bar and segments use `min(<rem>, <vw>)`, so 360 px and up look as before (the tabs there share the bar a few px differently).
 - Looked into, nothing to change: taps in a running app (trace, CPU ×6, 4 weeks of data) reach the next picture in
   9–29 ms, opening a logged food in 47. Offline after a first visit, a screen failed only when the network went
   the moment the diary appeared, and "Försök igen" works once online.

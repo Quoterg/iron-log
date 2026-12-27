@@ -220,14 +220,14 @@ a { color: var(--accent); }
 .bar.over .fill { background: var(--over); }
 .bar.over b { color: var(--over); }
 
-.macros { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; margin-top: 14px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.macros { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 14px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .macro-gloss { margin: 8px 0 0; }
 .macro { display: flex; flex-direction: column; padding-left: 10px; border-left: 3px solid; }
 .m-protein { border-color: var(--protein); }
 .m-carbs { border-color: var(--carbs); }
 .m-fat { border-color: var(--fat); }
-.macro-val { font-weight: 600; font-size: min(1.05rem, 4.8vw); }
-.macro-lbl, .macro-pct { font-size: min(0.8rem, 3.6vw); color: var(--muted); }
+.macro-val { font-weight: 600; font-size: 1.05rem; }
+.macro-lbl, .macro-pct { font-size: 0.8rem; color: var(--muted); }
 
 .meal-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } /* wraps at large text sizes */
 .meal-head h2 { flex: 1; }
@@ -266,7 +266,9 @@ input[type='number'], input[type='text'], input[type='search'], input[type='pass
 .tabs button {
   /* Sized by label (short ones leave room for "Näringsämnen", "Inställningar"). */
   flex: 1 1 auto; min-height: 56px; border: 0; border-radius: 20px; background: none; color: var(--muted); cursor: pointer;
-  /* Narrow (a small phone, or a normal one with large text, which zooms the page): one line still. */
+  /* Narrow (a small phone, or a normal one with large text, which zooms the page): one line still. The cap in
+     vw undoes most of that zoom, on purpose here and for the segments: the words broke mid-word, and the tabs
+     have icons. Don't use it for numbers or text to read. */
   font-size: min(0.72rem, 3.3vw); line-height: 1.2;
   /* At large text sizes "Inställningar" must wrap, not push the bar wider than the screen. */
   min-width: 0; padding: 5px 3px; overflow-wrap: break-word; hyphens: auto;

@@ -77,8 +77,20 @@ for (const width of [320, 277]) {
       await expectNoHorizontalOverflow(page, where);
     };
     await oneLine('tab bar', 'nav.tabs button:not(.add)');
-    const macros = await page.locator('.macros .macro').evaluateAll((all) => all.map((m) => [m.getBoundingClientRect().left, m.querySelector('.macro-lbl')!.getBoundingClientRect().left + m.querySelector('.macro-lbl')!.scrollWidth]));
-    for (let i = 1; i < macros.length; i++) expect(macros[i][0], 'a macro starts after the one before it').toBeGreaterThanOrEqual(macros[i - 1][1]);
+    // The macros keep their size (who enlarges the text wants them larger, review #127); they wrap instead.
+    const macros = await page.locator('.macros .macro').evaluateAll((all) =>
+      all.map((m) => {
+        const lbl = m.querySelector('.macro-lbl')!;
+        const size = (e: Element) => parseFloat(getComputedStyle(e).fontSize);
+        return { top: Math.round(m.getBoundingClientRect().top), left: m.getBoundingClientRect().left, right: lbl.getBoundingClientRect().left + lbl.scrollWidth, val: size(m.querySelector('.macro-val')!), lbl: size(lbl) };
+      }),
+    );
+    expect(macros.length).toBe(3);
+    macros.forEach((m, i) => {
+      expect(m.val).toBeCloseTo(16.8, 1);
+      expect(m.lbl).toBeCloseTo(12.8, 1);
+      if (i && m.top === macros[i - 1].top) expect(m.left, 'a macro starts after the one before it').toBeGreaterThanOrEqual(macros[i - 1].right);
+    });
     await page.getByRole('button', { name: 'Näringsämnen', exact: true }).click();
     await oneLine('period (Näring)', '.chips[role=group] .chip');
     await page.getByRole('button', { name: 'Kropp', exact: true }).click();
