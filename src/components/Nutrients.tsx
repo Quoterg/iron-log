@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { addDays, entriesBetween, isoDate, recentLoggedDates, type Entry } from '../lib/db';
+import { addDays, entriesBetween, isoDate, type Entry } from '../lib/db';
+import { recentLoggedDates } from '../lib/db-later';
 import { fmt, nutrientName, t } from '../lib/i18n';
 import { NUTRIENT_INDEX, NUTRIENTS } from '../lib/nutrients';
 import { averagePerDay, coverage, dailyTotals, gaps, knownNutrients, MIN_COVERAGE, streak, type Gap } from '../lib/report';
 import { goTab, open } from '../nav';
-import { date, dayTotals, ensureFoods, entries as dayEntries, foods, periodCache, recipes, settings, supplementRefs, targets } from '../state';
+import { date, dayTotals, ensureFoods, entries as dayEntries, foods, recipes, settings, supplementRefs, targets } from '../state';
+import { periodCache } from '../state-later';
 import { ensurePriceBook, priceBook } from '../lib/cost';
 import { lazyView } from '../lazy';
 import { NutrientGroups } from './NutrientGroups';

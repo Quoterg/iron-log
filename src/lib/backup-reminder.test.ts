@@ -26,7 +26,7 @@ describe('quiet backup reminder (M69)', () => {
   });
 
   it('counts logged days (not entries) after a date, and stops counting at the cap', async () => {
-    const db = await import('./db');
+    const db = await import('../testing/db');
     const day = (i: number) => db.addDays('2026-09-01', i);
     const entries = Array.from({ length: 40 }, (_, i) => ({ id: `e${i}`, date: day(i), meal: 'lunch' as const, foodRef: 'slv:1', grams: 1, createdAt: i }));
     // Two entries on one day count once.

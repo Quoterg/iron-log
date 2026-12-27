@@ -29,8 +29,8 @@ describe('one-time move to tdeecalculator.net activity levels', () => {
     await d.put('kv', { lang: 'sv', profile: old, targetOverrides: { iron: 12 } }, 'settings');
     d.close();
 
-    const state = await import('../state');
-    const db = await import('./db');
+    const state = await import('../testing/state');
+    const db = await import('../testing/db');
     await state.loadSettings();
     expect(state.settings.value.profile).toMatchObject({ pal: 1.55, kcal: 2046 });
     expect(state.settings.value.energyNotice).toBe(true);

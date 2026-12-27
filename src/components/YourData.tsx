@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BackupError, parseBackup, toCsv } from '../lib/backup';
 import { forgetSnapshot } from '../lib/snapshot';
-import { clearAll, exportAll, importAll, isoDate } from '../lib/db';
+import { isoDate } from '../lib/db';
+import { clearAll, exportAll, importAll } from '../lib/db-later';
 import { download, saveBackup } from '../lib/export-backup';
-import { backupState, markBackedUp, markRestored, setBackupReminder } from '../state';
+import { backupState, markBackedUp } from '../state';
+import { markRestored, setBackupReminder } from '../state-later';
 import { getFoods } from '../lib/foods';
 import { lang, nutrientName, t } from '../lib/i18n';
 import { installPrompt } from '../lib/install';
 import { GOAL_LABEL, te } from '../lib/strings-energy';
 import { IronNotesError, isIronNotes, parseIronNotes, planBody } from '../lib/ironnotes';
-import { bodyLog, importBody, loadBody, settings } from '../state';
+import { settings } from '../state';
+import { bodyLog, importBody, loadBody } from '../state-later';
 import { changeGoal } from './ProfileForm';
 
 const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !(navigator as { standalone?: boolean }).standalone;

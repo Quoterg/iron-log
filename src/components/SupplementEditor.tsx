@@ -4,7 +4,8 @@ import { NUTRIENT_INDEX, NUTRIENTS, type NutrientVector } from '../lib/nutrients
 import { normalizeDays, per100gToPerUnit, perUnitToPer100g, SUPPLEMENT_TIMES, type SupplementTime } from '../lib/supplements';
 import { estimateKcal } from '../lib/totals';
 import { back } from '../nav';
-import { customFoods, deleteCustomFood, saveCustomFood } from '../state';
+import { customFoods } from '../state';
+import { deleteCustomFood, saveCustomFood } from '../state-later';
 import { Sheet } from './Sheet';
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];

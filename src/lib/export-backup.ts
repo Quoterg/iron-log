@@ -1,7 +1,8 @@
 // Saving files from the app (moved out of YourData for M69): the backup is also saved from the
 // diary's reminder. Lazy — loaded with Settings or when the reminder's button is tapped.
 import { makeBackup } from './backup';
-import { exportAll, isoDate } from './db';
+import { isoDate } from './db';
+import { exportAll } from './db-later';
 
 export function download(name: string, text: string, type: string): void {
   const url = URL.createObjectURL(new Blob([text], { type }));

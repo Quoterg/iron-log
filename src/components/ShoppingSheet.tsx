@@ -1,7 +1,8 @@
 import { Icon } from './Icon';
 import { Component } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { addDays, changeShopping, deletePrice, entriesBetween, isoDate, listPrices, listShopping, newId, putPrice, type Entry } from '../lib/db';
+import { addDays, entriesBetween, isoDate, newId, type Entry } from '../lib/db';
+import { changeShopping, deletePrice, listPrices, listShopping, putPrice } from '../lib/db-later';
 import { fmt, lang, parseNum, t } from '../lib/i18n';
 import { searchFoods } from '../lib/foods';
 import { factorFor, isDish, shopName } from '../lib/shop-name';

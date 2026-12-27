@@ -27,7 +27,7 @@ describe('supplement units', () => {
 
 describe('supplements in state', () => {
   it('daily checklist logs the dose; unticking removes only the latest dose', async () => {
-    const state = await import('../state');
+    const state = await import('../testing/state');
     await state.loadDay('2026-03-01');
     const ref = await state.saveCustomFood({ name: 'D-vitamin', per100g: perUnitToPer100g(perUnit(10)), supplement: { unit: 'tablett', perDay: 2 } });
 
@@ -42,7 +42,7 @@ describe('supplements in state', () => {
   });
 
   it('stays a supplement when saved from the plain food editor, and after deletion', async () => {
-    const state = await import('../state');
+    const state = await import('../testing/state');
     await state.loadDay('2026-03-02');
     const ref = await state.saveCustomFood({ name: 'Magnesium', per100g: perUnitToPer100g(perUnit(0)), supplement: { unit: 'kapsel', perDay: 0 } });
     await state.takeSupplement(ref, 1);

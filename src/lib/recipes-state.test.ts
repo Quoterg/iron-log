@@ -19,8 +19,8 @@ function food(ref: string, kcal: number): Food {
 
 describe('recipes in state and storage', () => {
   it('logging a recipe keeps its values; editing the recipe only affects new entries', async () => {
-    const state = await import('../state');
-    const db = await import('./db');
+    const state = await import('../testing/state');
+    const db = await import('../testing/db');
     // Ingredient foods already known (no worker in tests).
     state.foods.value = new Map([['slv:a', food('slv:a', 400)], ['slv:b', food('slv:b', 50)]]);
 
@@ -50,7 +50,7 @@ describe('recipes in state and storage', () => {
   });
 
   it('an ingredient whose food is gone still counts via its snapshot; without one, saving is refused', async () => {
-    const state = await import('../state');
+    const state = await import('../testing/state');
     state.foods.value = new Map([['slv:a', food('slv:a', 400)]]);
     const ok = await state.saveRecipe({
       name: 'Med snapshot',
@@ -64,7 +64,7 @@ describe('recipes in state and storage', () => {
   });
 
   it('import keeps the newer version of a recipe', async () => {
-    const db = await import('./db');
+    const db = await import('../testing/db');
     const base = { ref: 'recipe:imp', name: 'Ny', ingredients: [], servings: 1, createdAt: 1, per100g: [], portionG: 1, totalG: 1 };
     await db.putRecipe({ ...base, updatedAt: 10 });
     const empty = { entries: [], customFoods: [], usage: [], servings: [], offFoods: [], body: [], activities: [], water: [] };

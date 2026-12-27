@@ -9,7 +9,7 @@ const SDP = 'v=0\r\no=- 46117 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=extmap-all
 async function device() {
   vi.resetModules();
   (globalThis as { indexedDB?: unknown }).indexedDB = new IDBFactory();
-  const db = await import('./db');
+  const db = await import('../testing/db');
   const pair = await import('./pair');
   await db.getSettings(); // open this device's database while its factory is the global one
   return { db, pair };

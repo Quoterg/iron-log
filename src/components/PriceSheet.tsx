@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { ensurePriceBook, priceBook, setOwnPrice } from '../lib/cost';
-import { deletePrice, putPrice } from '../lib/db';
+import { deletePrice, putPrice } from '../lib/db-later';
 import { lang, t } from '../lib/i18n';
 import { foodName } from '../lib/nutrients';
 import { servingsFor } from '../lib/servings';

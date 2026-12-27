@@ -4,7 +4,7 @@ import { t } from '../lib/i18n';
 import { offAddUrl, offProductUrl } from '../lib/contribute';
 import { isValidBarcode, OffError } from '../lib/off';
 import { open, replaceTop } from '../nav';
-import { lookupBarcode } from '../state';
+import { lookupBarcode } from '../state-later';
 import { Sheet } from './Sheet';
 
 type Camera = 'starting' | 'scanning' | 'noCamera';

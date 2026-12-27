@@ -31,7 +31,7 @@ async function device(seedV8?: (db: IDBDatabase) => void) {
       };
     });
   }
-  const db = await import('./db');
+  const db = await import('../testing/db');
   const sync = await import('./sync');
   await db.getSettings(); // open (and upgrade) this device's database while its factory is global
   return { db, sync };

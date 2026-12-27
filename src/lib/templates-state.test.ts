@@ -20,8 +20,8 @@ function food(ref: string, kcal: number): Food {
 
 describe('saved meals', () => {
   it('saves a logged meal, logs it again in one go, counts uses and syncs deletions', async () => {
-    const state = await import('../state');
-    const db = await import('./db');
+    const state = await import('../testing/state');
+    const db = await import('../testing/db');
     state.foods.value = new Map([['slv:oats', food('slv:oats', 370)], ['slv:milk', food('slv:milk', 40)]]);
     await state.loadDay('2026-10-10');
     await state.addEntry('breakfast', state.foods.value.get('slv:oats')!, { grams: 40, unit: 'dl', qty: 1 });
@@ -54,7 +54,7 @@ describe('saved meals', () => {
   });
 
   it("offers yesterday's meal and logs it once even on a double tap", async () => {
-    const state = await import('../state');
+    const state = await import('../testing/state');
     await state.loadDay('2026-10-12'); // the day before holds the lunch logged above
     expect(state.prevEntries.value.filter((e) => e.meal === 'lunch')).toHaveLength(2);
     const [a, b] = await Promise.all([state.repeatYesterday('lunch'), state.repeatYesterday('lunch')]);
@@ -63,7 +63,7 @@ describe('saved meals', () => {
   });
 
   it('skips foods that are no longer available and says so', async () => {
-    const state = await import('../state');
+    const state = await import('../testing/state');
     await state.loadDay('2026-10-20');
     const n = await state.logItems('dinner', [{ foodRef: 'slv:oats', grams: 50 }, { foodRef: 'slv:gone', grams: 10 }]);
     expect(n).toBe(1);
@@ -91,8 +91,8 @@ describe('editing saved meals (M54)', () => {
   });
 
   it('copyEntries copies only the chosen entries', async () => {
-    const state = await import('../state');
-    const db = await import('./db');
+    const state = await import('../testing/state');
+    const db = await import('../testing/db');
     state.foods.value = new Map([['slv:oats', food('slv:oats', 370)], ['slv:milk', food('slv:milk', 40)]]);
     await state.loadDay('2026-11-01');
     await state.addEntry('breakfast', state.foods.value.get('slv:oats')!, { grams: 40 });

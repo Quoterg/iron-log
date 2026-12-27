@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Meal } from '../lib/db';
 import { parseNum, t } from '../lib/i18n';
 import { back } from '../nav';
-import { addQuickEntry } from '../state';
+import { addQuickEntry } from '../state-later';
 import { Sheet } from './Sheet';
 
 const MACROS = [

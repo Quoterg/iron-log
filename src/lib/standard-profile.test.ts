@@ -91,8 +91,8 @@ describe('standard targets without a profile (M65)', () => {
     });
     await d.put('kv', { lang: 'sv', profile: { sex: 'female', kcal: 2000, pal: 1.2 }, targetOverrides: {}, version: 3, welcomed: true }, 'settings');
     d.close();
-    const state = await import('../state');
-    const db = await import('./db');
+    const state = await import('../testing/state');
+    const db = await import('../testing/db');
     await state.loadSettings();
     expect(state.settings.value.profile.standard).toBe(true);
     expect((await db.getSettings())?.profile.standard).toBe(true);

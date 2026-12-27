@@ -827,6 +827,9 @@ Order: M79 → M80 → M81, then the rest of Phase 14 (M55, M60, M61, release M7
   the page's glow, which fades in below the status bar; titles to the left on every screen, one header on
   Settings' pages instead of two; own checkboxes and select arrows; round plain buttons for remove; the
   "Ångra" message as a dark snackbar (light at night); the meal's menu as chips.
+- [x] **M82 Lighter first bundle** — what only later screens use of the state and the store loads with them
+  (`state-later.ts`, `lib/db-later.ts`): 38.0 → 34.3 KB. Less to fetch on a first visit and after an update;
+  an ordinary start is as fast as before (its code is already compiled).
 
 ## Later — ideas, not scheduled
 
