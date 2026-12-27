@@ -59,7 +59,11 @@ export const holdable = (onTap: () => void, onHold: () => void) => ({
   onPointerMove: (e: PointerEvent) => {
     if (Math.hypot(e.clientX - at.x, e.clientY - at.y) > 10) letGo();
   },
-  onPointerUp: letGo,
+  onPointerUp: () => {
+    letGo();
+    // The click that follows is ignored (below); should none come, a later one (Enter) must count.
+    if (held) setTimeout(() => (held = false), 400);
+  },
   onPointerCancel: letGo,
   onPointerLeave: letGo,
   onContextMenu: (e: MouseEvent) => {

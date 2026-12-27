@@ -161,7 +161,7 @@ const strings: Dict = {
   copyDay: 'Copy whole day',
   saveAsMeal: 'Save as meal',
   markFoods: 'Select several',
-  markHint: 'Tap what you want to remove',
+  markHint: 'Choose foods',
   markedCount: '{n} selected',
   toastDeletedMany: '{n} foods removed',
   clearMeal: 'Clear meal',

@@ -65,7 +65,7 @@ const sv = {
   copyDay: 'Kopiera hela dagen',
   saveAsMeal: 'Spara som måltid',
   markFoods: 'Markera flera',
-  markHint: 'Tryck på det du vill ta bort',
+  markHint: 'Välj livsmedel',
   markedCount: '{n} markerade',
   toastDeletedMany: '{n} livsmedel togs bort',
   clearMeal: 'Töm måltiden',

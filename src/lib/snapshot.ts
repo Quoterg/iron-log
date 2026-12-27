@@ -6,6 +6,7 @@ import { isoDate } from './db';
 import { lang } from './i18n';
 import type { Food } from './nutrients';
 import { build, FOODS_KEY } from './start-foods';
+import { marking } from '../nav';
 import { date, entries, foods, prevEntries, toast, updateReady, usage, view } from '../state';
 
 export const SNAP_KEY = 'iron-log-snap';
@@ -46,7 +47,8 @@ function save(): void {
   timer = undefined;
   // Only today's diary: that is what the app opens on. It stays rendered under a sheet.
   const page = document.querySelector('#app > div');
-  if (off || !page || view.value !== 'diary' || date.value !== isoDate(new Date()) || !page.querySelector('.meal')) return;
+  // Nor while foods are marked (M88): the next start isn't marking. Saved when that ends.
+  if (off || marking.value || !page || view.value !== 'diary' || date.value !== isoDate(new Date()) || !page.querySelector('.meal')) return;
   const copy = page.cloneNode(true) as Element;
   copy.removeAttribute('aria-hidden');
   for (const e of copy.querySelectorAll('.update-bar, .toast')) e.remove(); // only true just now
@@ -72,7 +74,7 @@ export function keepSnapshot(): void {
   const main = document.querySelector('#app main');
   if (main) new MutationObserver(later).observe(main, { childList: true, subtree: true, characterData: true, attributes: true });
   effect(() => {
-    void [view.value, date.value, toast.value, updateReady.value];
+    void [view.value, date.value, toast.value, updateReady.value, marking.value];
     later();
   });
   const leave = () => document.visibilityState === 'hidden' && save();
