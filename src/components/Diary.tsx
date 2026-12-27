@@ -6,7 +6,8 @@ import { entryVector, isoDate, MEALS, type Entry } from '../lib/db';
 import { activityName, amountText, fmt, fmtAmount, lang, nutrientName, t, unitLabel } from '../lib/i18n';
 import { foodName, NUTRIENT_INDEX, NUTRIENTS, value } from '../lib/nutrients';
 import { energySplit } from '../lib/totals';
-import { open } from '../nav';
+import { holdable } from '../motion';
+import { mark, marking, open, stopMarking } from '../nav';
 import {
   activityTypes, addWater, backupReminder, backupState, burnedToday, checkBackupReminder, clock, date, dayActivities, dayState,
   dayTotals, dayWater, dismissUsual, entries, foods, logUsual, markBackedUp, notice, prevEntries, recipes,
@@ -30,6 +31,9 @@ export function Diary() {
     const id = setTimeout(() => void checkBackupReminder(), 3000);
     return () => clearTimeout(id);
   }, []);
+  // Another day: what was marked is no longer on screen.
+  useEffect(() => stopMarking, [date.value]);
+  const marked = marking.value;
   const tot = dayTotals.value;
   const g = (k: string) => tot[NUTRIENT_INDEX[k]];
   const tg = targets.value;
@@ -159,6 +163,10 @@ export function Diary() {
                 <button class="link" onClick={() => (setMenu(null), open({ kind: 'recipe', from: meal }))}>
                   {t('mealToRecipe')}
                 </button>
+                {/* Also what holding a food does (M88), for those who can't hold or don't know. */}
+                <button class="link" onClick={() => (setMenu(null), mark())}>
+                  {t('markFoods')}
+                </button>
                 {/* The whole meal at once (M41) instead of one entry at a time; asked in place (M64). */}
                 <button class="link" onClick={() => (setMenu(null), (clearingShown = null), setClearing(meal))}>
                   {t('clearMeal')}
@@ -209,7 +217,16 @@ export function Diary() {
               <ul class="entries">
                 {list.map((e) => (
                   <li key={e.id}>
-                    <button class="entry" onClick={() => open({ kind: 'food', ref: e.foodRef, entryId: e.id })}>
+                    {/* Held: marked, and from then on a tap marks or unmarks (M88). */}
+                    <button
+                      class={marked?.has(e.id) ? 'entry marked' : 'entry'}
+                      aria-pressed={marked ? marked.has(e.id) : undefined}
+                      {...holdable(
+                        () => (marking.value ? mark(e.id) : open({ kind: 'food', ref: e.foodRef, entryId: e.id })),
+                        () => mark(e.id),
+                      )}
+                    >
+                      {marked && <span class="tick">{marked.has(e.id) && <Icon name="check" size={16} />}</span>}
                       {/* The amount follows the name, so long names wrap and the numbers keep their column (M78). */}
                       <span class="entry-main">
                         <span class="entry-name">{name(e.foodRef)}</span> <span class="num muted small">{amountText(e)}</span>
@@ -256,6 +273,31 @@ export function Diary() {
         </button>
       </div>
     </>
+  );
+}
+
+/** While foods are marked (M88): how many, delete them, or stop. In the tab bar's place, near the thumb. */
+export function MarkBar() {
+  const list = entries.value.filter((e) => marking.value?.has(e.id));
+  return (
+    <div class="tabs mark-bar" role="toolbar" aria-label={t('markFoods')}>
+      <button class="btn icon quiet" aria-label={t('clearMealNo')} onClick={stopMarking}>
+        <Icon name="close" />
+      </button>
+      <span role="status">{list.length ? t('markedCount').replace('{n}', String(list.length)) : t('markHint')}</span>
+      <button
+        class="btn danger"
+        disabled={!list.length}
+        onClick={async () => {
+          stopMarking();
+          const removed = await removeEntries(list.map((e) => e.id));
+          const text = list.length > 1 ? t('toastDeletedMany').replace('{n}', String(list.length)) : t('toastDeleted').replace('{name}', name(list[0].foodRef));
+          showToast(text, () => restoreEntries(removed));
+        }}
+      >
+        {t('remove')}
+      </button>
+    </div>
   );
 }
 

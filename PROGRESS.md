@@ -29,6 +29,12 @@ than a local build — keep ≥ 0.5 KB margin. Strings of new screens go in lazy
 db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (owner, 2026-10-11).
 **Phase 9 Simpler to use (M42–M46)** done 2026-11-05 (PRs #80–#84); consider a version PR (1.8.0) once merged. Only Swedish and English since M41c.
 
+## 2026-12-27 — M88 Mark and delete several foods (interactive session)
+
+- Owner's wish from testing 1.8.0 on a phone ("startup is much faster"). `marking` in nav.ts is its own history
+  step, so back ends it; `holdable()` in motion.ts; `MarkBar` takes the tab bar's place.
+- 15 new designs proposed on a canvas; nothing is built until the owner picks.
+
 ## 2026-12-27 — M57 Backups and sync between versions (interactive session)
 
 - One nutrient more in a newer version no longer makes an older one refuse a whole backup or sync, from this

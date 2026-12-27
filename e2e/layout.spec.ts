@@ -100,6 +100,12 @@ for (const width of [320, 277]) {
     await page.getByRole('button', { name: 'Dagbok', exact: true }).click();
     await page.locator('.meal').first().getByRole('button', { name: /Lägg till/ }).click();
     await oneLine('meal', '.meal-row .chip');
+    // A food's page scrolls in its own layer, so the check above doesn't see what runs off it (M88).
+    await page.getByPlaceholder(/Sök livsmedel/).fill('mellanmjölk');
+    await page.locator('.result').first().click();
+    const measure = page.locator('.amount-row select');
+    await measure.selectOption({ label: (await measure.locator('option', { hasText: 'dl' }).first().textContent())! });
+    expect(await measure.evaluate((e) => e.getBoundingClientRect().right), 'the measure list ends on the screen').toBeLessThanOrEqual(width);
   });
 }
 

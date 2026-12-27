@@ -54,7 +54,27 @@ export const top = computed(() => stack.value[stack.value.length - 1]);
 /** The sheet just opened, by its place in the stack: it slides in. One that is returned to doesn't (M80). */
 export const opened = signal(-1);
 
+/** Foods being marked in the diary (M88), by entry id; null when not marking. Its own step: back ends it. */
+export const marking = signal<Set<string> | null>(null);
+
+export function mark(id?: string): void {
+  if (!marking.value && !settling) history.pushState({ depth: 0, mark: true }, '');
+  const next = new Set(marking.value);
+  if (id && !next.delete(id)) next.add(id);
+  // The last one unmarked: done marking, as in Android's own lists.
+  if (id && !next.size) stopMarking();
+  else marking.value = next;
+}
+
+export function stopMarking(): void {
+  if (!marking.value) return;
+  marking.value = null;
+  if ((history.state as Step | null)?.mark) go(1);
+}
+
 interface Step {
+  /** Marking foods in the diary. */
+  mark?: boolean;
   /** Sheets open at this step. */
   depth?: number;
   /** On another tab than the diary: back goes to the diary first, then out of the app (M80). */
@@ -83,7 +103,10 @@ export function open(s: Screen): void {
   if (s.kind === 'settings') toTop();
   stack.value = [...stack.value, s];
   opened.value = stack.value.length - 1;
-  if (!settling) history.pushState(step(stack.value.length), '');
+  // Marking ends when something is opened, which takes over its step.
+  const next = step(stack.value.length);
+  if (!settling) marking.value ? history.replaceState(next, '') : history.pushState(next, '');
+  marking.value = null;
 }
 
 /** Where each tab, and the page under a Settings page, was scrolled to. */
@@ -155,6 +178,7 @@ export function initNav(): void {
   window.addEventListener('popstate', (e: PopStateEvent) => {
     const { depth = 0, tab = false } = (e.state as Step | null) ?? {};
     going = false;
+    marking.value = null;
     if (settling) {
       // Arrived where goTab was heading; the user may have gone on since: bring the history along.
       settling = false;
@@ -173,8 +197,8 @@ export function initNav(): void {
     if (stack.value.length < was) slideIn(-1);
   });
   // Reloaded on a tab or in a sheet: the app starts on the diary, so the steps to there are undone.
-  const { depth = 0, tab = false } = (history.state as Step | null) ?? {};
-  const steps = depth + (tab ? 1 : 0);
+  const { depth = 0, tab = false, mark: marks = false } = (history.state as Step | null) ?? {};
+  const steps = depth + (tab ? 1 : 0) + (marks ? 1 : 0);
   // To that very step by its key, never "n steps back": reloaded just as a sheet opens, Chrome's own count
   // is one off (the page can't tell), and counting would leave the app. Without the Navigation API, or if the
   // step isn't there, the steps are kept: a back press there does nothing visible.

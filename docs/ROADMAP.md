@@ -849,6 +849,10 @@ Order: M79 → M80 → M81, then the rest of Phase 14 (M55, M60, M61, release M7
 - [x] **M87 Past midnight** — in an app left open, a tap on "Idag" goes to the new day (review of M86).
   Android: `appVersion`, the field Bubblewrap reads, is in twa-manifest.json, and the release steps in
   android/README.md.
+- [x] **M88 Mark and delete several foods** (owner, 2026-12-27) — hold a logged food to mark it, tap others,
+  "Ta bort" deletes them together, with "Ångra". Works across the day's meals. Back, × or unmarking the last one
+  ends it; "Markera flera" in a meal's menu does the same without holding. Also: at the narrowest widths the
+  measure list on a food's page no longer runs off the screen.
 
 ## Later — ideas, not scheduled
 
