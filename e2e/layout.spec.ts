@@ -55,6 +55,42 @@ test('no screen overflows a 360 px phone', async ({ page }) => {
   await expectNoHorizontalOverflow(page, 'food detail');
 });
 
+// A small phone, and a 360 px one with Android's text at 130 % (the browser zooms the page: 277 px).
+for (const width of [320, 277]) {
+  test(`tab bar, period and meal choices stay on one line at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto('./');
+    // One row: every choice has the same top, and no word is broken over two lines.
+    const oneLine = async (where: string, buttons: string) => {
+      const list = page.locator(buttons);
+      await expect(list.first(), where).toBeVisible();
+      const found = await list.evaluateAll((all) =>
+        all.map((b) => {
+          const text = [...b.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())[0];
+          const range = document.createRange();
+          if (text) range.selectNodeContents(text);
+          return { top: Math.round(b.getBoundingClientRect().top), lines: text ? range.getClientRects().length : 1 };
+        }),
+      );
+      expect(new Set(found.map((f) => f.top)).size, `${where}: rows`).toBe(1);
+      expect(Math.max(...found.map((f) => f.lines)), `${where}: lines in a label`).toBe(1);
+      await expectNoHorizontalOverflow(page, where);
+    };
+    await oneLine('tab bar', 'nav.tabs button:not(.add)');
+    const macros = await page.locator('.macros .macro').evaluateAll((all) => all.map((m) => [m.getBoundingClientRect().left, m.querySelector('.macro-lbl')!.getBoundingClientRect().left + m.querySelector('.macro-lbl')!.scrollWidth]));
+    for (let i = 1; i < macros.length; i++) expect(macros[i][0], 'a macro starts after the one before it').toBeGreaterThanOrEqual(macros[i - 1][1]);
+    await page.getByRole('button', { name: 'Näringsämnen', exact: true }).click();
+    await oneLine('period (Näring)', '.chips[role=group] .chip');
+    await page.getByRole('button', { name: 'Kropp', exact: true }).click();
+    await page.getByLabel(/Vikt/).first().fill('80');
+    await page.getByRole('button', { name: 'Spara' }).click();
+    await oneLine('period (Kropp)', '.chips[role=group] .chip');
+    await page.getByRole('button', { name: 'Dagbok', exact: true }).click();
+    await page.locator('.meal').first().getByRole('button', { name: /Lägg till/ }).click();
+    await oneLine('meal', '.meal-row .chip');
+  });
+}
+
 test('every checkbox and radio button has its size, beside its text (review #119)', async ({ page }) => {
   const check = async (where: string, n: number) => {
     const boxes = page.locator('input[type=checkbox]:visible, input[type=radio]:visible');

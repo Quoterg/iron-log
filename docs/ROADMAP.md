@@ -834,6 +834,8 @@ Order: M79 → M80 → M81, then the rest of Phase 14 (M55, M60, M61, release M7
   wrap aren't indented; salt over the limit isn't also said as sodium; a new supplement asks for vitamin D
   first and EPA/DHA last; air above "När på året".
   The build also fails if the start pulls in the later files of M82.
+- [x] **M84 Small phones and large text** — at 320 px, and at 360 px with Android's text at 130 % (277 px),
+  the tab bar's words no longer break, and the period, meal and macro rows stay on one line.
 
 ## Later — ideas, not scheduled
 
