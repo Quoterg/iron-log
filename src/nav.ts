@@ -23,7 +23,8 @@ export type Screen =
   /** Top foods for one nutrient over a date range. */
   | { kind: 'contributors'; key: string; from: string; to: string }
   /** Log exercise for the selected day. */
-  | { kind: 'activity' }
+  /** Log an activity, or change the logged one with `id` (M60). */
+  | { kind: 'activity'; id?: string }
   /** Create or edit a supplement. */
   | { kind: 'supplement'; ref?: string }
   /** Sync with another of the user's devices. */

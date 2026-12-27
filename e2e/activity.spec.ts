@@ -37,6 +37,24 @@ test('log exercise and water; optionally add burned energy to the target', async
   await expect(page.locator('.summary')).toContainText('/ 2 308 kcal');
   await expect(page.locator('.summary')).toContainText('Målet inkluderar 308 kcal från aktivitet.');
 
+  // Tap it to change it (M60): 45 min = 462 kcal, in the row and in the target.
+  await card(page, 'Aktivitet').locator('.entry').click();
+  await expect(page.getByLabel('Aktivitet', { exact: true })).toHaveValue('run10');
+  await expect(page.getByLabel('Minuter')).toHaveValue('30');
+  await page.getByLabel('Minuter').fill('45');
+  await page.getByRole('button', { name: 'Spara', exact: true }).click();
+  await expect(card(page, 'Aktivitet').locator('.entry')).toHaveCount(1);
+  await expect(card(page, 'Aktivitet')).toContainText(/45 min.*462 kcal/);
+  await expect(page.locator('.summary')).toContainText('/ 2 462 kcal');
+
+  // The day after, the same session is a chip and "Lägg till".
+  await page.getByRole('button', { name: 'Nästa dag' }).click();
+  await page.getByRole('button', { name: '+ Aktivitet' }).click();
+  await page.getByRole('button', { name: 'Löpning, 10 km/h · 45 min' }).click();
+  await page.getByRole('button', { name: 'Lägg till', exact: true }).click();
+  await expect(card(page, 'Aktivitet')).toContainText(/Löpning, 10 km\/h.*45 min.*462 kcal/);
+  await page.getByRole('button', { name: 'Föregående dag' }).click();
+
   // Persists; removing the activity takes it out of the target.
   await page.reload();
   await expect(water).toContainText('0,5 l');

@@ -146,7 +146,7 @@ function ScreenView({ screen: s }: { screen: Screen }) {
     case 'contributors':
       return <contributorsView.Lazy nutrient={s.key} from={s.from} to={s.to} />;
     case 'activity':
-      return <activityView.Lazy />;
+      return <activityView.Lazy id={s.id} />;
     case 'supplement':
       return <supplementView.Lazy foodRef={s.ref} />;
     case 'sync':

@@ -6,7 +6,7 @@ Keep entries short — this file is read at the start of every session.
 ## Next up
 
 **Phase 14 The daily loop** (owner, 2026-12-26, see ROADMAP): an interactive session is building
-M75 ✓ → M58 ✓ → M56 ✓ → M78 ✓ + M76 ✓ → M74 ✓ → (Phase 15: M79 ✓ → M80 ✓ → M81 ✓) → M55 ✓ → M60 → M61 → M77 (release 1.8.0), one stacked PR each.
+M75 ✓ → M58 ✓ → M56 ✓ → M78 ✓ + M76 ✓ → M74 ✓ → (Phase 15: M79 ✓ → M80 ✓ → M81 ✓) → M55 ✓ → M60 ✓ → M61 → M77 (release 1.8.0), one stacked PR each.
 **Weekly session: only fix reviews on open PRs while any of these is open — don't start one of them.**
 
 **Phase 12 Quality of life (M62–M69)**, owner-approved 2026-11-15 (see ROADMAP): all built and merged
@@ -28,6 +28,12 @@ than a local build — keep ≥ 0.5 KB margin. Strings of new screens go in lazy
 (strings-*.ts). Next biggest first-bundle parts: i18n.ts (Swedish strings, 6.4 KB), state.ts,
 db.ts, targets.ts. PRs: the reviewer agent merges once its review is addressed (owner, 2026-10-11).
 **Phase 9 Simpler to use (M42–M46)** done 2026-11-05 (PRs #80–#84); consider a version PR (1.8.0) once merged. Only Swedish and English since M41c.
+
+## 2026-12-27 — M60 Changing activities (interactive session)
+
+- A logged activity opens the sheet to change it (`updateActivity`, same id and day). Energy is recalculated
+  only if kind or time changed; a kind this release doesn't know scales by time.
+- Chips for the latest three kinds with their last time, from the last 60 activities by day.
 
 ## 2026-12-27 — M55 Own foods per portion (interactive session)
 
