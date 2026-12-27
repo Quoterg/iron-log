@@ -1,5 +1,5 @@
 import { Fragment } from 'preact';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { addDays, isoDate, MEALS } from './lib/db';
 import { t } from './lib/i18n';
 import { dayLabel } from './lib/day-label';
@@ -179,14 +179,31 @@ function step(days: 1 | -1) {
 
 function DateNav() {
   const d = date.value;
+  const today = isoDate(new Date());
+  const pick = useRef<HTMLInputElement>(null);
+  // On today the heading opens the phone's own calendar (M86); on another day it goes back to today.
+  const onDate = () => {
+    const el = pick.current!;
+    if (d !== today) return void loadDay(today);
+    el.value = d;
+    try {
+      el.showPicker();
+    } catch {
+      el.click(); // before Chrome 99, Safari 16
+    }
+  };
   return (
     <div class="datenav">
       <button class="btn icon quiet" aria-label={t('prevDay')} onClick={() => step(-1)}>
         <Icon name="left" />
       </button>
-      <button class="date" onClick={() => void loadDay(isoDate(new Date()))}>
-        {dayLabel(d)}
-      </button>
+      <span class="date-box">
+        <input type="date" ref={pick} tabIndex={-1} aria-hidden="true" onChange={(e) => e.currentTarget.value && void loadDay(e.currentTarget.value)} />
+        <button class="date" aria-haspopup={d === today ? 'dialog' : undefined} onClick={onDate}>
+          {dayLabel(d)}
+          {d === today && <Icon name="down" size={16} />}
+        </button>
+      </span>
       <button class="btn icon quiet" aria-label={t('nextDay')} onClick={() => step(1)}>
         <Icon name="right" />
       </button>

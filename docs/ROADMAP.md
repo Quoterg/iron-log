@@ -839,6 +839,9 @@ Order: M79 → M80 → M81, then the rest of Phase 14 (M55, M60, M61, release M7
   instead of running into each other.
 - [x] **M85 Editors tidied** — a nutrient's page says "Idag" or "tors 10 dec. – Idag" instead of raw dates;
   one label size in the recipe form; the activity's minutes on one line; air above two cramped fields.
+- [x] **M86 Old days** — "Idag" in the heading opens the phone's own calendar, to go to any day (before: one
+  tap per day); on another day the heading goes back to today, as before. A day more than 300 days away says
+  its year (review of M85).
 
 ## Later — ideas, not scheduled
 

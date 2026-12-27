@@ -185,3 +185,30 @@ test('a reload just as a sheet opens never leaves the app (M80 fix)', async ({ p
   await page.goBack();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('"Idag" opens the calendar; on another day the heading goes back to today (M86)', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    const w = window as unknown as { opened: number };
+    w.opened = 0;
+    HTMLInputElement.prototype.showPicker = () => void w.opened++;
+  });
+  const opened = () => page.evaluate(() => (window as unknown as { opened: number }).opened);
+  const day = page.locator('.datenav .date');
+  const height = () => day.evaluate((e) => e.getBoundingClientRect().height);
+  const today = await height();
+  await day.click();
+  expect(await opened()).toBe(1);
+  const pick = page.locator('.datenav input[type=date]');
+  await pick.fill('2024-03-05');
+  await expect(day).toHaveText(/^tis 5 mars 2024$/);
+  expect(today, 'the arrow is beside the word').toBe(await height());
+  await day.click(); // back to today, no calendar
+  await expect(day).toHaveText('Idag');
+  expect(await opened()).toBe(1);
+  await pick.fill('2024-03-05');
+  await day.click();
+  await expect(day).toHaveText('Idag');
+  await pick.fill(''); // "Rensa" in the calendar: nothing happens
+  await expect(day).toHaveText('Idag');
+});
